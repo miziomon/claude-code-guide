@@ -122,6 +122,10 @@ def wp_list_categories() -> list[dict]:
     ]
 
 
-if __name__ == "__main__":
+def main() -> None:
     # Avvio del server in modalità stdio (default per MCP locali)
     mcp.run()
+
+
+if __name__ == "__main__":
+    main()

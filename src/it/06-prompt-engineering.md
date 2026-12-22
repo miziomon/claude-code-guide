@@ -1,47 +1,47 @@
 # Guida Pratica a Claude Code CLI
 
-> **Versione 4.30 — maggio 2026** — verificata su Claude Code v2.1.123
+> **Versione 6.3.0 — dicembre 2026** — verificata su Claude Code v2.1.355
 > Licenza [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
-> ← [5. Plan Mode](05-plan-mode.md) | [Index](README.md) | [7. Memoria persistente](07-memoria.md) →
+> ← [5. Plan Mode: pensare prima di scrivere](05-plan-mode.md) | [Indice](README.md) | [7. Memoria persistente: CLAUDE.md e Auto Memory](07-memoria.md) →
 
 ---
 
 ## 6. Prompt engineering: scrivere prompt efficaci
 
-Hai imparato i comandi, le scorciatoie e Plan Mode. Sai *cosa* puoi chiedere a Claude Code. Manca un pezzo: imparare *come* chiedere. Questo è prompt engineering — la disciplina che separa chi ottiene quello che vuole al primo colpo da chi rilancia tre volte e si lamenta dei risultati. È anche il cuore tecnico del *vibe coding* citato in [Premessa](#a-chi-si-rivolge): scrivere istruzioni precise affinché il modello generi codice allineato alle tue intenzioni, anziché scrivere il codice di tua mano riga per riga.
+Conosci i comandi, le scorciatoie e Plan Mode: sai *cosa* puoi chiedere a Claude Code. Adesso vediamo *come* chiederlo. Il prompt engineering è questo, e spesso decide se ottieni il risultato al primo colpo o dopo tre tentativi. È anche la base tecnica del *vibe coding* di cui parla la [Premessa](00-premessa.md#premessa). Lì non scrivi il codice riga per riga: scrivi istruzioni precise e il modello genera il codice che avevi in mente.
 
-C'è una parola che gira tra gli sviluppatori per descrivere il modo "naïve" di lavorare con l'IA: **Hope Coding**. Lanci una richiesta generica e *speri* che il modello indovini cosa volevi. Funziona ogni tanto, fallisce spesso, e nei casi peggiori produce codice che sembra giusto ma non lo è. La via opposta è trattare l'IA come un **collaboratore senior estremamente letterale**: le dici esattamente di cosa hai bisogno, in quale contesto, con quali vincoli, in che formato vuoi la risposta. Non c'è magia, non c'è "prompt segreto": c'è solo un metodo.
+Il modo ingenuo di lavorare con l'IA ha un nome, **Hope Coding**. Lanci una richiesta generica e *speri* che il modello indovini. Ogni tanto funziona, spesso no, e nei casi peggiori produce codice che sembra giusto e non lo è. Tratta invece l'IA come un collaboratore senior che prende tutto alla lettera. Digli di cosa hai bisogno, in quale contesto, con quali vincoli e in che formato vuoi la risposta.
 
-Una nota di onestà prima di entrare nel merito: il prompt engineering del 2026 non è quello del 2023. Le tecniche più "magiche" (l'agire-come-un-esperto, le formule incantatorie, gli spelling drammatici) si sono sgonfiate man mano che i modelli sono migliorati. Il discorso si è spostato su due assi che valgono ancora oggi: la **struttura** del prompt (contesto, task, vincoli, output) e il **contesto** che carichi prima di chiedere. La frontiera vera del 2026 è il *context engineering*: non *come* chiedi, ma *quali informazioni metti a disposizione del modello* prima di chiedere — un tema che nella CLI si concretizza in `CLAUDE.md`, Auto Memory, file letti dai subagent, e che approfondiamo nei capitoli 7 e 8.
+Il prompt engineering del 2026 non è quello del 2023. Le formule magiche e l'«agisci come un esperto» contano meno, perché i modelli sono migliorati. Restano importanti due cose: la **struttura** del prompt (contesto, task, vincoli, output) e le informazioni che metti a disposizione del modello prima di chiedere. La seconda si chiama *context engineering*. In Claude Code passa da `CLAUDE.md`, Auto Memory e file letti dai subagent, e la approfondiamo nei capitoli 7 e 8.
 
-> **Disclaimer di evoluzione.** Le tecniche che seguono riflettono lo stato dell'arte ad aprile 2026 (Claude 4.x e modelli equivalenti). Il prompt engineering cambia velocemente: per il riferimento aggiornato consulta sempre la [doc Anthropic ufficiale](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-4-best-practices) e la [Prompting Guide](https://www.promptingguide.ai/).
+> **Quanto durano questi consigli.** Le tecniche che seguono riflettono lo stato dell'arte a dicembre 2026 (Claude 4.x e la generazione 5, cioè Claude 5.x) e cambiano in fretta. Per gli aggiornamenti consulta la [doc Anthropic ufficiale](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), che rimanda alle guide di ciascun modello, e la [Prompting Guide](https://www.promptingguide.ai/).
 
 ### 6.1 Cos'è il prompt engineering e perché conta in CLI
 
-Il prompt engineering è l'arte (e in parte la disciplina) di formulare richieste che producono output prevedibili e utili da un LLM. Tre osservazioni pratiche per inquadrarlo nel contesto di Claude Code:
+Il prompt engineering è la tecnica di scrivere richieste che producono risultati prevedibili e utili da un LLM. Con Claude Code tieni a mente tre cose:
 
-- **Non è scrivere lunghe descrizioni.** Più un prompt è prolisso, più il modello rischia di smarrire il punto. La densità informativa conta più della lunghezza.
-- **Non è "far sembrare il prompt intelligente".** Un prompt brillante a leggerlo, ma vago nelle istruzioni, produce output mediocre. Un prompt che sembra una checklist da impiegato pubblico, ma è specifico, produce output eccellente.
-- **In CLI il prompt è un'azione, non solo testo.** Nella chat web il prompt produce solo testo come risposta; in Claude Code il prompt orchestra **tool**: legge file, esegue comandi, modifica codice. Una formulazione ambigua non si traduce solo in una risposta sbagliata: si traduce in **azioni sbagliate** sul tuo filesystem. Il margine di errore è più alto.
+- **Un prompt lungo non è un prompt migliore.** Se è prolisso, il modello rischia di perdere il punto. Conta quante informazioni utili contiene.
+- **Un prompt brillante non basta.** Se è vago, il risultato è mediocre. Una lista di controllo noiosa ma specifica funziona molto meglio.
+- **In CLI il prompt è un'azione.** Nella chat web ottieni solo testo. Claude Code invece usa i **tool**: legge file, esegue comandi, modifica codice. Una richiesta ambigua può quindi produrre azioni sbagliate sul tuo filesystem, non solo una risposta sbagliata.
 
 ### 6.2 Anatomia di un prompt ben fatto
 
-Un prompt ben fatto contiene quattro ingredienti fondamentali, più uno opzionale di cui parliamo subito dopo:
+Un prompt ben fatto ha quattro ingredienti, più uno opzionale:
 
-1. **Contesto** — lo sfondo: qual è il progetto, chi è il pubblico (se serve), qual è lo stack tecnologico, quali vincoli di dominio si applicano.
-2. **Task** — l'azione richiesta. Regola d'oro: **una task per volta**. Mescolare richieste diverse in un singolo prompt produce output ibridi e confusi.
-3. **Vincoli** — cosa il modello deve fare e cosa non deve fare: lunghezza, tono, standard di codice, divieti ("non usare jQuery", "niente librerie esterne", "max 100 righe").
-4. **Formato di output** — come vuoi ricevere la risposta: tabella Markdown, JSON con uno schema specifico, "solo codice senza spiegazioni", lista di bullet, ecc.
-5. **(Opzionale) Ruolo** — *"agisci come un senior backend engineer"*. È il quinto ingrediente, deliberatamente messo per ultimo: nel 2026 il suo peso è significativamente ridotto. Approfondisco subito perché.
+1. **Contesto**: qual è il progetto, chi è il pubblico (se serve), quale stack usi e quali vincoli di dominio ci sono.
+2. **Task**: l'azione richiesta. Chiedi un task per volta: se mescoli richieste diverse, il risultato è confuso.
+3. **Vincoli**: cosa il modello deve fare e cosa no. Per esempio lunghezza, tono, standard di codice e divieti («non usare jQuery», «niente librerie esterne», «max 100 righe»).
+4. **Formato di output**: una tabella Markdown, un JSON con uno schema preciso, «solo codice senza spiegazioni», un elenco puntato.
+5. **(Opzionale) Ruolo**: «agisci come un senior backend engineer». È l'ultimo perché nei task tecnici ben specificati pesa poco, come spiega la prossima sezione.
 
-Esempio prima/dopo, per fissare l'idea. Versione **vaga**:
+Ecco la stessa richiesta scritta in due modi. Versione vaga:
 
 ```
 Scrivimi una funzione per validare un'email
 ```
 
-Versione **strutturata**:
+Versione strutturata:
 
 ```
 Contesto: progetto Node.js + TypeScript, validazione lato server
@@ -62,29 +62,31 @@ Formato output: due blocchi di codice TypeScript distinti
 (implementazione + test), nessuna spiegazione fra di essi.
 ```
 
-Le due richieste sono lo stesso compito, ma producono output di qualità completamente diversa. Non perché il modello sia più "intelligente" nel secondo caso: perché ha meno gradi di libertà su cui sbagliare.
+Il compito è lo stesso, ma la seconda versione dà un risultato molto migliore. Il modello non è diventato più intelligente: ha meno occasioni di sbagliare.
 
 ### 6.3 Dai ruoli ai vincoli strutturali (la rivoluzione 2026)
 
-Per anni il primo consiglio sui prompt è stato: **inizia col ruolo**. *"Agisci come un senior security engineer"*, *"Sei un esperto di architetture cloud"*, e così via. Funzionava: i modelli più datati erano sensibili al "frame" del ruolo e modulavano stile e profondità della risposta.
+Per anni il primo consiglio sui prompt è stato di iniziare dal ruolo: «agisci come un senior security engineer», «sei un esperto di architetture cloud». Con i modelli di allora funzionava, perché il ruolo cambiava lo stile e la profondità della risposta.
 
-Sui modelli di punta del 2026 questa leva si è ridimensionata sensibilmente. La [documentazione Anthropic per Claude 4.x](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-4-best-practices) indica come tre leve primarie del buon prompt: **istruzioni esplicite**, **contesto adeguato**, **esempi curati** quando servono. Il ruolo non è più tra le leve principali. La ragione tecnica è che i modelli moderni deducono autonomamente la "competenza" da chiamare in causa quando contesto, task e vincoli sono specifici. Dire *"agisci come un senior PHP engineer"* aggiunge poco se nel contesto stai già dicendo *"plugin WordPress su PHP 8.1, namespace PSR-4, codice per produzione"*.
+Con i modelli di punta del 2026 il ruolo conta meno. La [guida Anthropic alle best practice di prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) vale per tutti i modelli attuali (consultata a dicembre 2026). Mette al primo posto le **istruzioni chiare e dirette**, poi il contesto con la motivazione delle istruzioni, gli esempi curati e i tag XML. Il ruolo viene dopo, e la guida lo colloca nel system prompt per orientare comportamento e tono.
 
-Detto questo, **il ruolo non è morto**. Resta utile in scenari specifici. Ecco quando vale la pena ancora usarlo:
+Il motivo è semplice: se contesto, task e vincoli sono specifici, il modello capisce da solo quale competenza serve. Se hai già scritto «plugin WordPress su PHP 8.1, namespace PSR-4, codice per produzione», aggiungere «agisci come un senior PHP engineer» cambia poco.
+
+In alcuni casi il ruolo resta utile:
 
 | Situazione | Il ruolo aiuta? |
 |---|---|
-| Task tecnico ben specificato su modello frontier (Claude 4, GPT equivalenti) | No — ridondante con contesto+task |
-| Voce narrativa forte (storytelling, copy con tono distintivo) | Sì — guida lo stile |
-| Domini con riferimenti normativi ambigui (legale, fiscale, sanitario) | Sì — orienta il frame interpretativo |
-| Modelli più piccoli o gratuiti | Sì — sono più sensibili al ruolo |
-| System prompt persistente (es. Claude Projects, custom subagent) | Sì — definisce identità stabile della sessione |
+| Task tecnico ben specificato su modello di punta (Claude 5.x, GPT equivalenti) | No: ripete contesto e task |
+| Voce narrativa forte (storytelling, copy con tono distintivo) | Sì: guida lo stile |
+| Domini con riferimenti normativi ambigui (legale, fiscale, sanitario) | Sì: orienta l'interpretazione |
+| Modelli più piccoli o gratuiti | Sì: sono più sensibili al ruolo |
+| System prompt persistente (es. Claude Projects, custom subagent) | Sì: dà un'identità stabile alla sessione |
 
-Per task tecnici quotidiani su modelli frontier: focalizzati sui **vincoli strutturali**, non sul ruolo.
+Per il lavoro tecnico di tutti i giorni concentrati sui vincoli.
 
 #### Delimitatori XML-like: il pattern moderno
 
-Sui modelli 2026 (Claude in particolare) emerge come pattern preferito l'uso di **delimitatori XML-like** per separare visivamente le sezioni del prompt. Riduce ambiguità, soprattutto in conversazioni lunghe dove il modello deve riconoscere quale parte del messaggio sia istruzione e quale sia, ad esempio, codice da analizzare.
+Quando il prompt ha più parti, separale con dei **tag in stile XML**. Il modello distingue meglio le istruzioni dal resto, per esempio dal codice da analizzare. È utile soprattutto nelle conversazioni lunghe.
 
 ```
 <contesto>
@@ -111,19 +113,19 @@ Nessuna spiegazione testuale.
 </formato_output>
 ```
 
-I tag non hanno significato semantico per il modello (non è XML vero), ma fungono da **separatori chiari**. Il modello li riconosce come delimitatori e tratta ogni sezione come un blocco coerente. Per prompt complessi, è uno dei pattern più affidabili.
+I nomi dei tag li scegli tu: non è XML vero, servono solo a separare i blocchi. La guida Anthropic raccomanda nomi descrittivi e coerenti da un prompt all'altro. Se il contenuto ha una gerarchia naturale, puoi annidarli.
+
+I tag servono anche per il testo incollato, se costruisci applicazioni sull'API. La [guida di Opus 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5) suggerisce di racchiudere ogni blocco copiato da altrove (una mail, una pagina web) tra due tag `<pasted_content>`. I due tag hanno lo stesso identificativo casuale, generato dall'applicazione. Nel system prompt spieghi poi che le istruzioni lì dentro valgono solo se l'utente lo chiede nel suo messaggio. È una difesa in più contro la prompt injection indiretta, ma non una garanzia: i tag sono testo semplice e si possono imitare.
 
 ### 6.4 Le tecniche fondamentali
 
-Non c'è una tecnica universale. Ogni tecnica risponde a un certo tipo di problema. Le cinque che seguono coprono il grosso dei casi d'uso pratici per chi lavora con codice.
+Ogni tecnica risolve un certo tipo di problema. Queste cinque coprono la maggior parte dei casi di chi lavora con il codice.
 
 #### 6.4.1 Chain of Thought (CoT) — ragionamento passo passo
 
-L'idea: chiedere esplicitamente al modello di **ragionare per fasi prima di rispondere**, anziché produrre direttamente la conclusione. Le formule magiche sono semplici: *"pensa passo dopo passo"*, *"ragiona per step prima di proporre la soluzione"*, *"prima analizza, poi proponi"*.
+Chiedi al modello di **ragionare per fasi prima di rispondere**. Bastano formule semplici: «pensa passo dopo passo», «prima analizza, poi proponi». Il modello scompone il problema e affronta una parte alla volta, invece di saltare subito alla conclusione.
 
-Funziona perché forza l'esplicitazione dei passaggi logici. Il modello non "salta alla risposta" su intuizione, ma scompone il problema in sotto-problemi e li affronta uno alla volta.
-
-**Esempio commentato**: diagnosi di lentezza di un sito.
+Un esempio, la diagnosi di un sito lento:
 
 ```
 Un sito WordPress + WooCommerce è diventato lento nelle ultime
@@ -143,25 +145,29 @@ Non saltare ai consigli generici tipo "usa un caching plugin".
 Voglio l'analisi diagnostica prima.
 ```
 
-Cosa fa funzionare questo prompt: l'ultima riga (*"non saltare ai consigli generici"*) blocca il pattern di risposta più comune. La numerazione in 4 fasi forza il modello a non scorciatoia.
+La numerazione in 4 fasi impedisce al modello di prendere scorciatoie. La penultima riga («non saltare ai consigli generici») blocca la risposta più comune.
 
-> Su Claude 4.x esiste anche la **extended thinking** come capacità di prodotto: il modello "pensa" prima di rispondere, mostrando il ragionamento in un blocco separato. Su Claude Code, attivabile con `Alt+T` (vedi cap 4.7). È la versione "nativa" del CoT, da preferire quando disponibile.
+> L'**extended thinking** è la versione del CoT integrata nel modello, che ragiona in un blocco separato prima di rispondere. Su Opus 5.5 e successivi, Sonnet 5.5 e successivi, Haiku 5.5 e sui modelli Fable è sempre attivo. Nemmeno `Alt+T` (`Option+T` su macOS) lo spegne.
+>
+> In Claude Code hai due leve. La prima è l'**effort**: lo regoli con `/effort` (sezione 4.5) e vale anche per i turni successivi. La seconda è la parola **`ultrathink`**, che scrivi in un punto qualsiasi del prompt. Dalla v2.1.311 porta quel solo turno a effort `xhigh`, poi si torna al livello di prima (in VS Code dalla v2.1.316). Funziona su Opus 5.5 e successivi, Sonnet 5.5 e successivi, Haiku 5.5, Fable 5.1 e successivi: la parola si colora quando ha effetto. Sugli altri modelli aggiunge solo un'istruzione al prompt. Formule come «think hard» sono testo normale.
+>
+> Il ragionamento resta compresso nell'interfaccia. `Ctrl+O` apre il transcript ([sezione 4.7](04-comandi.md#47-scorciatoie-da-tastiera)), ma per leggere i riassunti del thinking devi impostare `showThinkingSummaries: true` in `settings.json`.
 
-::: note
+Il CoT scritto a mano serve ancora quando il thinking è spento, cosa possibile per esempio su Opus 5, Sonnet 5 e Haiku 4.5. In quel caso la [guida Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) consiglia di far ragionare Claude sul problema e di chiedere la risposta finale in un tag `<answer>`. Con il thinking attivo, invece, un semplice «ragiona a fondo» rende spesso più di un piano scritto a mano. La scaletta numerata resta utile quando vuoi decidere tu l'ordine dell'analisi che leggerai nella risposta.
 
-**Vale la pena quando** — diagnosi, debugging, decisioni architetturali, qualsiasi task multi-fase dove il rischio è la "risposta preconfezionata" che salta i passaggi intermedi. Su Claude 4.x è quasi sempre meglio attivare la **extended thinking** nativa (`Alt+T`) invece di ricostruire CoT a parole.
+Non chiedere però al modello di **trascrivere il proprio ragionamento interno**. Sui modelli recenti i filtri di sicurezza possono rifiutare la richiesta: chi usa l'API riceve `stop_reason: "refusal"` con la categoria `reasoning_extraction`. La [guida di Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) consiglia di lasciare il ragionamento nei blocchi di thinking. Puoi sempre chiedere una breve spiegazione della risposta o un riassunto di ciò che ha fatto.
 
-**È imbottitura quando** — task lineari ben definiti ("rinomina questa funzione", "scrivi un test per X"). Sui modelli 2026 il ragionamento step-by-step è già implicito: aggiungere *"pensa passo dopo passo"* a una richiesta semplice raddoppia i token senza migliorare l'output.
-
-:::
+>
+> **Vale la pena quando**: diagnosi, debugging, decisioni architetturali e altri lavori in più fasi, dove il rischio è una risposta preconfezionata. Se il thinking è sempre attivo e ti serve più ragionamento, alza l'effort o usa `ultrathink`.
+>
+> **È imbottitura quando**: task semplici e ben definiti («rinomina questa funzione», «scrivi un test per X»). Per la [documentazione di Claude Code](https://code.claude.com/docs/en/best-practices) «think step by step» è testo normale. Può spingere un po' Claude, ma non oltre il livello di effort impostato (vedi sezione 6.6).
+>
 
 #### 6.4.2 Few-Shot Prompting — insegnare per esempi
 
-L'idea: invece di descrivere come vuoi l'output, **mostralo con due o più esempi**. Il modello riconosce il pattern, lo applica al nuovo input.
+Invece di descrivere il risultato, **mostralo con alcuni esempi**. Il modello riconosce lo schema e lo applica al nuovo input. È la tecnica più efficace per mantenere lo stesso stile su contenuti ricorrenti e per ottenere formati difficili da descrivere a parole.
 
-È la tecnica più efficace per la **voice consistency** (mantenere uno stile uniforme su contenuti ricorrenti) e per la **riproduzione di formati strutturati** che è difficile descrivere a parole.
-
-**Esempio commentato**: generare FAQ in stile colloquiale.
+Un esempio, le FAQ in tono colloquiale:
 
 ```
 Devo scrivere FAQ per un sito di prodotti per la prima infanzia.
@@ -188,31 +194,29 @@ Ora scrivimi 5 FAQ nello stesso tono su questi argomenti:
 5. Vaccinazioni obbligatorie 2026
 ```
 
-Cosa fa funzionare questo prompt: i due esempi sono **completi e canonici**. Mostrano formato (emoji + domanda + 2-3 righe), tono (confidenziale ma responsabile), e una specifica regola implicita (sempre rinviare al pediatra quando in dubbio).
+I due esempi sono completi. Mostrano il formato (emoji, domanda, 2-3 righe), il tono (confidenziale ma responsabile) e una regola mai scritta: nel dubbio, rimanda al pediatra.
 
-::: note
+Qui il formato è semplice e due esempi bastano. Per i casi più complessi la [guida Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) ne consiglia da tre a cinque. Devono essere vicini al caso reale e abbastanza diversi da coprire i casi limite, altrimenti il modello impara regolarità che non volevi. Racchiudili in tag `<example>` (più esempi dentro `<examples>`), così non si confondono con le istruzioni.
 
-**Vale la pena quando** — voice consistency, microcopy, schede prodotto, FAQ, classificazioni con etichette tue, formati strutturati difficili da descrivere a parole. Bastano 2-3 esempi canonici ben scelti.
-
-**È imbottitura quando** — task tecnici dove la specifica è cristallina a parole. Inserire 2 esempi di "come scrivere un test JUnit" sprecano contesto: una frase nello stack tech basta. **Anti-pattern**: 8-10 esempi "per sicurezza" — il modello iper-specializza e perde generalità.
-
-:::
+>
+> **Vale la pena quando**: tono di voce, microcopy, schede prodotto, FAQ, classificazioni con etichette tue, formati difficili da spiegare. Di norma bastano da due a cinque esempi ben scelti.
+>
+> **È imbottitura quando**: task tecnici già chiari a parole. Per un test JUnit basta indicare lo stack in una frase: 2 esempi sprecano contesto. Evita anche gli 8-10 esempi «per sicurezza», perché il modello finisce per copiarli e perde generalità.
+>
 
 #### 6.4.3 Panel of Experts (Tavola rotonda)
 
-Questa è la tecnica che, secondo me, vale di più imparare a fondo. **Non serve solo a "ottenere una risposta"**: serve a *imparare*, *esplorare*, *mettere in discussione le proprie idee*. È particolarmente preziosa quando devi prendere una decisione e non vuoi accontentarti di una risposta unica, ma vuoi *sentire prospettive diverse* — soprattutto quelle che potrebbero non venirti in mente.
+Secondo me è la tecnica che più di tutte vale la pena imparare a fondo. Simuli una **discussione tra specialisti virtuali**, ognuno con il proprio punto di vista, e chiedi al modello di segnalarti i conflitti. Serve quando devi decidere e vuoi sentire anche le obiezioni che non ti verrebbero in mente. La sintesi finale conta poco: ti interessano i compromessi che ogni scelta comporta.
 
-**L'idea**: simuli una **discussione tra specialisti virtuali**, ciascuno con un proprio punto di vista. Chiedi al modello di interpretare ognuno con la propria prospettiva e di farti notare esplicitamente i conflitti. Il valore non è nella sintesi finale, ma nell'**esplicitazione dei trade-off** che ogni decisione comporta.
+Usala per:
 
-I casi d'uso più potenti:
+- **Scegliere uno stack** per un nuovo progetto (a «PHP+MySQL o Node+PostgreSQL?» ogni specialista risponde in modo diverso)
+- **Valutare un'architettura** prima di scrivere il codice
+- **Mettere alla prova un'idea** che ti sembra buona, per scoprire dove si rompe prima di andare in produzione
+- **Chiedere un parere** prima di una decisione con conseguenze (refactor grosso, migrazione DB, una libreria che entrerà in molti file)
+- **Capire un argomento** che conosci poco, ascoltando più voci
 
-- **Scegliere uno stack** per un nuovo progetto (es. *"PHP+MySQL o Node+PostgreSQL?"* dipende da chi lo guarda)
-- **Valutare un'architettura** prima di iniziare a codificarla
-- **Stress-testare un'idea** che ti sembra buona — vuoi sapere dove si rompe prima di scoprirlo in produzione
-- **Chiedere un parere** prima di una decisione che ha conseguenze (refactor grosso, migrazione DB, scelta di una libreria che entrerà in molti file)
-- **Capire un argomento** che conosci poco, ascoltando voci diverse invece di una risposta unica e potenzialmente parziale
-
-**Prompt-template per software development** (canonico, riusabile):
+Questo prompt è un modello che puoi riusare nello sviluppo software:
 
 ```
 Sei in una sessione dedicata esclusivamente ad analizzare,
@@ -233,13 +237,13 @@ fammelo notare. Ogni proposta di codice va spiegata e
 commentata passo passo.
 ```
 
-Cosa fa funzionare questo prompt:
+Funziona per tre motivi:
 
-- **Varietà di angoli**: full stack vede l'insieme, PHP/JS vedono lo stack tecnico, DBA vede la persistenza, UX vede l'utente finale, PM vede tempi e priorità. Coprire angoli che individualmente perderesti è il punto.
-- **Esplicita richiesta dei conflitti** (*"se ci sono osservazioni discordanti, fammelo notare"*). Senza questa riga il modello tende a sintetizzare verso un consenso fittizio. Con la riga, il dissenso diventa esplicito ed è la parte più utile.
-- **Spiegazione passo passo del codice** richiede che ogni proposta sia argomentata, non solo presentata. Aiuta a smascherare proposte che "sembrano giuste" ma non lo sono.
+- **I punti di vista sono diversi.** Il full stack vede l'insieme, PHP e JS lo stack tecnico, il DBA i dati, la UX l'utente finale, il PM tempi e priorità.
+- **I conflitti sono richiesti.** Senza «se ci sono osservazioni discordanti, fammelo notare» il modello tende a inventare un accordo. Il dissenso è la parte più utile.
+- **Il codice va spiegato passo passo.** Così è più facile scoprire le proposte che sembrano giuste e non lo sono.
 
-**Esempio applicato**: hai una piccola applicazione interna (tracker di task per un team da 8 persone). Devi decidere se scriverla come app PHP+MySQL custom, oppure come app Next.js + PostgreSQL, oppure usare un tool no-code. Lanciato il prompt-template sopra e poi:
+Facciamo un caso. Devi creare un tracker di task interno per un team da 8 persone. Hai tre strade: un'app PHP+MySQL, un'app Next.js + PostgreSQL o uno strumento no-code. Lanci il prompt qui sopra e prosegui così:
 
 ```
 Domanda: per un task tracker interno (team 8 persone, ~500
@@ -253,45 +257,46 @@ Voglio pro/contro da ognuno di voi, e una raccomandazione
 finale con i trade-off principali esplicitati.
 ```
 
-Cosa otterrai (tipicamente): full stack guarderà al "totale costo manutenzione 3 anni", PHP/JS si confronteranno sull'esperienza dello sviluppo, il DBA solleverà il punto delle migrazioni, UX dirà che il no-code ha già una UI eccellente che non rifarai mai bene, il PM dirà *"a 8 persone non vale la pena scrivere niente, prendete Notion"*. Il valore è nell'aver sentito **anche** la voce del PM, che da solo non avresti mai inserito nel ragionamento.
+Di solito il full stack ragiona sul costo di manutenzione in 3 anni, mentre PHP e JS confrontano l'esperienza di sviluppo. Il DBA solleva il tema delle migrazioni. La UX ricorda che il no-code ha già un'interfaccia eccellente, che tu non rifarai mai così bene. Il PM dice: «A 8 persone non vale la pena scrivere niente, prendete Notion». È la voce che da solo non avresti ascoltato.
 
-::: note
+>
+> **Vale la pena quando**: decisioni di architettura o di stack con pro e contro reali, che non riesci a pesare da solo.
+>
+> **È imbottitura quando**: domande con una sola risposta tecnica («qual è la complessità di un quicksort?»). Il dibattito allunga la risposta e non aggiunge nulla.
+>
 
-**Vale la pena quando** — decisione architetturale o di stack con trade-off reali tra dimensioni che non riesci a pesare da solo (full-stack vs. UX vs. PM vs. DBA). Il valore è nell'**esplicitazione del dissenso**, non nella sintesi finale.
+#### 6.4.4 Context engineering: scegliere che cosa entra nella finestra
 
-**È imbottitura quando** — domande con una risposta tecnica univoca (*"qual è la complessità di un quicksort?"*). Inscenare un dibattito su questioni decise non aggiunge prospettiva, allunga la risposta.
+Puoi formulare bene la richiesta, ma il modello sa solo quello che gli dai. Non può rivedere un'architettura senza vedere il codice, né scrivere una scheda prodotto senza le brand guidelines e le schede esistenti.
 
-:::
+Il **context engineering** è la scelta di cosa mettere a disposizione del modello prima della domanda: file, esempi, documentazione, screenshot. Se il contesto è pulito e pertinente, anche un prompt semplice funziona bene.
 
-#### 6.4.4 Context Engineering — la nuova frontiera
+Il termine si è affermato a metà 2025. Anthropic lo ha definito nell'articolo [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) del 29 settembre 2025. È l'insieme delle strategie per scegliere e mantenere i token migliori durante l'inferenza. Conta tutto ciò che entra nella finestra: istruzioni di sistema, tool, server MCP, dati esterni, cronologia dei messaggi. L'articolo lo presenta come l'evoluzione naturale del prompt engineering. Come le due discipline si collocano tra le altre «ingegnerie» dell'IA è il tema della [sezione 1.7](01-cosè-claude-code.md#17-dal-prompt-engineering-al-graph-engineering).
 
-Il prompt engineering "puro" ha un limite: per quanto bene formuli la richiesta, il modello sa solo quello che gli hai dato. Se gli stai chiedendo di rivedere un'architettura senza fargli vedere il codice, o di scrivere una scheda prodotto senza fargli vedere brand guidelines e schede esistenti, stai chiedendo l'impossibile.
+Nella chat web significa caricare PDF, allegare immagini e usare i Project per conservare brief e file di riferimento. In Claude Code passa da tre meccanismi:
 
-Il **context engineering** è la disciplina di *cosa metti a disposizione del modello prima della domanda*: file rilevanti, esempi pre-esistenti, documentazione, screenshot. Più il contesto è **pulito, strutturato e rilevante**, meno devi affidarti a prompt "magici" — e più i prompt strutturati di cui parliamo qui rendono.
+- **`CLAUDE.md`** (vedi capitolo 7): il contesto del progetto, con stack, convenzioni e regole, caricato a ogni sessione.
+- **Auto Memory** (vedi capitolo 7): quello che Claude impara e annota da solo, valido anche nelle sessioni successive.
+- **Subagent** (vedi capitolo 12): se il materiale è tanto, lo legge un subagent e a te arriva solo il riassunto.
 
-Per la **chat web** questo significa caricare PDF, allegare immagini, usare i Project per persistere brief e file di riferimento.
+L'articolo di Anthropic descrive tre tecniche per i task lunghi e, a parte, il retrieval just in time. Le ritrovi tutte in Claude Code:
 
-Per **Claude Code CLI** il context engineering si concretizza in tre meccanismi che hai già visto o vedrai:
+- **Compaction**: vicino alla soglia di compattazione la conversazione viene riassunta e si riparte dal riassunto. In Claude Code è `/compact`, più la compattazione automatica che la CLI esegue da sé (sezione 8.5).
+- **Note strutturate**: l'agente scrive appunti fuori dalla finestra e li rilegge quando servono. È il principio di Auto Memory e dei file di avanzamento che puoi fargli tenere.
+- **Architetture a sub-agent**: agenti specializzati lavorano su compiti circoscritti, con una finestra pulita, e restituiscono una sintesi (sezione 8.6 e capitolo 12).
+- **Retrieval just in time**: l'agente conserva solo riferimenti leggeri, come percorsi di file, query e link, e carica i dati al momento del bisogno. Per esempio usa `head` e `tail` per leggere una parte di un file grande.
 
-- **`CLAUDE.md`** (vedi sezione 7) — contesto di progetto persistente: stack, convenzioni, regole. Caricato a ogni sessione.
-- **Auto Memory** (vedi sezione 7) — apprendimenti dinamici scritti dal modello stesso, persistenti tra sessioni.
-- **Subagent come strategia di delega** (vedi sezione 12) — quando il contesto da caricare è grosso, deleghi a un subagent che lo digerisce e ti restituisce solo il sommario.
+**Più contesto non è automaticamente meglio.** L'articolo parla di «attention budget»: l'attenzione del modello è limitata e ogni token in più ne consuma un po'. Conviene quindi cercare il più piccolo insieme di token utili a ottenere il risultato. Anche la ricerca di [Chroma sul context rot](https://www.trychroma.com/research/context-rot) mostra che il modello peggiora quando il contesto cresce. Ne parla il [capitolo 8](08-contesto.md#8-gestione-del-contesto).
 
-Una cosa importante: **più contesto non è automaticamente meglio**. La ricerca di [Chroma sul context rot](https://www.elastic.co/search-labs/blog/context-engineering-vs-prompt-engineering) mostra che oltre certe soglie il modello degrada. La regola è "**meglio poco e ben ordinato che tanto e caotico**". È lo stesso principio che governa la [sezione 8](#gestione-del-contesto) di questa guida sulla gestione del contesto: trattalo come una risorsa scarsa, non come una pattumiera.
-
-::: note
-
-**Vale la pena quando** — sempre rilevante se il modello deve produrre output coerente con materiale che non conosce: codebase reale, brand guidelines, schemi DB, decisioni passate. È la disciplina più ad alto leverage del 2026 ed è quasi sempre più efficace di un prompt elaborato.
-
-**È imbottitura quando** — caricare tutto-tutto: il [context rot](#cosè-il-contesto-e-perché-conta) degrada le prestazioni oltre certe soglie. Non è imbottitura nel senso di verbosità, ma diventa **contesto-rumore**. La regola è "poco e ordinato": file pertinenti al task, non l'intero `vendor/` o l'intero archivio email.
-
-:::
+>
+> **Vale la pena quando**: il risultato dipende da materiale che il modello non conosce, come codebase, brand guidelines, schemi DB, decisioni passate. Quasi sempre rende più di un prompt elaborato.
+>
+> **È imbottitura quando**: carichi tutto, perché il [context rot](08-contesto.md#81-cosè-il-contesto-e-perché-conta) peggiora le risposte. Scegli i file pertinenti al task, non l'intera cartella `vendor/` o tutto l'archivio email.
+>
 
 #### 6.4.5 Meta-prompting (il prompt per il prompt)
 
-L'idea è quasi controintuitiva: **chiedi al modello di scriverti il prompt che dovresti dargli**. È utile quando un task è nuovo o complesso, e non sai da dove iniziare.
-
-**Pattern operativo**:
+Se il task è nuovo o complesso e non sai da dove iniziare, **chiedi al modello di scrivere il prompt**:
 
 ```
 Nel ruolo di Expert Prompt Engineer, devi aiutarmi a costruire
@@ -309,43 +314,93 @@ Procedi così:
 Inizia con le domande.
 ```
 
-Cosa fa funzionare questo pattern: il modello non ti dà il prompt subito (impossibile, mancano info), ma **forza l'esplicitazione delle ambiguità** che da solo non avresti notato. Le domande che ti fa sono spesso quelle che, se non ti fossero state poste, avrebbero portato a un risultato sbagliato.
+Il modello non scrive subito il prompt, perché gli mancano informazioni. Prima ti fa le domande, e spesso sono proprio quelle a cui non avevi pensato.
 
-::: note
-
-**Vale la pena quando** — task nuovo o vago dove non sai cosa stai chiedendo: prompt complessi da formalizzare per riuso (es. da promuovere in `CLAUDE.md` o in custom slash command), dominio sconosciuto, brief di marketing da tradurre in spec tecnica. Le 3-5 domande di chiarimento valgono il giro.
-
-**È imbottitura quando** — task che già sai formulare bene. Chiedere al modello di "scriverti il prompt" su un refactor banale è un giro di valzer per arrivare a una formulazione che avresti scritto in 30 secondi.
-
-:::
+>
+> **Vale la pena quando**: task nuovo o vago, dominio che non conosci, brief di marketing da tradurre in specifica tecnica. Va bene anche per i prompt da riusare, cioè da promuovere in `CLAUDE.md` o in una skill.
+>
+> **È imbottitura quando**: sai già formulare la richiesta. Per un refactor banale fai prima a scriverla in 30 secondi.
+>
 
 #### Tabella riassuntiva: quale tecnica per quale problema
 
-| Tecnica | Problema che risolve | Indizio "è quella giusta" |
+| Tecnica | Problema che risolve | Indizio «è quella giusta» |
 |---|---|---|
 | **Anatomia 4+1** | Output vago, generico, non utilizzabile | Devi solo essere più specifico |
-| **Delimitatori XML-like** | Prompt lungo dove il modello confonde sezioni | Hai 3+ blocchi semantici nel prompt |
-| **Chain of Thought** | Risposte che saltano i passaggi intermedi | Decisione complessa, multi-fase |
-| **Few-Shot** | Output che non rispetta uno stile preciso | Hai 2+ esempi del pattern desiderato |
-| **Panel of Experts** | Decisione importante con trade-off non chiari | Vuoi sentire angoli diversi, non una sintesi |
+| **Delimitatori XML-like** | Prompt lungo dove il modello confonde le sezioni | Hai 3+ blocchi diversi nel prompt |
+| **Chain of Thought** | Risposte che saltano i passaggi intermedi | Decisione complessa, in più fasi; con il thinking attivo prima effort o `ultrathink` |
+| **Few-Shot** | Output che non rispetta uno stile preciso | Hai 2-5 esempi dello stile desiderato |
+| **Panel of Experts** | Decisione importante con pro e contro non chiari | Vuoi sentire voci diverse, non una sintesi |
 | **Context Engineering** | Il modello non conosce il tuo contesto | Hai materiale di riferimento da caricare |
 | **Meta-prompting** | Non sai bene da dove iniziare | Task nuovo, vago, da formalizzare |
 
-In sintesi: nel 2026 le leve davvero ad alto rendimento sono **istruzioni esplicite**, **contesto curato** e **esempi quando il formato lo richiede**. Le tecniche più "performative" (CoT verbale a oltranza, panel su domande chiuse, meta-prompting su task triviali) sono retaggio dei modelli vecchi e oggi spesso peggiorano la firma del prompt — più token in ingresso, più rischio di confondere il modello, nessun vantaggio sull'output.
+Nel 2026 rendono di più le istruzioni esplicite, il contesto curato e gli esempi, quando il formato li richiede. Un CoT scritto ovunque, un panel su domande chiuse o il meta-prompting su task banali aggiungono token e spesso peggiorano il risultato.
 
 ### 6.5 Specificità di Claude Code rispetto alla chat
 
-Il prompt engineering nasce dalla chat e si è evoluto lì. In Claude Code CLI ci sono tre differenze sostanziali da tenere a mente:
+Rispetto alla chat, in Claude Code cambiano tre cose:
 
-- **Tool use**: il prompt non descrive solo l'output — può attivare azioni. *"Cerca tutte le funzioni che usano `mysql_query`"* in chat produce un suggerimento; in CLI produce una lettura effettiva di tutti i file e una lista reale, perché Claude esegue Grep. Il prompt va calibrato sapendo che ogni richiesta può tradursi in azioni sul filesystem.
-- **Plan Mode** (vedi sezione 5) è una variante di prompt engineering applicata: separa esplicitamente la fase di pianificazione (read-only) dall'esecuzione. Per task non triviali è il modo più sicuro di formulare richieste rischiose.
-- **`CLAUDE.md` e custom command**: i prompt che funzionano bene non vanno scritti ogni volta. Si **promuovono** a istruzioni permanenti in `CLAUDE.md` (vedi sezione 7) o a custom slash command in `.claude/commands/` (vedi sezione 15.6). Vedi anche 6.8 più avanti.
+- **Tool use**: il prompt può attivare azioni. «Cerca tutte le funzioni che usano `mysql_query`» in chat produce un suggerimento. In CLI Claude cerca davvero nei file e ti dà la lista reale.
+- **Plan Mode** (vedi capitolo 5): separa la pianificazione dall'esecuzione. Per i task non banali è il modo più sicuro di formulare richieste rischiose.
+- **`CLAUDE.md` e skill**: i prompt che funzionano non si riscrivono ogni volta. Diventano istruzioni permanenti in `CLAUDE.md` (vedi capitolo 7) o skill (vedi capitolo 10). Come scegliere lo spiega la sezione 6.9.
 
-### 6.6 Esempi before/after
+### 6.6 I modelli della generazione 5: cosa togliere dai prompt e cosa aggiungere
 
-Tre casi pratici che mostrano la differenza fra prompt vago e prompt strutturato. Tutti su task realistici di sviluppo.
+Da Opus 4.7 in poi i modelli seguono le istruzioni alla lettera: fanno quello che scrivi, non quello che volevi dire. Vale anche per le istruzioni vecchie. Una riga che avevi messo nel `CLAUDE.md` per correggere il difetto di un altro modello viene eseguita ancora oggi, e a volte peggiora il risultato. Con un modello nuovo, quindi, si comincia togliendo.
 
-**Caso 1 — Refactoring**
+Anthropic pubblica una guida ai prompt per ogni modello recente. Le ultime sono quelle di [Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6), [Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6) e [Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2). Come usarle dipende da come lavori:
+
+- **Se chiami l'API**, i testi pronti delle guide sono per te. Li aggiungi al system prompt della tua applicazione, ma solo se vedi il difetto che correggono.
+- **Se usi Claude Code**, non serve copiarli. Lo precisa la guida di Opus 5.6: Claude Code costruisce da sé le richieste e i prompt. A te è utile la descrizione dei comportamenti, per scrivere meglio la singola richiesta, scegliere l'effort e ripulire il `CLAUDE.md`.
+
+I prompt che funzionano già si tengono: le guide di Opus 5.6 e Sonnet 5.6 consigliano di cambiare solo ciò che vedi andare storto. I consigli per ogni modello sono nelle schede dell'[Allegato D](allegato-d-modelli.md#allegato-d--cronologia-dei-modelli). Qui trovi sei punti da controllare con tutti.
+
+**Togli le verifiche generiche.** Opus 5 controlla il proprio lavoro senza che glielo chiedi. Formule come «double-check your answer» o «use a subagent to verify» aggiungono un secondo controllo: spendi più token e la qualità resta uguale. La [sua guida](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5) dice di toglierle, non di riscriverle. Tieni invece i controlli che si possono eseguire, come «i test devono passare» o «`npm run build` deve terminare senza errori». Dicono al modello quando ha finito. A effort `low` servono ancora di più, perché lì i modelli Sonnet recenti verificano meno il proprio lavoro.
+
+**Delimita il perimetro.** Opus 5 può aggiungere passaggi che non hai chiesto. Sonnet 5.5 aggiunge volentieri test e documentazione, Sonnet 5.6 può fare altre modifiche. Se il lavoro è circoscritto, scrivilo nella richiesta: «fai la modifica più piccola che risolve il problema, il resto proponilo». Conta anche di chi è il codice. Se dici a Fable 5.2 che il repository è suo, elimina più duplicati, ma tocca anche parti che non hai nominato.
+
+Per chi usa l'API, la guida di Opus 5 propone questo testo. In Claude Code puoi adattarne una riga nel `CLAUDE.md`, se il modello allarga il lavoro in ogni sessione:
+
+```
+Deliver what was asked, at the scope intended. Make routine
+judgment calls yourself, and check in only when different
+readings of the request would lead to materially different
+work. If the request seems mistaken or a better approach
+exists, say so in a sentence and continue with the task as
+asked rather than quietly narrowing, widening, or transforming
+it. Finish the whole task, and stop short of actions that are
+clearly beyond what was asked.
+```
+
+**Chiedi la lunghezza che ti serve.** Opus 5 scrive risposte e documenti più lunghi dei modelli precedenti. Opus 5.6 è più conciso di Opus 5.5 e in rari casi lascia fuori dettagli utili. L'effort non risolve: regola quanto il modello pensa, non quanto scrive. Indica un limite di parole, oppure chiedi «riporta tutti i punti, anche quelli minori». Per i documenti la guida di Opus 5 suggerisce:
+
+```
+Match the length of written documents to what the task needs: cover
+the substance, but do not pad with filler sections, redundant
+summaries, or boilerplate.
+```
+
+**Nelle review chiedi tutto e filtra dopo.** Opus 5 trova molti bug reali. Se però il prompt dice «segnala solo i problemi gravi», lo prende alla lettera e ne riporta meno. Fatti dare tutti i problemi e filtrali in un secondo passaggio, come nel caso 3 della sezione 6.7 con il campo `severity`.
+
+**Regola l'effort, non chiedere di pensare di più o di meno.** In Claude Code i modelli attuali partono da `medium` (sezione 1.5). Lo stesso nome non indica la stessa quantità di ragionamento su modelli diversi: quando cambi modello riparti dal default e prova anche `low`. Il comando è `/effort` (capitolo 4).
+
+Sali a `high` o `xhigh` quando è facile dimenticare un caso limite, per esempio con un bug in codice che non hai scritto. Usa `max` solo per i problemi difficili: sul lavoro normale costa di più e spesso non rende di più. Le frasi come «rispondi senza ragionare» non sono affidabili: su Fable 5.2 non fermano il thinking da `medium` in su.
+
+**Descrivi gli aggiornamenti che vuoi ricevere.** Opus 5 racconta ogni passo. Opus 5.6, Sonnet 5.6 e Fable 5.2 possono invece mettersi al lavoro senza dirti che cosa faranno. Se vuoi saperlo, chiedilo: «prima di iniziare dimmi in una frase che cosa farai». Se vuoi approvare il piano prima che tocchi i file, usa Plan Mode (capitolo 5).
+
+Quando cambi modello, rileggi il `CLAUDE.md` e le skill e cerca tre cose:
+
+- formule come «ricontrolla», «verifica due volte», «pensa con attenzione»;
+- richieste di segnalare solo i problemi gravi;
+- divieti assoluti nati per un caso particolare. Fable 5.2 prende ogni «mai» alla lettera: scrivi quando vale la regola e perché.
+
+Queste indicazioni vengono dai test di Anthropic. Provale sul tuo lavoro prima di adottarle.
+
+### 6.7 Esempi before/after
+
+Tre casi realistici di sviluppo, in versione vaga e in versione strutturata.
+
+**Caso 1: refactoring**
 
 Prima:
 
@@ -373,7 +428,7 @@ Formato output: 1) blocco TypeScript col nuovo codice,
 2) breve riassunto in bullet di cosa hai cambiato e perché.
 ```
 
-**Caso 2 — Generazione test**
+**Caso 2: generazione test**
 
 Prima:
 
@@ -399,7 +454,7 @@ Vincoli:
 Formato output: solo blocco di codice TS, nessuna spiegazione.
 ```
 
-**Caso 3 — Output strutturato per pipeline**
+**Caso 3: output strutturato per pipeline**
 
 Prima:
 
@@ -418,7 +473,8 @@ Task: analizza la funzione PHP qui sotto per problemi di sicurezza
 hardcoded).
 
 Vincoli:
-- Solo problemi reali, niente "potenziali" troppo speculativi
+- Segnala tutti i problemi che trovi, anche a severity bassa:
+  il filtro lo applica lo script a valle
 - Per ogni finding: severity (critical/high/medium/low), riga,
   spiegazione, fix consigliato
 
@@ -443,45 +499,43 @@ Formato output: SOLO JSON, nessun testo prima o dopo, schema:
 }
 ```
 
-Il principio è sempre lo stesso: ridurre i gradi di libertà su cui il modello può sbagliare.
+Il primo vincolo chiede tutti i problemi, anche quelli minori. Con «segnala solo i problemi gravi» il modello ne riporterebbe meno. Il campo `severity` permette allo script di filtrare dopo (vedi sezione 6.6).
 
-### 6.7 Anti-pattern comuni
+### 6.8 Anti-pattern comuni
 
-Errori che vedrai (e farai) ricorrentemente:
+Questi sono gli errori più frequenti:
 
-- **Hope Coding** — *"Scrivimi una descrizione prodotto"*, *"correggi questo bug"*, *"refactora questa funzione"*. Niente contesto, niente vincoli, niente formato. È l'antipattern fondante: produce risultati casuali.
-- **Più task in un prompt** — *"Refactora la funzione, scrivi i test, aggiorna la documentazione e committa"*. Il modello sceglie cosa fare e cosa saltare, e la qualità di ogni singola task crolla. Una task per volta.
-- **Affidarsi al ruolo come scorciatoia** — *"Agisci come un senior engineer"* non sostituisce un brief ben fatto. Il ruolo, dove serve, completa il prompt; non lo rimpiazza.
-- **Contesto troppo lungo o caotico** — caricare 50 file "per sicurezza", incollare 200 righe di log irrilevanti, descrivere progetti interi quando ne basterebbe una sintesi. Vedi sezione 8 (Gestione del contesto): il modello degrada con contesto eccessivo.
-- **Ambiguità nei vincoli** — *"non troppo lungo"*, *"in tono adeguato"*. "Adeguato" a cosa? "Lungo" rispetto a cosa? Vincoli quantificati, non qualitativi: "max 100 righe", "tono confidenziale come negli esempi sotto".
-- **Non documentare i prompt che funzionano** — riscrivi ogni volta lo stesso prompt complesso. Errore di metodo: vedi 6.9.
+- **Hope Coding**: «scrivimi una descrizione prodotto», «correggi questo bug», «refactora questa funzione». Mancano contesto, vincoli e formato, quindi il risultato è casuale.
+- **Più task in un prompt**: «refactora la funzione, scrivi i test, aggiorna la documentazione e committa». Il modello può trascurarne qualcuno e la qualità di ognuno cala. Meglio un task per volta.
+- **Affidarsi al ruolo come scorciatoia**: «agisci come un senior engineer» completa un buon prompt, non lo sostituisce.
+- **Contesto troppo lungo o caotico**: 50 file caricati «per sicurezza», 200 righe di log irrilevanti, un progetto intero quando bastava una sintesi. Il modello peggiora (capitolo 8).
+- **Ambiguità nei vincoli**: «non troppo lungo», «in tono adeguato». Scrivi vincoli misurabili: «max 100 righe», «tono confidenziale come negli esempi sotto».
+- **Istruzioni di verifica ereditate**: «ricontrolla sempre la risposta», «verifica due volte prima di chiudere». Con i modelli che si controllano da soli aumentano solo il consumo (sezione 6.6). I controlli eseguibili, come i test da far passare, restano validi.
+- **Non documentare i prompt che funzionano**: riscriverli è tempo perso (vedi 6.9).
 
-### 6.8 Promuovere un prompt: quando va in CLAUDE.md o in custom command
+### 6.9 Promuovere un prompt: quando va in CLAUDE.md o in una skill
 
-Una volta che un prompt funziona, hai tre destinazioni possibili:
+Un prompt che funziona può avere tre destinazioni:
 
-- **Quotidiano** — lo riscrivi al volo quando serve. Va bene per task occasionali.
-- **`CLAUDE.md`** (vedi sezione 7) — istruzioni di progetto persistenti. Caricate a ogni sessione, non devi più ripeterle. Perfetto per regole che valgono sempre in quel progetto: convenzioni di codice, comandi di build, divieti.
-- **Custom slash command** in `.claude/commands/` (vedi sezione 15.6) — workflow ricorrenti che vuoi richiamare con un solo comando. Perfetto per cose che fai spesso ma non in *ogni* prompt.
+- **Nessuna**: lo riscrivi quando serve. Va bene per i task occasionali.
+- **`CLAUDE.md`** (vedi capitolo 7): viene caricato a ogni sessione. È il posto delle regole che valgono sempre nel progetto, come convenzioni di codice, comandi di build e divieti.
+- **Skill** in `.claude/skills/` (vedi [capitolo 10](10-skill.md#10-skill-il-meccanismo-di-estensione)): è il posto dei workflow ricorrenti, che richiami con un solo comando e non servono in ogni prompt.
 
-**Soglia di promozione**, regola pratica: **se ti accorgi di aver riscritto la stessa istruzione per la terza volta, va da qualche parte**. Regole di progetto in `CLAUDE.md`, workflow personali in custom command.
+Le regole pratiche sono due. **Una correzione si salva alla seconda volta**: costa una riga in `CLAUDE.md` ed evita un errore. **Un prompt di lavoro diventa una skill alla terza**, perché una skill va scritta e mantenuta.
 
-### 6.9 Prompt library: archiviare e versionare
+I custom slash command di `.claude/commands/` funzionano ancora, ma sono confluiti nelle skill. Per le differenze e la migrazione vedi la [sezione 15.6](15-workflow-avanzati.md#156-custom-slash-command).
 
-I prompt che funzionano sono **asset**, non testo monouso. Trattarli come tali significa archiviarli con qualche disciplina minima.
+### 6.10 Prompt library: archiviare e versionare
 
-Pattern minimo che funziona:
+I prompt che funzionano meritano un archivio. Bastano poche abitudini:
 
-- Una cartella `prompts/` (o un file Markdown unico, o Notion, o quello che preferisci) con un file per pattern: `code-review-php.md`, `refactor-typescript.md`, `panel-of-experts-software.md`, ecc.
-- Per ogni prompt: una breve descrizione del caso d'uso, il prompt vero e proprio, eventuali note su limiti noti.
-- **Versionamento**: quando rifinisci un prompt, conserva la versione precedente con un suffisso (`-v1.md`, `-v2.md`) e un breve changelog di cosa è cambiato e perché.
-- **Feedback loop**: quando un prompt fallisce, annota il caso che lo ha rotto. Spesso è un'edge case che ti aiuterà a rifinirlo.
+- **Una cartella** `prompts/` con un file per ogni prompt: `code-review-php.md`, `refactor-typescript.md` ecc. Vanno bene anche un unico file Markdown o Notion.
+- **Una scheda** per ogni prompt: caso d'uso, testo, problemi noti.
+- **Le versioni**: quando modifichi un prompt, conserva la versione precedente con un suffisso (`-v1.md`, `-v2.md`) e annota cosa è cambiato e perché.
+- **I fallimenti**: quando un prompt sbaglia, segna il caso: ti servirà per migliorarlo.
 
-Per Claude Code CLI, i prompt più ricorrenti possono essere **promossi a custom slash command** (vedi 15.6) — diventano effettivamente parte del tuo strumento, invocabili con un singolo `/`.
-
----
-
+I prompt che usi più spesso in Claude Code puoi trasformarli in skill ([sezione 6.9](#69-promuovere-un-prompt-quando-va-in-claudemd-o-in-una-skill)).
 
 ---
 
-> ← [5. Plan Mode](05-plan-mode.md) | [Index](README.md) | [7. Memoria persistente](07-memoria.md) →
+> ← [5. Plan Mode: pensare prima di scrivere](05-plan-mode.md) | [Indice](README.md) | [7. Memoria persistente: CLAUDE.md e Auto Memory](07-memoria.md) →

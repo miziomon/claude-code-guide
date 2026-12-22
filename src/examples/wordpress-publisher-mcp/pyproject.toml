@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "wordpress-publisher-mcp"
@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Server MCP per pubblicare contenuti su WordPress via REST API"
 requires-python = ">=3.11"
 dependencies = [
-    "mcp>=1.0",
+    "mcp>=1.0,<2",  # l'esempio usa l'API 1.x (FastMCP); nella 2.x è diventata MCPServer
     "httpx>=0.27",
     "python-dotenv>=1.0",
 ]

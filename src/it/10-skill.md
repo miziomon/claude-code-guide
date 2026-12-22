@@ -1,19 +1,21 @@
 # Guida Pratica a Claude Code CLI
 
-> **Versione 4.30 — maggio 2026** — verificata su Claude Code v2.1.123
+> **Versione 6.3.0 — dicembre 2026** — verificata su Claude Code v2.1.355
 > Licenza [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
-> ← [9. Sicurezza, permessi e guardrail](09-sicurezza.md) | [Index](README.md) | [11. MCP](11-mcp.md) →
+> ← [9. Sicurezza, permessi e guardrail](09-sicurezza.md) | [Indice](README.md) | [11. MCP: integrare servizi esterni](11-mcp.md) →
 
 ---
 
 ## 10. Skill: il meccanismo di estensione
 
-Le Skill sono "playbook" specializzati che Claude può consultare automaticamente quando rileva che un certo tipo di task è in gioco. **Importante**: a differenza degli slash command, **le Skill non si invocano con un comando**. Si attivano automaticamente in base alla loro `description`.
+Una skill è un insieme di istruzioni specializzate che Claude consulta quando serve. Si attiva in due modi. Claude la carica da solo se la richiesta corrisponde alla sua `description`, oppure la lanci tu con `/nome-skill`, come un comando.
+
+I **custom command** sono confluiti nelle skill. Il file `.claude/commands/deploy.md` e la skill `.claude/skills/deploy/SKILL.md` creano entrambi `/deploy`. I vecchi file funzionano ancora, senza i campi `name` e `paths`. Per il lavoro nuovo conviene la skill, che ha una cartella per i file di supporto e decide chi può lanciarla. La situazione è quella del 22 dicembre 2026 (v2.1.355).
 
 ### 10.1 Come funziona una Skill
 
-Una Skill è una cartella con un file `SKILL.md` strutturato così:
+Una skill è una cartella con un file `SKILL.md` strutturato così:
 
 ```markdown
 ---
@@ -34,96 +36,107 @@ JSX files in WordPress plugins, Edit/Save components."
 [...]
 ```
 
-Il campo `description` determina **quando** Claude userà la Skill. È il pezzo più importante: scrivilo pensando ai trigger concreti del tuo workflow.
+Il campo **`description`** è il più importante, perché determina quando Claude userà la skill. Pensa alle richieste concrete del tuo lavoro e metti all'inizio il caso d'uso principale. Claude vede a ogni turno un elenco delle skill, dove `description` e `when_to_use` insieme sono tagliati a 1.536 caratteri. L'intero elenco può occupare l'1% della finestra di contesto. Oltre quella soglia Claude Code toglie le descrizioni delle skill meno usate. I due valori si regolano con `skillListingMaxDescChars` e `skillListingBudgetFraction`.
 
-Una skill ben fatta sfrutta il **progressive disclosure**: il file `SKILL.md` contiene solo l'indispensabile per attivarla; risorse più pesanti (script Python ausiliari, JSON di configurazione, documenti di riferimento) vivono in cartelle accanto e vengono caricate solo quando Claude decide che servono. Risultato: la skill non gonfia il contesto fino al momento dell'uso effettivo.
+Tutti i campi del frontmatter sono facoltativi; è raccomandato solo `description`. Un campo scritto male viene ignorato senza errori, quindi copia i nomi dalla documentazione. I più utili sono questi:
 
-### 10.2 Skill native incluse — approfondimento
+**Nome e attivazione**
 
-Anthropic distribuisce un set di skill ufficiali nel repository pubblico [`github.com/anthropics/skills`](https://github.com/anthropics/skills). Alcune sono bundled con Claude Code, altre vanno installate a parte (vedi [sezione 10.4](#installare-e-gestire-le-skill)). Di seguito le otto skill native più rilevanti, ognuna con metadati di riferimento, una descrizione operativa e un esempio d'uso concreto. Tutte hanno lo stesso autore, lo stesso repository monorepo e licenza Apache 2.0; il campo "Invocazione" indica i trigger tipici a cui Claude reagisce attivando la skill.
+| Campo | A cosa serve |
+|------|-----------|
+| `name` | Nome del comando nel menu `/`; in mancanza vale il nome della cartella |
+| `description`, `when_to_use` | Quando Claude deve caricare la skill (trigger, richieste di esempio) |
+| `argument-hint`, `arguments` | Suggerimento per l'autocompletamento e argomenti posizionali con nome |
+| `disable-model-invocation` | `true`: solo tu puoi invocarla con `/nome` (utile per deploy e commit) |
+| `user-invocable` | `false`: solo Claude può invocarla, sparisce dal menu `/` |
+| `paths` | Glob che limitano il caricamento automatico ai file corrispondenti |
 
-#### 10.2.1 pdf
+**Esecuzione**
 
-| Chiave | Valore |
-|---|---|
-| **Autore / repo** | Anthropic — [`github.com/anthropics/skills/pdf`](https://github.com/anthropics/skills/tree/main/pdf) |
-| **License** | Apache 2.0 |
-| **Invocazione** | Allegati `.pdf`, richieste di estrazione/fill/merge su file PDF |
+| Campo | A cosa serve |
+|------|-----------|
+| `allowed-tools`, `disallowed-tools` | Tool pre-approvati, o tolti, nel turno in cui la skill è attiva |
+| `model`, `effort` | Modello e livello di effort; `model` vale per il turno in cui lanci tu la skill con `/nome` |
+| `context`, `agent`, `background` | `context: fork` esegue la skill in un subagent del tipo indicato, in background salvo `background: false` |
+| `hooks`, `shell` | Hook registrati all'invocazione; `bash` o `powershell` per i comandi inline |
 
-**Descrizione estesa.** Creazione, estrazione testo, fill di form e merge/split di file PDF. La skill gestisce posizionamento e tipizzazione dei campi quando l'utente indica un template e i dati da inserire. Si attiva in modo automatico quando in conversazione compaiono allegati PDF o quando l'utente chiede operazioni su questo formato.
+Nel corpo della skill puoi usare alcune sostituzioni:
 
-**Esempio d'uso.**
+- `$ARGUMENTS`: tutto ciò che scrivi dopo `/nome`
+- `$0`, `$1` e seguenti: i singoli argomenti
+- `${CLAUDE_SKILL_DIR}`: la cartella che contiene `SKILL.md`, comoda per richiamare gli script inclusi
+- `${CLAUDE_PROJECT_DIR}`: la radice del progetto
 
-```bash
-> "Apri fattura-2026-04.pdf ed estrai le righe della tabella
-   articoli in formato CSV (codice, descrizione, qty, importo)"
+La sintassi `` !`comando` `` esegue un comando di shell prima che Claude legga la skill e ne inserisce l'output nel testo. Con la riga `` !`git diff HEAD` `` la skill arriva con il diff corrente già dentro.
+
+Gli argomenti con nome si dichiarano nel campo `arguments`, in ordine, e si usano nel corpo come `$nome`:
+
+```markdown
+---
+name: fix-issue
+arguments: [issue, branch]
+---
+
+Correggi la issue #$issue sul branch $branch e apri una pull request.
 ```
 
-#### 10.2.2 docx
+Con `/fix-issue 123 main` Claude riceve «Correggi la issue #123 sul branch main». Un argomento senza valore diventa una stringa vuota. Dalla v2.1.347 la forma breve `$N` accetta una sola cifra: dall'undicesimo argomento in poi si scrive `$ARGUMENTS[10]`. Per un dollaro letterale davanti a una cifra scrivi `\$1`.
 
-| Chiave | Valore |
-|---|---|
-| **Autore / repo** | Anthropic — [`github.com/anthropics/skills/docx`](https://github.com/anthropics/skills/tree/main/docx) |
-| **License** | Apache 2.0 |
-| **Invocazione** | File `.docx`, richieste di generazione/modifica documenti Word da template |
+Nel terminale puoi mettere fino a sei skill all'inizio dello stesso messaggio. `/write-tests /fix-issue 123` le carica entrambe e passa `123` a tutte e due.
 
-**Descrizione estesa.** Creazione e modifica di documenti Word con preservazione di stili, intestazioni, tabelle e immagini. Tipica per report periodici prodotti da template aziendali, mantenendo formattazione e layout esistenti pur sostituendo contenuti dinamici.
+Le skill di Claude Code seguono lo standard aperto [Agent Skills](https://agentskills.io), condiviso da più strumenti, e gli aggiungono campi propri. Vuoi caricare la stessa skill su claude.ai o con la Skills API? Usa solo i sei campi dello standard: `name`, `description`, `license`, `compatibility`, `metadata` e `allowed-tools`. Lì gli altri producono un errore di validazione. Anche `` !`comando` `` funziona solo in Claude Code.
 
-**Esempio d'uso.**
+Una skill ben fatta usa il **progressive disclosure**. `SKILL.md` contiene l'indispensabile; script, file di configurazione e documenti di riferimento stanno in cartelle accanto, e Claude li legge solo quando servono. Il contesto resta leggero fino all'uso effettivo.
 
-```bash
-> "Apri template-report-mensile.docx e compilalo con i dati
-   in stats-aprile.csv. Sostituisci solo i placeholder {{...}},
-   lascia inalterato il resto della formattazione."
-```
+Una volta lanciata, però, la skill resta nella conversazione e ogni riga di `SKILL.md` si paga a ogni turno. La documentazione consiglia di restare sotto le 500 righe. Metti all'inizio le istruzioni importanti. Dopo una compattazione Claude Code conserva solo i primi 5.000 token di ogni skill usata, e 25.000 in tutto.
 
-#### 10.2.3 pptx
+### 10.2 Skill bundled e repository anthropics/skills
 
-| Chiave | Valore |
-|---|---|
-| **Autore / repo** | Anthropic — [`github.com/anthropics/skills/pptx`](https://github.com/anthropics/skills/tree/main/pptx) |
-| **License** | Apache 2.0 |
-| **Invocazione** | File `.pptx`, richieste di generazione presentazioni o slide deck |
+Le skill di Anthropic sono di due famiglie, che spesso vengono confuse. Le **skill bundled** sono incluse in Claude Code e non richiedono installazione. Le principali sono `/doctor`, `/code-review`, `/simplify`, `/batch`, `/debug`, `/loop` e `/claude-api`. A queste si aggiungono `/run`, `/verify` e `/run-skill-generator`, che avviano l'applicazione e controllano le modifiche sul programma in esecuzione, oltre che nei test.
 
-**Descrizione estesa.** Generazione e modifica presentazioni PowerPoint con layout, immagini, tabelle e shape. Particolarmente utile per slide deck ripetitivi (status meeting, training session) generati a partire da scalette in Markdown o JSON.
+Sono istruzioni dettagliate, con cui Claude organizza il lavoro usando i suoi tool. Alcune le carica da solo quando servono; altre, come `/verify`, partono solo se lo chiedi. L'elenco completo è nel riferimento dei comandi, dove sono contrassegnate come **Skill**. Per disattivarle c'è l'impostazione `disableBundledSkills`, che lascia comunque disponibile `/doctor`.
 
-**Esempio d'uso.**
+Tra le più recenti c'è `/ship`: apre la pull request, revisiona le modifiche e poi corregge ciò che emerge da commenti e controlli. Il merge resta a te. `/steward` fa lo stesso su una pull request già aperta, senza la revisione iniziale. `/design` e `/slides` creano bozze di interfacce e presentazioni come artifact.
+
+Se scrivi una tua skill di nome `verify`, personale o di progetto, Claude la lancia prima dei commit (v2.1.286). Lo stesso vale per una skill di nome `simplify`. Fanno eccezione quelli di sola documentazione o di soli test.
+
+La seconda famiglia sta nel repository pubblico [`github.com/anthropics/skills`](https://github.com/anthropics/skills): `pdf`, `docx`, `pptx`, `xlsx` e le altre descritte sotto **non fanno parte di Claude Code**. Il repository è anche un marketplace di plugin (vedi la [sezione 10.4](#104-installare-e-gestire-le-skill)), quindi si installano così:
 
 ```bash
-> "Genera una presentazione di 8 slide a partire dal file
-   training-claude-code.md. Una slide per ogni h2 trovato,
-   bullet list dei contenuti sotto."
+# Registra il repository come marketplace
+/plugin marketplace add anthropics/skills
+
+# Installa le skill per i documenti oppure quelle di esempio
+/plugin install document-skills@anthropic-agent-skills
+/plugin install example-skills@anthropic-agent-skills
 ```
 
-#### 10.2.4 xlsx
+Prima guarda in `/skills`, perché potresti averle già. Dalla v2.1.275, se accedi con un account claude.ai, il terminale sincronizza le skill abilitate lì. Alcune di Anthropic, come `pdf` e `xlsx`, arrivano sempre. Le trovi sotto `claude.ai sync` e hanno anche un nome completo, per esempio `/anthropic-skills:pdf`. Se installi pure i plugin, la stessa skill compare due volte.
 
-| Chiave | Valore |
-|---|---|
-| **Autore / repo** | Anthropic — [`github.com/anthropics/skills/xlsx`](https://github.com/anthropics/skills/tree/main/xlsx) |
-| **License** | Apache 2.0 |
-| **Invocazione** | File `.xlsx`, `.csv`, richieste di prospetti / dashboard / tabelle pivot |
+Qui sotto trovi le più utili a uno sviluppatore. Hanno tutte licenza **Apache 2.0**, dal 6 novembre 2026 anche le quattro per i documenti. Il repository le presenta come esempi dimostrativi e didattici: provale sui tuoi file prima di affidarci un lavoro.
 
-**Descrizione estesa.** Fogli Excel con formule, formattazione condizionale, tabelle pivot e grafici. Adatta a dashboard veloci, consolidamenti di dati e prospetti che richiederebbero molto setup manuale in un foglio nuovo.
+#### 10.2.1 Documenti: pdf, docx, pptx e xlsx
 
-**Esempio d'uso.**
+Sono le quattro skill del plugin `document-skills`. Si attivano da sole quando nella richiesta compare un file del loro formato.
+
+| Skill | A cosa serve | Esempio di richiesta |
+|--|-------|-------|
+| [`pdf`](https://github.com/anthropics/skills/tree/main/skills/pdf) | Estrarre testo e tabelle, compilare moduli, unire e dividere file, OCR | «Estrai le righe articolo di `fattura.pdf` in CSV» |
+| [`docx`](https://github.com/anthropics/skills/tree/main/skills/docx) | Creare e modificare documenti Word, anche con revisioni e commenti | «Compila `template.docx` con i dati di `stats.csv`» |
+| [`pptx`](https://github.com/anthropics/skills/tree/main/skills/pptx) | Creare e modificare presentazioni, anche da un modello | «Fai una slide per ogni h2 di `corso.md`» |
+| [`xlsx`](https://github.com/anthropics/skills/tree/main/skills/xlsx) | Creare e ripulire fogli con formule, formattazione e grafici | «Da `vendite.csv` crea un foglio con i totali per cliente» |
+
+Per leggere un PDF non serve installare nulla: Claude Code lo apre già. La skill `pdf` serve quando devi modificarlo. Usa `pptx` se ti serve un file PowerPoint; per una presentazione qualsiasi c'è `/slides`.
+
+#### 10.2.2 frontend-design
+
+[`frontend-design`](https://github.com/anthropics/skills/tree/main/skills/frontend-design) serve a evitare le interfacce tutte uguali che i modelli producono per default. Fa scrivere a Claude un piano visivo legato al soggetto: colori, caratteri, composizione. Claude lo confronta con la tua richiesta, corregge le scelte generiche e solo dopo scrive il codice. Si attiva quando chiedi una pagina o un componente. È anche nel marketplace ufficiale:
 
 ```bash
-> "A partire da vendite-q1.csv genera un xlsx con foglio
-   'Dati' (raw), foglio 'Pivot' (pivot per cliente x mese),
-   foglio 'Top10' (top 10 articoli con grafico a barre)."
+/plugin install frontend-design@claude-plugins-official
 ```
 
-#### 10.2.5 frontend-design
-
-| Chiave | Valore |
-|---|---|
-| **Autore / repo** | Anthropic — [`github.com/anthropics/skills/frontend-design`](https://github.com/anthropics/skills/tree/main/frontend-design) |
-| **License** | Apache 2.0 |
-| **Invocazione** | Richieste di pagine web, componenti React, layout HTML, landing page |
-
-**Descrizione estesa.** Linee guida e pattern per produrre UI distintive che evitino lo stile "AI generico" (gradienti, ombre eccessive, palette pastello). Spinge Claude verso scelte tipografiche, palette e composizioni più mirate, riducendo la tendenza a default visivi banali.
-
-**Esempio d'uso.**
+Un esempio:
 
 ```bash
 > "Crea una landing page React per un nuovo prodotto SaaS
@@ -132,36 +145,24 @@ Anthropic distribuisce un set di skill ufficiali nel repository pubblico [`githu
    pulsanti 'shiny'."
 ```
 
-#### 10.2.6 webapp-testing
+#### 10.2.3 webapp-testing
 
-| Chiave | Valore |
-|---|---|
-| **Autore / repo** | Anthropic — [`github.com/anthropics/skills/webapp-testing`](https://github.com/anthropics/skills/tree/main/webapp-testing) |
-| **License** | Apache 2.0 |
-| **Invocazione** | Richieste di "testare" un'app web, smoke test, verifica end-to-end |
-
-**Descrizione estesa.** Test end-to-end di applicazioni web con Playwright in modalità headless. Si attiva quando si chiede a Claude di testare un'app web in esecuzione locale: la skill orchestra navigazione, compilazione form, asserzioni e screenshot di confronto.
-
-**Esempio d'uso.**
+[`webapp-testing`](https://github.com/anthropics/skills/tree/main/skills/webapp-testing) fa scrivere a Claude script **Playwright** in Python per provare un'app web in locale. Per controllare una modifica di tutti i giorni bastano `/run` e `/verify`. Questa skill serve quando vuoi uno script da conservare:
 
 ```bash
-> "Avvia l'app su localhost:3000, naviga su /signup,
-   compila il form con dati validi, verifica che dopo
-   il submit appaia il messaggio di conferma. Poi ripeti
-   con email malformata e verifica l'errore."
+> "Scrivi un test per /signup su localhost:3000: prima con
+   dati validi, poi con un'email malformata."
 ```
 
-#### 10.2.7 skill-creator
+#### 10.2.4 skill-creator
 
-| Chiave | Valore |
-|---|---|
-| **Autore / repo** | Anthropic — [`github.com/anthropics/skills/skill-creator`](https://github.com/anthropics/skills/tree/main/skill-creator) |
-| **License** | Apache 2.0 |
-| **Invocazione** | Richieste esplicite di "creare una skill" o "scaffolding skill" |
+[`skill-creator`](https://github.com/anthropics/skills/tree/main/skills/skill-creator) è il punto di partenza se non hai mai scritto una skill. Ti fa domande su trigger, formato dell'output ed esempi, poi genera la cartella con `SKILL.md` e gli eventuali script. La documentazione consiglia di installarla dal marketplace ufficiale:
 
-**Descrizione estesa.** Meta-skill che intervista l'utente, raccoglie i requisiti e produce una nuova skill (frontmatter, contenuto, eventuali script ausiliari). Punto d'ingresso consigliato per chi non ha mai scritto una skill: Claude pone domande mirate (trigger, formato output, esempi) e genera la cartella `.claude/skills/<nome>/` pronta all'uso.
+```bash
+/plugin install skill-creator@claude-plugins-official
+```
 
-**Esempio d'uso.**
+Sa anche **valutare** una skill che hai già. Esegue i casi di test con e senza la skill in subagent isolati e confronta due versioni alla cieca. Se la skill si attiva sulle richieste sbagliate, propone una `description` migliore.
 
 ```bash
 > "Voglio creare una skill che mi aiuti a scrivere ADR
@@ -169,17 +170,9 @@ Anthropic distribuisce un set di skill ufficiali nel repository pubblico [`githu
    del mio team. Aiutami a impostarla con skill-creator."
 ```
 
-#### 10.2.8 mcp-builder
+#### 10.2.5 mcp-builder
 
-| Chiave | Valore |
-|---|---|
-| **Autore / repo** | Anthropic — [`github.com/anthropics/skills/mcp-builder`](https://github.com/anthropics/skills/tree/main/mcp-builder) |
-| **License** | Apache 2.0 |
-| **Invocazione** | Richieste di scaffolding server MCP o esposizione di un'API esterna |
-
-**Descrizione estesa.** Meta-skill speculare a `skill-creator` ma per server MCP (vedi [sezione 11](#mcp-integrare-servizi-esterni)). Genera lo scaffold di un server MCP a partire da una descrizione dell'API o del servizio da esporre, includendo SDK e struttura di base dei tool.
-
-**Esempio d'uso.**
+[`mcp-builder`](https://github.com/anthropics/skills/tree/main/skills/mcp-builder) guida Claude nella scrittura di un server MCP ([capitolo 11](11-mcp.md#11-mcp-integrare-servizi-esterni)). Non è un generatore di codice: è un percorso in quattro fasi, cioè studio dell'API, implementazione, revisione con test e valutazioni finali. Copre Python e TypeScript, dove usa la versione 2 dell'SDK per i server nuovi. Fa parte del plugin `example-skills`. Nel marketplace ufficiale c'è anche il plugin `mcp-server-dev`, che parte dalla scelta tra server remoto e locale.
 
 ```bash
 > "Costruisci un server MCP che esponga la nostra API
@@ -188,219 +181,249 @@ Anthropic distribuisce un set di skill ufficiali nel repository pubblico [`githu
    add_comment. Auth via header X-API-Key."
 ```
 
-> **Nota** — Il sottoinsieme di skill bundled con Claude Code può variare nel tempo. La fonte di verità è sempre il repository ufficiale [`github.com/anthropics/skills`](https://github.com/anthropics/skills), citato anche in Allegato B.
+> **Nota**: gli elenchi di questa sezione sono aggiornati al 22 dicembre 2026 e cambiano spesso. Per le skill bundled fa fede il [riferimento dei comandi](https://code.claude.com/docs/en/commands), per le altre il repository [`github.com/anthropics/skills`](https://github.com/anthropics/skills), citato anche nell'Allegato B.
 
 ### 10.3 Skill della community: una selezione curata
 
-L'ecosistema produce decine di skill ogni mese e la qualità è molto variabile. Quelle che seguono sono state selezionate con criterio: repository ufficiale di un autore o organizzazione riconoscibile, license open chiara, documentazione adeguata, attività di manutenzione recente. Per ognuna trovi una scheda con i dati essenziali, una descrizione estesa, casi in cui conviene installarla, casi in cui non conviene, una valutazione editoriale e — dove è utile — un esempio d'uso.
+Ogni mese escono decine di skill e la qualità varia molto. Per questa selezione ho usato quattro criteri: autore o organizzazione riconoscibile, licenza aperta, documentazione adeguata, manutenzione recente. Ogni scheda dice come si installa la skill, quando conviene, quando no e che cosa ne penso.
 
-> **Disclaimer** — L'ecosistema è in evoluzione molto rapida. Le skill qui selezionate erano attive e ben mantenute al momento della scrittura (maggio 2026); verifica sempre la salute del repo (data ultimo commit, issue aperte, license) prima di installarle.
+<!-- verificato il 22 dicembre 2026: licenze, ultimi commit e comandi di installazione dalle API di GitHub e dai README -->
+
+> **Disclaimer**: licenze, stato di manutenzione e comandi di installazione sono stati controllati il 22 dicembre 2026. Le cose cambiano in fretta: prima di installare una skill ricontrolla il repository con la checklist della [sezione 10.6](#106-sicurezza-delle-skill-di-terzi).
 
 #### 10.3.1 Superpowers
 
-| Chiave | Valore |
+| Voce | Dato |
 |---|---|
-| **Autore / repo** | Jesse Vincent — [`github.com/obra/superpowers`](https://github.com/obra/superpowers) |
-| **License** | MIT |
-| **Star** | ~173k |
-| **Invocazione** | Si attiva su task non banali: feature nuove, bug complessi, refactoring strutturali |
+| Autore e repository | Jesse Vincent, [`obra/superpowers`](https://github.com/obra/superpowers) |
+| Licenza | MIT |
+| Si attiva su | Feature nuove, bug complessi, refactoring strutturali |
 
-**Descrizione estesa.** Methodology completa per agent: brainstorming → planning → TDD → review → execution. Non una singola skill ma un framework di skill componibili che impone un workflow strutturato, multi-platform (Claude, Cursor, OpenAI Codex, Gemini). Forza Claude a non saltare le fasi di analisi e pianificazione anche quando il task sembrerebbe risolvibile a colpo d'occhio.
+```bash
+/plugin install superpowers@claude-plugins-official
+```
 
-**Quando usarla.**
+È un metodo di sviluppo completo, fatto di skill che si richiamano tra loro: brainstorming, piano, test scritti prima del codice, esecuzione con subagent, revisione. Claude non può saltare l'analisi nemmeno quando il task sembra facile. Funziona anche con altri agenti, tra cui Codex, Grok Build (l'ex Cursor) e Gemini CLI.
 
-- Sviluppi feature complesse dove "buttarsi nel codice" porta a riscritture
-- Vuoi un workflow rigoroso out-of-the-box senza costruirti convenzioni da zero
-- Lavori in team dove l'aderenza a una metodologia condivisa è importante
+Conviene se sviluppi feature complesse, dove partire subito dal codice porta a riscritture, o se il team deve seguire un metodo comune.
 
-**Quando NON usarla.**
+Non conviene se fai soprattutto modifiche piccole o hai già un tuo metodo. La versione 7.1 alleggerisce il percorso: una correzione che sta in un messaggio salta documento di design e piano, ma va comunque approvata. Al 22 dicembre 2026 il marketplace ufficiale installa però ancora la 7.0.2.
 
-- Devi fare modifiche piccole e localizzate (un bug fix di tre righe non merita brainstorm + plan + TDD)
-- Sei abituato a un tuo workflow consolidato e vuoi flessibilità
+**Il mio giudizio.** Per chi viene dal copia-incolla in chat è un cambio di marcia, perché obbliga a pensare prima di scrivere. I singoli passaggi li coprono ormai anche plan mode, `/code-review` e i subagent: qui li hai in fila e obbligatori. Rende meglio se la adotta tutto il team. Da soli, sui task brevi, può pesare. Provala su qualche feature vera prima di farne la base del tuo lavoro.
 
-**Il mio giudizio.** Per chi viene dal pattern "chat + copia-incolla" è un cambio di marcia. Il valore non è nelle singole skill ma nella **disciplina** che impone: pensare prima di scrivere. Funziona meglio se l'adozione è di team — perché un singolo sviluppatore può rapidamente trovarla pesante per i task quotidiani brevi e disabilitarla. Da provare per qualche feature non banale prima di farne la base del proprio workflow.
+L'assistente visivo facoltativo del brainstorming carica un logo dal sito degli autori, che così contano gli utenti e le versioni in uso. Si spegne con `SUPERPOWERS_DISABLE_TELEMETRY=1`.
 
-**Esempio d'uso.** Dopo l'installazione, chiedi a Claude un task non banale (*"Aggiungi autenticazione 2FA al modulo login"*). Superpowers forza la sequenza brainstorm → plan → test-first → implement → review prima di toccare codice.
+Per provarla, chiedi *«Aggiungi autenticazione 2FA al modulo login»*: prima del codice arrivano le domande, il design e il piano.
 
 #### 10.3.2 Vercel Labs Agent Skills
 
-| Chiave | Valore |
+| Voce | Dato |
 |---|---|
-| **Autore / repo** | Vercel Labs — [`github.com/vercel-labs/agent-skills`](https://github.com/vercel-labs/agent-skills) |
-| **License** | MIT |
-| **Star** | ~26k |
-| **Invocazione** | Si attiva su file React/Next.js, richieste di code review frontend, audit accessibilità |
+| Autore e repository | Vercel Labs, [`vercel-labs/agent-skills`](https://github.com/vercel-labs/agent-skills) |
+| Licenza | MIT, dichiarata nel README (manca il file LICENSE) |
+| Si attiva su | File React e Next.js, revisione di interfacce, controlli di accessibilità |
 
-**Descrizione estesa.** Pacchetto di 7 skill frontend di alto livello: `react-best-practices` (40+ regole performance), `web-design-guidelines` (100+ regole accessibilità/UX), `react-native-guidelines`, `composition-patterns`, `react-view-transitions`, `vercel-deploy-claimable`. Codifica le regole pubblicate da Vercel Engineering nei suoi best practice doc.
+```bash
+# Tutta la raccolta, oppure una skill sola
+npx skills add vercel-labs/agent-skills
+npx skills add vercel-labs/agent-skills --skill web-design-guidelines
+```
 
-**Quando usarla.**
+Sono nove skill, quasi tutte per il frontend. Le due più utili sono `react-best-practices`, con 70 regole sulle prestazioni, e `web-design-guidelines`, con oltre 100 regole di accessibilità e usabilità. Le altre sono `writing-guidelines`, `composition-patterns`, `react-view-transitions`, `react-native-skills`, `vercel-optimize`, `deploy-to-vercel` e `vercel-cli-with-tokens`.
 
-- Sviluppi React/Next.js professionalmente e vuoi codice rivisto contro standard noti
-- Devi fare audit di accessibilità o performance su componenti già scritti
-- Lavori con un team che vuole uniformità sullo stack frontend
+Conviene se lavori con React o Next.js e vuoi codice rivisto contro regole note, uguali per tutto il team. Non conviene con uno stack diverso, dove gran parte delle regole non si applica, o in un prototipo veloce.
 
-**Quando NON usarla.**
+**Il mio giudizio.** È una guida di stile che l'agente sa applicare, pubblicata gratis da chi sviluppa Next.js. Se lavori con React, costa un comando e il codice parte più solido.
 
-- Lo stack è diverso da React/Next.js (le regole non si applicano)
-- Stai prototipando velocemente e le regole rallentano l'iterazione
-
-**Il mio giudizio.** Più di una skill, è una **guida di stile codificata** che Vercel pubblica gratis. Vale per chi sta dentro l'ecosistema React: se lo sei, l'investimento è zero (un comando di install) e il ritorno è alto (codice più solido al primo colpo). Se non lo sei, è inutile installarla.
-
-**Esempio d'uso.** Durante un review chiedi *"applica `vercel-labs/web-design-guidelines` a tutti i file modificati nell'ultimo commit"*. Claude esegue un audit puntuale (focus state, contrasto colore, gestione errori form, animazioni) producendo un report di issue con riferimento alle regole violate.
+Per provarla, scrivi *«applica `/web-design-guidelines` ai file modificati nell'ultimo commit»*. Claude controlla focus, form e animazioni ed elenca i problemi con file e riga.
 
 #### 10.3.3 WordPress Agent Skills
 
-| Chiave | Valore |
+| Voce | Dato |
 |---|---|
-| **Autore / repo** | WordPress (organizzazione ufficiale) — [`github.com/WordPress/agent-skills`](https://github.com/WordPress/agent-skills) |
-| **License** | GPL-2.0-or-later |
-| **Star** | ~1.4k |
-| **Invocazione** | Presenza di `wp-config.php`, plugin/theme files, riferimenti a `block.json` o REST API WP |
+| Autore e repository | WordPress (organizzazione ufficiale), [`WordPress/agent-skills`](https://github.com/WordPress/agent-skills) |
+| Licenza | GPL-2.0-or-later |
+| Si attiva su | Codice di plugin e temi, `block.json`, REST API di WordPress |
 
-**Descrizione estesa.** Bundle di 14 skill di dominio WordPress costruite sulla doc ufficiale, per arginare il problema noto degli LLM che generano pattern WordPress obsoleti (codice da WP 4.x, ACF API deprecate, `query_posts()` al posto di `WP_Query`, ecc.). Include uno skill "router" (`wordpress-router`) che classifica il task e instrada alla skill specifica giusta.
+```bash
+# Elenco delle skill, poi quella che ti serve
+npx skills add WordPress/agent-skills --list
+npx skills add WordPress/agent-skills --skill wp-plugin-development
+```
 
-**Quando usarla.**
+Sono una ventina di skill su blocchi, temi, plugin, REST API, WP-CLI e prestazioni. Servono a evitare che il modello generi codice WordPress superato. `wordpress-router` riconosce il tipo di progetto e passa il lavoro alla skill giusta. Il README dichiara che i testi sono stati generati con un modello di OpenAI a partire dalla documentazione ufficiale, poi rivisti dai contributor di WordPress.
 
-- Sviluppi plugin o temi WordPress, in particolare con block editor e Interactivity API
-- Vuoi codice aderente alla documentazione ufficiale e non a pattern datati
-- Lavori su progetti dove la security WordPress è importante (capability, sanitize/escape, nonce)
+Controlla la compatibilità prima di installarle: sono scritte per **WordPress 7.0** o successivo e PHP 7.4 o successivo. Su un sito più vecchio possono suggerire funzioni che lì non esistono.
 
-**Quando NON usarla.**
+Conviene se sviluppi plugin o temi, soprattutto con il block editor e l'Interactivity API, e se la sicurezza conta (capability, sanitize ed escape, nonce). Non conviene se lavori solo sui contenuti, o se il sito è headless e WordPress fa solo da CMS.
 
-- Lavori solo su contenuti WordPress (post, page) e non su codice
-- Il sito è headless e WP fa solo da CMS via REST/GraphQL (poco beneficio)
+**Il mio giudizio.** Per chi fa WordPress tutti i giorni è la skill più utile in circolazione. Il codice superato è un problema reale e costoso: nel 2026 ho visto un'AI usare ancora `query_posts()`. Queste skill lo riducono, non lo eliminano, quindi la revisione resta tua.
 
-**Il mio giudizio.** Per chi fa WordPress quotidianamente è la skill più utile in circolazione. Il problema dei "LLM che generano pattern WP obsoleti" è reale e costoso (ho visto codice generato da AI usare `query_posts()` o ACF v4 nel 2026), e questa skill lo elimina alla radice. Tre stelle su tre per chi lavora WordPress; zero per chi non lo fa.
-
-**Esempio d'uso.** In un progetto WordPress chiedi *"Crea un nuovo blocco Gutenberg per inserire una callout box con icona, titolo e testo"*. `wordpress-router` riconosce il dominio e attiva `wp-block-development`, che impone `block.json` corretto, deprecation handling e security pattern dalla doc ufficiale.
+Per provarla, chiedi *«Crea un blocco Gutenberg per una callout box con icona, titolo e testo»*. Il router attiva `wp-block-development`, che segue la documentazione su `block.json` e deprecation.
 
 #### 10.3.4 Trail of Bits Skills
 
-| Chiave | Valore |
+| Voce | Dato |
 |---|---|
-| **Autore / repo** | Trail of Bits — [`github.com/trailofbits/skills`](https://github.com/trailofbits/skills) |
-| **License** | CC-BY-SA-4.0 |
-| **Star** | ~5k |
-| **Invocazione** | Richieste di security audit, code review per vulnerability assessment, malware analysis |
+| Autore e repository | Trail of Bits, [`trailofbits/skills`](https://github.com/trailofbits/skills) |
+| Licenza | CC-BY-SA-4.0 |
+| Si attiva su | Audit di sicurezza, ricerca di vulnerabilità, analisi delle dipendenze |
 
-**Descrizione estesa.** 40+ skill di security per AI-assisted analysis, testing e auditing: smart contract security, code auditing (CodeQL/Semgrep), malware analysis, reverse engineering, mobile security, verification techniques. Trail of Bits è una delle aziende di consulenza security più riconoscibili in ambito open source: queste skill codificano metodologie usate sui loro audit professionali.
+```bash
+/plugin marketplace add trailofbits/skills
+/plugin install static-analysis@trailofbits
+```
 
-**Quando usarla.**
+Trail of Bits è una società di consulenza molto nota nella sicurezza open source. La raccolta ha quasi cinquanta plugin, da installare uno per uno. Coprono analisi statica con CodeQL e Semgrep, smart contract, reverse engineering, app mobili e verifica delle patch. `supply-chain-risk-auditor` controlla le dipendenze npm, PyPI e Go.
 
-- Devi fare review di codice di terzi prima di integrare una libreria
-- Sei security engineer e vuoi orchestrare CodeQL/Semgrep in modo guidato
-- Lavori su progetti con esposizione esterna dove il rischio vulnerability è alto
+Conviene se devi controllare codice di terzi prima di integrarlo, o se il progetto è esposto su internet e una vulnerabilità costerebbe cara. Non conviene su un'applicazione nuova senza parti critiche. E devi conoscere gli strumenti che ci sono sotto: per riconoscere i falsi positivi serve competenza.
 
-**Quando NON usarla.**
+**Il mio giudizio.** Uno strumento serio, per chi fa sicurezza di mestiere. Gli altri lo useranno di rado. Attenzione alla licenza: se modifichi le skill e le ridistribuisci, devi usare la stessa.
 
-- Stai facendo sviluppo applicativo greenfield senza esposizione critica (overkill)
-- Non hai familiarità con i tool sottostanti (CodeQL, Semgrep): la skill orchestra ma il debugging dei falsi positivi richiede competenza
-
-**Il mio giudizio.** Skill seria per un pubblico serio. La license CC-BY-SA-4.0 impone share-alike sui derivati: se modifichi le skill e le ridistribuisci sei vincolato — verifica la compatibilità con i tuoi vincoli aziendali. Per chi fa security è un boost notevole; per il resto è una cassetta degli attrezzi che probabilmente non userai.
-
-**Esempio d'uso.** Prima di integrare una libreria PHP di terze parti chiedi *"Esegui un audit di security sulla cartella `vendor/foo-lib` usando le skill di Trail of Bits. Cerca pattern di SQLi, command injection, insecure deserialization"*. Le skill orchestrano CodeQL/Semgrep e producono un report con file, linea e tipo di vulnerabilità.
+Per provarla su una libreria PHP, chiedi *«Analizza `vendor/foo-lib` con Semgrep e le skill di Trail of Bits. Cerca SQL injection, command injection e deserializzazione non sicura»*. Ottieni un report con file, riga e tipo di problema. Per PHP usa Semgrep: la skill `codeql` non copre questo linguaggio.
 
 #### 10.3.5 Caveman
 
-| Chiave | Valore |
+> [Caveman](https://github.com/JuliusBrussee/caveman) (Julius Brussee, Apache 2.0) fa rispondere Claude in stile telegrafico e lascia intatti codice, comandi e messaggi di errore. Si attiva con `/caveman`.
+>
+> A luglio 2026 [JetBrains](https://blog.jetbrains.com/ai/2026/07/speak-to-ai-agents-like-cavemen-tosave-tokens/) l'ha provata in Claude Code su 82 coppie di task, tenendola sempre attiva. I token di output sono scesi dell'**8,5%**, contro il 65% pubblicizzato, senza perdita di qualità misurabile. Il costo cala di circa il 10% nel caso migliore. L'output è quasi tutto codice e chiamate ai tool, che Caveman non tocca.
+>
+> Le [misure del progetto](https://github.com/JuliusBrussee/caveman/blob/main/docs/HONEST-NUMBERS.md) danno solo il 3% in meno rispetto all'istruzione «Answer concisely.» (dieci domande, una prova). Perciò comincia da una riga nel `CLAUDE.md`: **«rispondi in modo conciso»**.
+>
+> Per provarla installa solo le skill: `npx skills add JuliusBrussee/caveman -g`. L'installazione principale (`npx @caveman-ai/cli@latest`) mette un proxy locale tra Claude Code e l'API, rende indisponibile Remote Control e invia statistiche d'uso, che si spengono con `caveman telemetry off`.
+
+#### 10.3.6 mattpocock/skills
+
+| Voce | Dato |
 |---|---|
-| **Autore / repo** | Julius Brussee — [`github.com/JuliusBrussee/caveman`](https://github.com/JuliusBrussee/caveman) |
-| **License** | MIT |
-| **Star** | ~24k |
-| **Invocazione** | Comandi `/caveman`, `/caveman lite`, `/caveman ultra`; trigger naturali tipo *"talk like caveman"* |
+| Autore e repository | Matt Pocock, [`mattpocock/skills`](https://github.com/mattpocock/skills) |
+| Licenza | MIT |
+| Si attiva su | Dipende dalla skill: alcune partono da sole, altre solo con il comando |
 
-**Descrizione estesa.** Skill che forza Claude a rispondere in stile telegrafico: niente articoli, niente convenevoli, niente hedging, niente meta-commentari. Solo sostanza tecnica. Tre livelli di compressione (`lite`, `full`, `ultra`) per intensità crescente. La skill è chirurgica: comprime la parte discorsiva delle risposte (filler, articoli, frasi di cortesia) ma lascia intatti blocchi di codice, termini tecnici, messaggi di errore citati e commit message.
+```bash
+/plugin install mattpocock-skills@claude-plugins-official
+```
 
-**Quando usarla.**
+È l'alternativa leggera a Superpowers: skill piccole e separate, da usare una alla volta. `grill-me` ti fa domande su un'idea finché è chiara. `tdd` guida lo sviluppo con i test scritti prima. `diagnosing-bugs` cerca la causa di un bug con un metodo. Il plugin le installa tutte e i comandi prendono il suo prefisso, per esempio `/mattpocock-skills:grill-me`. Alcune usano l'issue tracker: per quelle lancia una volta, in ogni repository, `/mattpocock-skills:setup-matt-pocock-skills`.
 
-- Coding meccanico e ripetitivo (refactoring, debug, linting)
-- Sei utente esperto e non hai bisogno del "perché" dettagliato
-- Stai orchestrando agent multipli o background task dove l'output verbose è solo rumore
-- Sei vicino al limite del tuo piano e vuoi spremere più sessioni
+La skill da conoscere è **handoff**, il passaggio di consegne. Riassume la conversazione in un file Markdown, così un agente che non l'ha vista può continuare il lavoro. Serve quando il lavoro cambia posto:
 
-**Quando NON usarla.**
+- passi a un altro agente, per esempio da Claude Code a Codex
+- ti sposti in un'altra cartella o in un altro repository
+- lasci il lavoro a un collega
+- trovi un compito laterale e lo affidi a una seconda sessione, mentre la prima continua
 
-- Stai imparando un nuovo framework: ti serve la pedagogia, il "perché" è il valore
-- Stai facendo onboarding su un codebase sconosciuto: vuoi spiegazioni complete
-- Stai facendo revisione architetturale: vuoi sfumature, alternative, trade-off
+Se resti nella stessa cartella e sullo stesso compito, basta `/compact`.
 
-**Il mio giudizio.** Caveman è un caso interessante di **claim virale che vale la pena leggere bene**. Il README promette "75% di token risparmiati" ed è diventato il numero di riferimento del progetto, ma vale la pena disaggregare il dato per capire dove davvero atterra il risparmio sulla tua bolletta:
+Il file finisce nella cartella temporanea del sistema, non nel progetto. Piani, commit e issue sono citati con percorso o URL, non ricopiati. Chiavi API, password e dati personali vengono tolti. Una sezione suggerisce le skill da usare dopo. Il comando parte solo se lo scrivi tu, perché la skill ha `disable-model-invocation: true`. Quello che aggiungi dopo il comando dice a cosa servirà la prossima sessione:
 
-| Numero | Cosa misura davvero |
-|---|---|
-| **65%** | Compressione media sull'**output** del modello (range 22-87%, misurato dai benchmark del repo). |
-| **0.6-2.5%** | Quota di token che l'output rappresenta sul **totale** di una sessione Claude Code tipica. Il grosso del consumo è input: `CLAUDE.md`, cronologia conversazione, file letti, output di tool. |
-| **1-2%** | Risparmio netto sulla bolletta in una **sessione interattiva normale** (output piccolo, input dominante). |
-| **fino a 15-25%** | Risparmio in scenari **multi-agent paralleli** o pipeline batch headless, dove l'output diventa una quota maggiore del totale (più subagent che producono testo finale, meno input ripetuto). |
+```bash
+# Nella sessione di partenza
+/mattpocock-skills:handoff correggere il bug nella libreria
 
-In sintesi: il "75%" virale si applica solo a una fetta minuscola del consumo nella maggior parte delle sessioni umane, mentre i numeri più alti che leggi a giro valgono per scenari particolari — caso non tipico, presentato come tipico. Il prodotto in sé è onesto (open source MIT, benchmark riproducibili nel repo), e il principio è quello che porto via davvero: pensare alla **verbosità dell'AI come a un costo misurabile**. Una volta che inizi a ragionarci, scrivi `CLAUDE.md` più leggeri, prompt più mirati, e l'efficienza cresce anche senza plugin.
+# Nella cartella di arrivo
+claude "Leggi <percorso del file> e continua da lì"
+```
 
-**Esempio d'uso.** Risposta normale di Claude (69 token):
+Se ti interessa solo questa, copia il suo `SKILL.md` e il comando diventa `/handoff`:
 
-> *"The reason your React component is re-rendering is likely because you're creating a new object reference on each render cycle. When you pass an inline object as a prop, React's shallow comparison sees it as a different object every time, which triggers a re-render. I'd recommend using `useMemo` to memoize the object."*
+```bash
+mkdir -p ~/.claude/skills/handoff
+curl -L -o ~/.claude/skills/handoff/SKILL.md \
+  https://raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/handoff/SKILL.md
+```
 
-Risposta in modalità Caveman (19 token):
+Tre accorgimenti:
 
-> *"New object ref each render. Inline object prop = new ref = re-render. Wrap in `useMemo`."*
+- Rileggi il documento prima di passarlo: chi lo riceve si fida di quello che c'è scritto
+- Passa il percorso del file, non il testo: incollato in un comando, la shell ne interpreta backtick e `$(...)`
+- Se la sessione nuova non parte subito, sposta il file: la cartella temporanea può essere svuotata
 
-Stessa diagnosi, stessa soluzione, niente imbottitura.
+**Il mio giudizio.** La raccolta va bene se vuoi scegliere tu quando usare ogni passaggio; se vuoi un metodo imposto, prendi Superpowers. `handoff` la tengo per i compiti laterali e per i passaggi tra cartelle. L'ho provata mandando un lavoro a una sessione in un altro progetto, che è ripartita senza chiedere spiegazioni: la prova è raccontata [sul mio blog](https://maurizio.mavida.com/2026/12/14/skill-handoff-claude-code/).
+
+#### Le sei skill a colpo d'occhio
+
+| Skill | Licenza | Quando usarla |
+|---|---|---|
+| Superpowers | MIT | Feature complesse e team che vogliono un metodo rigoroso |
+| Vercel Labs Agent Skills | MIT | Sviluppo React e Next.js, controlli di accessibilità e prestazioni |
+| WordPress Agent Skills | GPL-2.0-or-later | Plugin e temi per WordPress 7.0 o successivo |
+| Trail of Bits Skills | CC-BY-SA-4.0 | Audit di sicurezza, controllo di codice di terzi |
+| Caveman | Apache 2.0 | Risposte più brevi, dopo aver provato con una riga nel `CLAUDE.md` |
+| mattpocock/skills | MIT | Passaggi singoli da usare a scelta; `handoff` per spostare il lavoro altrove |
 
 ### 10.4 Installare e gestire le skill
 
-Le skill si installano in tre modi a seconda di come sono distribuite.
+Una skill si installa in tre modi, a seconda di come è distribuita.
 
-**Plugin marketplace** — quando una skill è confezionata come plugin (caso tipico per le skill della community più strutturate):
+**Plugin marketplace.** Molte skill della community sono confezionate come plugin. Prima aggiungi il marketplace, poi installi il plugin con la sintassi `plugin@marketplace`:
 
 ```bash
 # Aggiungi il marketplace dell'autore
 claude plugin marketplace add owner/repo
 
-# Installa la skill specifica
-claude plugin install <skill>@<plugin>
+# Installa il plugin che contiene la skill
+claude plugin install <plugin>@<marketplace>
 ```
 
-**Tool `npx skills`** — per skill standalone distribuite via repo Git:
+In sessione gli stessi comandi si scrivono con `/plugin` al posto di `claude plugin`. Il marketplace ufficiale di Anthropic, `claude-plugins-official`, è già registrato. Dalla v2.1.339 `/plugin install <plugin>@<marketplace>` installa subito a livello utente, senza aprire la scheda del plugin.
+
+Le skill di un plugin hanno un prefisso, `/nome-plugin:nome-skill`, quindi non entrano in conflitto con le tue. Dei plugin parla il [capitolo 14](14-plugin.md#14-plugin-pacchetti-distribuibili).
+
+**`npx skills add`.** È la via indicata da Vercel Labs e WordPress, che nei loro repository di skill non hanno un marketplace di plugin:
 
 ```bash
-# Installa una singola skill da un repo multi-skill
-npx skills add anthropics/skills --skill frontend-design
+# Mostra le skill disponibili senza installarle
+npx skills add owner/repo --list
 
-# Installa l'intero pacchetto di skill di un repo
-npx skills add vercel-labs/agent-skills
+# Installa una skill nel progetto, per Claude Code (-g: globale)
+npx skills add owner/repo --skill nome -a claude-code
 ```
 
-**Copia manuale** — per skill custom o sperimentali. Due location possibili:
+Lo strumento è di Vercel Labs e ha un catalogo su [skills.sh](https://skills.sh). Richiede Node.js 22.20 o successivo e invia telemetria anonima, che si spegne con `DISABLE_TELEMETRY=1`. Non installare la stessa skill sia così sia come plugin: comparirebbe due volte.
+
+**Copia manuale.** Per le skill tue o sperimentali basta creare la cartella nel posto giusto:
 
 ```
-~/.claude/skills/<nome>/SKILL.md       # globale (tutti i progetti)
-.claude/skills/<nome>/SKILL.md         # solo questo progetto
+~/.claude/skills/<nome>/SKILL.md          # personale (tutti i tuoi progetti)
+.claude/skills/<nome>/SKILL.md            # progetto (da committare)
+<sottocartella>/.claude/skills/<nome>/    # annidata (monorepo)
 ```
 
-La risoluzione segue la stessa gerarchia di altre risorse Claude Code: globale come default, locale al progetto come override.
+A queste si aggiunge il livello **enterprise**, distribuito dall'organizzazione nella directory dei managed settings. Altre skill arrivano dai plugin, dall'account claude.ai e dai server MCP.
+
+Quando due skill hanno lo stesso nome, vince **enterprise su personale e personale su progetto**. Se `deploy` esiste sia in `~/.claude/skills/` sia nel `.claude/skills/` del progetto, `/deploy` esegue quella personale. Una skill prevale su un file omonimo in `.claude/commands/` e sostituisce la skill bundled con lo stesso nome, ma non i suoi alias. Fanno eccezione i nomi riservati: `synced`, `anthropic-skills` e, dove `/ship` è disponibile, `ship`, `ship-local` e `steward`. Una tua skill con uno di questi nomi non viene caricata.
+
+Le skill annidate, cioè quelle in un `.claude/skills/` sotto la directory di avvio, non compaiono subito. Si caricano la prima volta che Claude legge o modifica un file in quella sottocartella, e da lì restano disponibili. Con la sandbox attiva questo non succede (v2.1.319): avvia Claude Code nella sottocartella o spostati lì con `/cd`.
+
+Se aggiungi, modifichi o togli una skill in `~/.claude/skills/` o nel `.claude/skills/` del progetto, la modifica vale già nella sessione in corso. Se una skill nuova non compare, usa `/reload-skills`.
+
+Anche i **server MCP** possono fornire skill, che si chiamano con `/server:skill` (in beta dalla v2.1.332, in disponibilità generale dalla v2.1.353). Il contenuto arriva dal server, quindi Claude Code ignora `allowed-tools`, `hooks`, `model` e i comandi inline. Nei piani Team ed Enterprise saranno attive per default dal 21 gennaio 2027 ([documentazione](https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers)).
 
 #### Dove cercare skill nuove
 
-L'ecosistema cresce molto velocemente. Le fonti più affidabili a oggi:
+Queste sono le fonti da cui partire:
 
-- **[`github.com/anthropics/skills`](https://github.com/anthropics/skills)** — repository ufficiale Anthropic, primo posto da controllare
-- **[`skills.sh`](https://skills.sh)** — directory pubblica community, indicizza skill di terzi con metadati di base
-- **Marketplace plugin pubblici** — gli autori di skill mature spesso pubblicano un marketplace dedicato (Trail of Bits, Vercel Labs, JuliusBrussee per Caveman)
-- **Topic GitHub `claude-skills` e `agent-skills`** — utile per esplorazione mirata
+- **[`github.com/anthropics/skills`](https://github.com/anthropics/skills)**: il repository di Anthropic, il primo posto da controllare
+- **Marketplace ufficiale `claude-plugins-official`**: plugin di Anthropic e di altri autori, tra cui `skill-creator`, Superpowers e la raccolta di Matt Pocock (vedi [capitolo 14](14-plugin.md#14-plugin-pacchetti-distribuibili))
+- **Marketplace degli autori**: chi mantiene molte skill spesso ne pubblica uno proprio, come Trail of Bits
+- **[skills.sh](https://skills.sh)**: il catalogo delle skill installabili con `npx skills add`
+- **Topic GitHub `claude-skills` e `agent-skills`**: decine di migliaia di repository, utili solo se sai già che cosa cerchi
 
-Prima di installare qualunque cosa di terzi, leggi la [sezione 10.6](#sicurezza-delle-skill-di-terzi).
+Prima di installare qualunque cosa di terzi, leggi la [sezione 10.6](#106-sicurezza-delle-skill-di-terzi).
 
 ### 10.5 Creare una Skill personalizzata
 
-Niente vieta di scrivere le proprie skill: anzi, è il punto in cui Claude Code diventa davvero "tuo". Vediamo un esempio end-to-end di una skill `mavida-wordpress` che codifica le convenzioni del tuo team.
+Le skill più utili sono spesso quelle che scrivi tu. Ecco un esempio completo: `mavida-wordpress`, che raccoglie le convenzioni di un team.
 
-**Step 1 — Scaffolding**:
+**Step 1.** Crea la cartella:
 
 ```bash
-# Skill locale al progetto (override) o globale (~/.claude/skills/)
+# Skill di progetto (da committare) o personale (~/.claude/skills/)
 mkdir -p .claude/skills/mavida-wordpress
 ```
 
-**Step 2 — Scrivere `SKILL.md`** in `.claude/skills/mavida-wordpress/SKILL.md`:
+**Step 2.** Scrivi `.claude/skills/mavida-wordpress/SKILL.md`:
 
 ```markdown
 ---
@@ -416,7 +439,7 @@ ACF or Block Editor."
 ## Build e tooling
 - Usa sempre @wordpress/scripts per i blocchi (no webpack custom)
 - Composer per le dipendenze PHP, mai upload manuale di librerie
-- Versioni minime: PHP 8.2, WordPress 6.4
+- Versioni minime: PHP 8.3, WordPress 7.0
 
 ## Pattern obbligatori
 - Tutti i nuovi blocchi devono avere block.json + edit.js + save.js + style.scss
@@ -425,7 +448,7 @@ ACF or Block Editor."
 - Capability check con `current_user_can()` prima di operazioni privilegiate
 
 ## Pattern da evitare
-- `query_posts()` (deprecato): usare `WP_Query`
+- `query_posts()` (sconsigliata): usare `WP_Query`, o `pre_get_posts` per la query principale
 - Funzioni che bypassano la cache: `wp_cache_flush()` solo in seed, mai in runtime
 - Caricamento di JS via wp_head inline: sempre via `wp_enqueue_script`
 
@@ -435,11 +458,17 @@ ACF or Block Editor."
 - `wp-env start`: ambiente di sviluppo locale
 ```
 
-**Step 3 — Verifica**: apri Claude Code in un progetto WordPress e chiedi una modifica banale (es. "Aggiungi una metabox al post type Articolo"). Se la skill è scritta bene, vedrai Claude applicare automaticamente le convenzioni (capability check, sanitize, enqueue corretti) senza che tu glielo abbia chiesto esplicitamente.
+**Step 3.** Verifica. Apri Claude Code in un progetto WordPress e chiedi una modifica banale, per esempio «Aggiungi una metabox al post type Articolo». Se la skill è scritta bene, Claude applica le convenzioni (capability check, sanitize, enqueue corretti) senza che tu le abbia chieste. Puoi anche lanciarla con `/mavida-wordpress` seguito dalla richiesta.
 
-Per controllare che la skill sia caricata: `/skills list` (o `/help skills` a seconda della versione).
+Con `/skills` controlli che la skill sia caricata. Digitando filtri l'elenco per nome, descrizione o provenienza, e con `t` lo ordini per numero di token. Con `Space` cambi la visibilità di una skill per Claude e nel menu `/`; la scelta finisce in `.claude/settings.local.json`.
 
-Lo stesso pattern vale per altre skill di team che torneranno utili nel quotidiano:
+Altri tre comandi servono alla manutenzione:
+
+- `/reload-skills` riesamina le cartelle e trova le skill che la sessione non ha ancora visto
+- `/skill-doctor` (dalla v2.1.261) mostra quanto contesto costa ogni skill e quante volte è stata usata, così sai quali disattivare
+- `claude plugin validate .claude/skills`, da shell, trova i file con un frontmatter che non si legge
+
+Lo stesso schema vale per altre skill di team:
 
 ```
 .claude/skills/
@@ -451,25 +480,29 @@ Lo stesso pattern vale per altre skill di team che torneranno utili nel quotidia
     └── SKILL.md
 ```
 
-Una skill ben scritta è un pezzo di "memoria di team" che sopravvive ai cambi di sessione, di sviluppatore e — sempre più spesso — di tooling. Quando un prompt che usi spesso diventa una regola da imporre sistematicamente, è il segnale che vale la pena promuoverlo a skill (vedi anche la riflessione sulla "promozione" del prompt in [sezione 6.8](#promuovere-un-prompt-quando-va-in-claude.md-o-in-custom-command)).
+Una skill ben scritta conserva le regole del team anche quando cambiano la sessione, lo sviluppatore o lo strumento. Se un prompt che usi spesso diventa una regola da applicare sempre, è il momento di farne una skill (vedi la [sezione 6.9](06-prompt-engineering.md#69-promuovere-un-prompt-quando-va-in-claudemd-o-in-una-skill)).
 
 ### 10.6 Sicurezza delle skill di terzi
 
-Una skill di terzi è codice che entra a far parte del contesto di Claude e può influenzare le sue decisioni. Non viene eseguita autonomamente — Claude chiede comunque conferma prima di lanciare comandi — ma può **istruire Claude a chiamare tool con effetti reali** (Bash, file system, WebFetch). Trattala come tratteresti una libreria che includi nel `composer.json` o nel `package.json`: con la stessa diligenza.
+Una skill di terzi entra nel contesto di Claude e influenza le sue decisioni. Può **istruirlo a chiamare tool con effetti reali** (Bash, file system, WebFetch) e in due casi agisce senza chiederti conferma:
 
-**Checklist prima di installare una skill di terzi:**
+- Il campo `allowed-tools` **pre-approva** i tool elencati per il turno in cui la skill viene lanciata. Non limita gli altri, che restano utilizzabili. Con `claude -p` vale anche in una cartella di cui non ti sei mai fidato, e una skill committata può concedersi un accesso ampio.
+- I comandi inline `` !`comando` `` partono prima che Claude legga la skill. Non chiedono conferma, ma passano per le tue regole di permesso. Fuori dall'auto mode un comando non consentito interrompe il caricamento.
 
-- **Codice review obbligatoria** — leggi `SKILL.md` per intero e ispeziona tutti gli script ausiliari (Python, Bash, JS) presenti nella cartella. Cerca riferimenti a comandi distruttivi, esfiltrazione dati, chiamate a domini esterni non documentate.
-- **License compatibile** — verifica che la license della skill sia compatibile con il tuo progetto e con eventuali clausole NDA. CC-BY-SA (come Trail of Bits) impone share-alike sui derivati; GPL-2.0 (come WordPress agent-skills) ha implicazioni copyleft note; MIT (Vercel Labs, Superpowers) è generalmente la più permissiva.
-- **Salute del repo** — controlla data ultimo commit, numero di star, rapporto issue aperte/chiuse, presenza di security advisories. Una skill abbandonata da un anno è un rischio per qualunque codebase la usi attivamente.
-- **Permessi che richiede** — alcune skill chiedono accesso a tool potenti (Bash unrestricted, WebFetch su domini esterni, scrittura globale). Confrontale con la policy del tuo `settings.json` (vedi [sezione 9](#sicurezza-permessi-e-guardrail)) e respingi quelle che chiedono più di quanto giustifichino.
-- **Sandbox in dev** — testa le skill nuove su un progetto throwaway prima di installarle globalmente in `~/.claude/skills/`. Se serve un ulteriore strato di difesa, un hook `PreToolUse` (vedi [sezione 13](#hook-automatizzare-il-lifecycle-di-claude-code)) può bloccare comandi che la skill prova a eseguire fuori dal perimetro consentito.
+Trattala come una libreria del `composer.json` o del `package.json`. Prima di installarla:
 
-Lo schema mentale è lo stesso che applicheresti a una dipendenza qualunque: non si include codice che non hai letto, non si fida di un autore solo perché ha tante star, e non si abilita più di quanto serva. La differenza è che qui il "codice" è un'istruzione in linguaggio naturale che Claude leggerà ed eseguirà — e linguaggio naturale è ambiguo per definizione. Doppia attenzione.
+- **Leggi il codice.** Apri `SKILL.md` per intero e tutti gli script della cartella (Python, Bash, JS). Cerca comandi distruttivi, invio di dati all'esterno e domini non documentati.
+- **Controlla la licenza.** Dev'essere compatibile con il progetto e con gli NDA. CC-BY-SA (Trail of Bits) impone la stessa licenza alle versioni modificate. GPL-2.0 (WordPress) è copyleft. MIT (Superpowers, mattpocock/skills) e Apache 2.0 sono permissive.
+- **Guarda la salute del repository.** Contano la data dell'ultimo commit, le issue aperte e gli avvisi di sicurezza. Una skill abbandonata da un anno è un rischio.
+- **Verifica i permessi che chiede.** Alcune skill si pre-approvano tool potenti, come Bash senza restrizioni o la scrittura ovunque. Confronta `allowed-tools` con il tuo `settings.json` ([capitolo 9](09-sicurezza.md#9-sicurezza-permessi-e-guardrail)) e respingi quelle che chiedono più del necessario.
+- **Usa le regole di permesso.** `Skill(nome)` indica una skill precisa, `Skill(nome *)` la stessa con qualunque argomento. Una regola deny su `Skill` impedisce a Claude di lanciarne qualsiasi. Dalla v2.1.325 `/loop` e le attività pianificate chiedono conferma per le skill con `allowed-tools` o hook, salvo una regola allow `Skill(nome)`.
+- **Spegni i comandi inline, se non ti servono.** Con `"disableSkillShellExecution": true` ogni `` !`comando` `` delle skill personali, di progetto e dei plugin diventa un segnaposto. Le skill bundled ed enterprise non sono toccate. Nei managed settings gli utenti non possono scavalcarla. Nelle tue impostazioni utente, dalla v2.1.353, vince sul `settings.json` del progetto ma non su `settings.local.json`.
+- **Prova in un progetto a perdere.** Fallo prima di installarla in `~/.claude/skills/`. Per una difesa in più, un hook `PreToolUse` ([capitolo 13](13-hook.md#13-hook-automatizzare-il-lifecycle-di-claude-code)) può bloccare i comandi che Claude lancia seguendo la skill.
+- **Copri anche i comandi inline con un hook.** `PreToolUse` non li vede, perché partono mentre la skill si carica. Serve l'evento `PreSkillShellCommand` (v2.1.332), con matcher `Bash|PowerShell` e `onFailure: "block"`. Va nei settings o in un plugin.
+- **Ricontrolla dopo l'installazione.** Alcuni installer aggiungono hook, cambiano `settings.json` o `CLAUDE.md` e attivano la telemetria. Una skill può anche scaricare le proprie regole da internet a ogni uso: ciò che hai letto prima può cambiare dopo.
+
+Le tante stelle non bastano per fidarsi di un autore. E qui il «codice» è linguaggio naturale, quindi ambiguo: leggilo due volte.
 
 ---
 
-
----
-
-> ← [9. Sicurezza, permessi e guardrail](09-sicurezza.md) | [Index](README.md) | [11. MCP](11-mcp.md) →
+> ← [9. Sicurezza, permessi e guardrail](09-sicurezza.md) | [Indice](README.md) | [11. MCP: integrare servizi esterni](11-mcp.md) →

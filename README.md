@@ -1,11 +1,18 @@
 # Claude Code — Practical Guide
 
-> **Version 4.30 — May 2026** · Verified on Claude Code v2.1.123
+> **Version 6.3.0 (December 2026)** in Italian, verified on Claude Code v2.1.355 · **Version 6.2.2 (October 2026)** in English, French and Spanish, verified on v2.1.311
 > Licensed under [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
-A hands-on, honest guide to **Claude Code CLI** — covering everything from first installation to advanced agentic workflows, written by a developer who uses the tool daily and with the tool itself.
+A hands-on, honest guide to **Claude Code CLI**, from first installation to advanced agentic workflows, written by a developer who uses the tool daily and with the tool itself.
 
-Read online: **[English](src/en/README.md)** · **[Italiano](src/it/README.md)**
+| Language | Version | Read online | PDF (17×24 cm) | PDF (A4) | Single Markdown file |
+|---|---|---|---|---|---|
+| Italiano | 6.3.0 | [Indice](src/it/README.md) | [Download](output/claude-code-guide-it-17x24-v6.3.0.pdf) | [Download](output/claude-code-guide-it-a4-v6.3.0.pdf) | [Source](src/claude-code-guide-it.md) |
+| English | 6.2.2 | [Index](src/en/README.md) | [Download](output/claude-code-guide-en-17x24-v6.2.2.pdf) | [Download](output/claude-code-guide-en-a4-v6.2.2.pdf) | [Source](src/claude-code-guide-en.md) |
+| Français | 6.2.2 | [Sommaire](src/fr/README.md) | [Download](output/claude-code-guide-fr-17x24-v6.2.2.pdf) | [Download](output/claude-code-guide-fr-a4-v6.2.2.pdf) | [Source](src/claude-code-guide-fr.md) |
+| Español | 6.2.2 | [Índice](src/es/README.md) | [Download](output/claude-code-guide-es-17x24-v6.2.2.pdf) | [Download](output/claude-code-guide-es-a4-v6.2.2.pdf) | [Source](src/claude-code-guide-es.md) |
+
+Italian is the original edition and gets updates first; the translations follow.
 
 ---
 
@@ -30,7 +37,7 @@ The result is what you are reading now. Everything here is verified against Anth
 
 ## Contents
 
-Both language editions share the same 16-chapter structure plus appendices.
+All editions share the same 17 chapters plus appendices. The links below point to the English edition; for the other languages start from the index in the table above.
 
 | # | Chapter | What you'll learn |
 |---|---------|-------------------|
@@ -51,11 +58,15 @@ Both language editions share the same 16-chapter structure plus appendices.
 | 13 | [Hooks](src/en/13-hooks.md) | Automating Claude Code's lifecycle with pre/post-tool shell hooks |
 | 14 | [Plugins](src/en/14-plugins.md) | Packaging and distributing Skills and hooks as reusable plugins |
 | 15 | [Advanced workflows](src/en/15-advanced-workflows.md) | Patterns, tips, and hard-won lessons from real projects |
-| 16 | [Conclusions](src/en/16-conclusions.md) | When the CLI beats the chat — and when it doesn't |
+| 16 | [Harnesses](src/en/16-harnesses.md) | Claude Code compared with OpenAI Codex, OpenCode and the other coding agents |
+| 17 | [Conclusions](src/en/17-conclusions.md) | When the CLI beats the chat — and when it doesn't |
+| — | [Afterword](src/en/afterword.md) | Closing notes |
 | A | [Glossary](src/en/appendix-a-glossary.md) | Key terms and definitions |
 | B | [Sources](src/en/appendix-b-sources.md) | Official Anthropic documentation and verified references |
+| C | [Release notes](src/en/appendix-c-release-notes.md) | The Claude Code releases that matter for the topics in the book |
+| D | [Model timeline](src/en/appendix-d-models.md) | The Claude models, release by release |
 
-> The first six chapters cover the basics. Chapters 7–14 cover the mechanisms that separate casual use from professional use. The rest is context, judgment, and reflection.
+> The first six chapters cover the basics. Chapters 7–15 cover the mechanisms that separate casual use from professional use. The rest is context, judgment, and reflection.
 
 ---
 
@@ -76,20 +87,15 @@ Each example ships with its own `README.md`, a `pyproject.toml` (or equivalent m
 ```
 claude-code-guide/
 ├── src/
-│   ├── en/                    ← English guide, split by chapter
-│   │   ├── README.md          ← Navigable index (EN)
-│   │   ├── 00-foreword.md
-│   │   ├── 01-what-is-claude-code.md
-│   │   └── … (21 files total)
-│   ├── it/                    ← Italian guide, split by chapter
-│   │   ├── README.md          ← Indice navigabile (IT)
-│   │   └── … (21 files total)
+│   ├── it/                      ← Italian guide, split by chapter (README.md is the index)
+│   ├── en/                      ← English guide
+│   ├── fr/                      ← French guide
+│   ├── es/                      ← Spanish guide
 │   ├── examples/
 │   │   └── wordpress-publisher-mcp/   ← MCP server example (Chapter 11)
-│   ├── claude-code-guide-en.md  ← Full source (single file, EN)
-│   ├── claude-code-guide-it.md  ← Full source (single file, IT)
+│   ├── claude-code-guide-{it,en,fr,es}.md  ← Full source, one file per language (Pandoc Markdown)
 │   └── assets/
-├── output/                    ← Pre-built PDFs (17×24 cm and A4)
+├── output/                      ← Pre-built PDFs (17×24 cm and A4)
 ├── CHANGELOG.md
 └── LICENSE
 ```
@@ -106,7 +112,7 @@ This guide is meta-circular: it was written *using* Claude Code. The source is a
 
 ## Pre-built PDFs
 
-Ready-to-read PDFs in 17×24 cm book format are available in [output/](output/).
+Ready-to-read PDFs, in 17×24 cm book format and in A4, are available in [output/](output/).
 
 ---
 

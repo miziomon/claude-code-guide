@@ -1,105 +1,183 @@
 # Guida Pratica a Claude Code CLI
 
-> **Versione 4.30 — maggio 2026** — verificata su Claude Code v2.1.123
+> **Versione 6.3.0 — dicembre 2026** — verificata su Claude Code v2.1.355
 > Licenza [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
-> ← [16. Conclusioni](16-conclusioni.md) | [Index](README.md) | [Allegato B — Fonti](allegato-b-fonti.md) →
+> ← [Postfazione](postfazione.md) | [Indice](README.md) | [Allegato B — Fonti](allegato-b-fonti.md) →
 
 ---
 
 ## Allegato A — Glossario
 
-Termini ricorrenti nella guida e nell'ecosistema Claude Code, utili come riferimento rapido.
+Termini ricorrenti nella guida e nell'ecosistema Claude Code. Ogni voce rimanda alla sezione che ne parla.
 
-::: glossary
 
-**Agente (agentic)** — Sistema AI capace di eseguire azioni nel mondo reale (comandi, modifiche file, chiamate API), non solo di produrre testo. Claude Code è un agente a differenza della chat classica.
+**Agente (agentic)**: Sistema AI che compie azioni (comandi, modifiche ai file, chiamate API) oltre a produrre testo. Claude Code è un agente, la chat classica no. In concreto è il modello più l'harness che lo circonda (vedi voce Harness).
 
-**Agent Teams** — Feature sperimentale di Claude Code (richiede la variabile d'ambiente `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`) che permette a più istanze indipendenti di Claude di girare in vero parallelismo simultaneo, coordinate tramite task list condivisa e mailbox di messaggi. Da non confondere con la delega multipla a subagent in foreground, che è invece sequenziale.
+**Agent SDK**: Libreria Python e TypeScript con lo stesso ciclo agentico di Claude Code: tool, permessi, sessioni, hook. Serve a mettere un agente dentro un'applicazione propria. Con un abbonamento Claude consuma i limiti del piano, come la CLI. Per i prodotti destinati ad altri, salvo approvazione, Anthropic richiede una API key. Dal 7 ottobre 2026 Max, Ultra e Team includono crediti API mensili, che valgono anche per l'SDK. Vedi sezioni 15.7 e 15.13.
 
-**Auto Memory** — Memoria persistente che Claude Code alimenta autonomamente durante le sessioni (introdotta in v2.1.59). A differenza di `CLAUDE.md`, scritto dall'utente, Auto Memory è scritta dal modello: accumula apprendimenti, pattern e correzioni ricorrenti del progetto. Vive in `~/.claude/projects/<project>/memory/` ed è organizzata in un indice (`MEMORY.md`) più topic file caricati on-demand.
+**Agent Teams**: Funzione sperimentale, da attivare con la variabile `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`. Più istanze di Claude lavorano insieme, con una task list condivisa e una casella di messaggi in cui si scrivono direttamente. Ogni sessione ha un unico team implicito, a cui Claude aggiunge un teammate chiamando il tool `Agent` con un parametro `name`. I subagent invece riferiscono solo a chi li ha lanciati. Vedi sezione 12.7.
 
-**Chain of Thought (CoT)** — Tecnica di prompt engineering che chiede esplicitamente al modello di "ragionare passo dopo passo" prima di rispondere, anziché produrre direttamente la conclusione. Forza l'esplicitazione dei passaggi logici e migliora l'accuratezza su task complessi (debugging, decisioni architetturali, problemi multi-fase).
+**Agent view**: Schermata aperta da `claude agents` con tutte le sessioni in background: quelle al lavoro, quelle in attesa di risposta, quelle concluse. Da lì avvii nuove sessioni ed entri in quelle esistenti. Vedi sezione 15.13.
 
-**CLAUDE.md** — File Markdown nella root del progetto che contiene contesto persistente: stack, convenzioni, comandi, regole. Letto automaticamente a ogni sessione.
+**Agentic engineering**: Etichetta proposta da Andrej Karpathy a febbraio 2026 per il lavoro di chi guida e controlla agenti invece di scrivere il codice. Comprende harness, loop e graph engineering. Il vibe coding è un'altra cosa: è uno stile. Vedi sezione 1.7.
 
-**CLI (Command Line Interface)** — Interfaccia a riga di comando. Lo strumento `claude` si usa da terminale anziché da browser.
+**AGENTS.md**: File di istruzioni persistenti per agenti di coding, letto da OpenAI Codex e da OpenCode. Claude Code lo legge dalla v2.1.277, di default solo se non trova un `CLAUDE.md`. Vedi sezione 16.7.
 
-**Context engineering** — Disciplina complementare al prompt engineering: invece di concentrarsi su come formulare la richiesta, si occupa di *quali informazioni mettere a disposizione del modello prima* di chiederla. Per Claude Code CLI si concretizza in `CLAUDE.md`, Auto Memory e nella delega via subagent. Principio guida: "meglio poco contesto ben ordinato che tanto contesto caotico".
+**AI app builder**: Servizio web che crea un'applicazione a partire da una descrizione, la mostra in anteprima e la pubblica sulla propria infrastruttura. Lovable, Bolt e v0 sono di questo tipo. Vedi sezione 1.2.
 
-**Few-shot prompting** — Tecnica che insegna lo stile o il formato desiderato fornendo due o più esempi prima della richiesta vera e propria. Particolarmente efficace per voice consistency (FAQ, microcopy) e riproduzione di formati strutturati che è difficile descrivere a parole.
+**Auto-allow**: Opzione della sandbox che approva senza chiedere la maggior parte dei comandi eseguiti al suo interno. Dalla v2.1.325 è spenta di default; dalla v2.1.345 in auto mode non ha effetto. Vedi sezione 9.8.
 
-**Guardrail** — Vincolo deterministico che vive *fuori* dal modello e limita le azioni di Claude indipendentemente da cosa il modello "decide". Non è un suggerimento nel system prompt (ottativo): è un cancello a valle della decisione. In Claude Code i guardrail si stratificano in quattro livelli: permessi dichiarativi (`settings.json`), hook programmatici (`PreToolUse`), modalità di esecuzione (Plan Mode, `--dangerously-skip-permissions`) e revisione umana. Il principio di taratura comune: il generatore non valida sé stesso. Vedi sezione 9 per la trattazione completa.
+**Auto-compact**: Compattazione automatica, che parte quando la conversazione si avvicina alla soglia. La soglia dipende dalla *finestra di auto-compact*: 400.000 token di default sui modelli con 1M nativo. Si cambia con `/autocompact`, con il flag `--autocompact` o con `CLAUDE_CODE_AUTO_COMPACT_WINDOW`; il valore è salvato per ogni modello. `DISABLE_AUTO_COMPACT=1` la spegne e lascia `/compact`. Vedi sezione 8.5.
 
-**Headless mode** — Esecuzione non-interattiva tramite flag `-p`. Claude riceve un prompt, produce output, esce. Usata per CI/CD e automazioni.
+**Auto Memory**: Memoria persistente che Claude scrive da solo durante le sessioni: correzioni, preferenze, scoperte sul progetto. Il `CLAUDE.md` invece lo scrivi tu. Sta in `~/.claude/projects/<project>/memory/`, con un indice (`MEMORY.md`) e i topic file caricati quando servono. Si gestisce con `/memory`. Vedi sezione 7.7.
 
-**Hook** — Script (bash, HTTP, prompt, agent o tool MCP) configurato in `settings.json` che intercetta eventi del lifecycle di Claude Code: `PreToolUse`, `PostToolUse`, `SessionStart`, `UserPromptSubmit`, e altri. Usato per validare, loggare, iniettare contesto o bloccare operazioni. Diverso da Subagent (esegue lavoro delegato) e da Skill (arricchisce il contesto del main agent): un Hook agisce **intorno** al main agent senza farne parte. Per la trattazione completa vedi sezione 13.
+**Auto mode**: Modalità di permesso in cui un secondo modello, il classifier, rivede le azioni al posto tuo e blocca quelle rischiose. Letture e modifiche nella directory di lavoro di norma passano senza revisione. Dalla v2.1.284 le sessioni interattive partono così, se non hai impostato altro. Si spegne con `disableAutoMode`. Riduce le conferme, non garantisce la sicurezza. Vedi [sezione 9.5](09-sicurezza.md#95-modalità-pericolose).
 
-**Hope Coding** — Antipattern del prompt engineering: lanciare richieste generiche all'IA "sperando" che indovini cosa volevamo, senza specificare contesto, vincoli o formato di output. Produce risultati casuali e contrasta con il *Vibe coding consapevole* (vedi voce Vibe coding) basato su prompt strutturati.
+**Chain of Thought (CoT)**: Tecnica di prompt engineering che chiede al modello di ragionare passo dopo passo prima di rispondere. Aiuta nei task a più fasi, come il debugging e le decisioni architetturali. Sui modelli con il thinking sempre attivo conviene prima alzare l'effort. Vedi capitolo 6.
 
-**JSON-RPC** — Protocollo di comunicazione testuale (basato su JSON) per chiamate a procedure remote. È il livello-base su cui MCP impacchetta tutti i suoi messaggi tra client e server. Definisce richiesta, risposta e notifica con un formato standardizzato.
+**Checkpoint e rewind**: A ogni prompt che avvia un turno Claude Code salva i file modificati dai suoi tool di editing. Con `/rewind` (alias `/checkpoint` e `/undo`) o `Esc Esc` a input vuoto ripristini il codice, la conversazione o entrambi. I file toccati solo da comandi Bash non sono tracciati: Git resta necessario. Vedi sezioni 4.5 e 15.9.
 
-**MAX_THINKING_TOKENS** — Variabile d'ambiente che limita il budget di token riservato all'extended thinking (ragionamento interno) del modello. Di default è illimitato; impostandola (es. `MAX_THINKING_TOKENS=8000`) si riduce il costo dei token di output su sessioni non critiche. Citata nel §8.10 nel contesto dell'ottimizzazione del consumo.
+**Ciclo agentico (agentic loop)**: La ripetizione di raccolta del contesto, azione tramite tool e verifica del risultato, finché il task non è concluso. È il motore di ogni harness. Vedi sezione 1.6.
 
-**MCP (Model Context Protocol)** — Protocollo aperto, open-sourced da Anthropic a novembre 2024, che standardizza il modo in cui un'applicazione AI (host) si connette a sorgenti di dati e tool esterni. Modello client-server basato su JSON-RPC 2.0; trasporto via stdio (locale) o HTTP+SSE (remoto). Tre primitive: tools, resources, prompts. Vedi capitolo 11 per la trattazione completa.
+**Classifier**: Modello separato che in auto mode rivede le azioni prima dell'esecuzione. Blocca quelle che vanno oltre la richiesta, toccano infrastruttura non riconosciuta o sembrano guidate da contenuto ostile. Dopo tre blocchi di fila, o venti nella sessione, l'auto mode si sospende e Claude Code torna a chiedere conferma. Vedi [sezione 9.5](09-sicurezza.md#95-modalità-pericolose).
 
-**MCP server** — Processo che implementa il protocollo MCP ed espone una o più funzionalità (tool, resource, prompt) a un host AI compatibile. Può essere scritto in qualsiasi linguaggio per cui esiste un SDK (Python, TypeScript, Java, C#, Rust, Kotlin, Swift). Tipicamente locale (stdio) per integrazioni personali, hostato (HTTP+SSE) per integrazioni di team.
+**`.claude/rules/`**: Cartella di regole in Markdown, un argomento per file. Una regola senza frontmatter si carica all'avvio. Con il campo `paths:` entra nel contesto solo quando Claude lavora su file corrispondenti. Le regole valide per tutti i progetti vanno in `~/.claude/rules/`. Vedi sezione 7.5.
 
-**MCP tool** — Una delle tre primitive di un server MCP: funzione richiamabile esposta da un server. Ha nome, descrizione testuale leggibile dall'AI, schema JSON degli argomenti. Quando il modello decide di chiamarlo, l'host invia una richiesta `tools/call` JSON-RPC al server. È la primitiva più usata nei server MCP custom.
+**CLAUDE.md**: File Markdown con il contesto persistente del progetto: stack, convenzioni, comandi, regole. Claude Code lo legge a ogni sessione. Vedi capitolo 7.
 
-**MEMORY.md** — File-indice della Auto Memory di un progetto, posizionato in `~/.claude/projects/<project>/memory/`. Caricato a ogni sessione (limite ~200 righe, ~25 KB), elenca e descrive i topic file della cartella che vengono poi caricati on-demand quando il loro contenuto è rilevante.
+**CLI (Command Line Interface)**: Interfaccia a riga di comando. Lo strumento `claude` si usa da terminale anziché da browser.
 
-**Meta-prompting** — Tecnica di prompt engineering che consiste nel chiedere all'IA stessa di scrivere il prompt da usare in una sessione successiva. Pattern: il modello, nel ruolo di "Expert Prompt Engineer", analizza specifiche grezze, fa domande di chiarimento, produce un prompt finale strutturato. Utile per task nuovi o complessi che valgono una formalizzazione.
+**Cloud scheduled task (ex routine)**: Configurazione salvata con prompt, repository e connettori, che gira sull'infrastruttura cloud di Anthropic anche a computer spento. Parte a orario, via API o da eventi GitHub. Si crea con `/schedule` (alias `/routines`), dall'app Desktop o da claude.ai/code/routines. Lavora di norma in auto mode e agisce a tuo nome. È in research preview. Vedi sezione 15.13.
 
-**Native installer** — Metodo di installazione ufficiale introdotto da Anthropic nel 2025: un comando `curl` o `PowerShell` senza dipendenze da Node.js, con auto-update.
+**Code Mode**: Modalità sperimentale, spenta di default, in cui Claude scrive del codice JavaScript che chiama più tool in un passo solo (dalla v2.1.323). Vedi sezione 16.2.
 
-**OAuth** — Protocollo di autenticazione usato al primo avvio di `claude`. Apre il browser, logghi con l'account Anthropic, la sessione persiste.
+**Compattazione (compaction)**: Sostituzione della cronologia con un sommario che conserva decisioni e contesto chiave. Si lancia con `/compact`, anche indicando che cosa conservare. Altrimenti parte da sola (vedi voci Auto-compact e Idle compaction). Vedi [sezione 8.5](08-contesto.md#85-compressione-compact-e-clear).
 
-**Panel of Experts (Tavola rotonda)** — Tecnica di prompt engineering che simula una discussione tra esperti virtuali, ognuno con un proprio punto di vista e area di competenza. Particolarmente preziosa per esplorare un'idea, mettere in discussione le proprie convinzioni, scegliere uno stack o stress-testare un'architettura: il valore non è nella sintesi finale ma nell'esplicitazione dei trade-off che ogni decisione comporta. Vedi sezione 6.4.3 per il prompt-template completo.
+**Context engineering**: Lavoro su *quali* informazioni mettere nella finestra a ogni turno: system prompt, tool, file letti, cronologia, memoria. Il prompt engineering si occupa invece di *come* formulare la richiesta. In Claude Code passa per `CLAUDE.md`, Auto Memory, compattazione e subagent. Vedi sezioni 1.7 e 6.4.4 e capitolo 8.
 
-**Plan Mode** — Modalità read-only attivata via `/plan` o ciclando con `Shift+Tab` (che scorre tra `default → acceptEdits → plan → ...`). Claude analizza e propone un piano ma non modifica nulla finché non lo approvi.
+**Effort**: Livello di impegno del modello nel ragionamento e nell'uso dei tool: `low`, `medium`, `high`, `xhigh`, `max`, secondo il modello. Si imposta con `/effort`, con `--effort` o, per la sola sessione, con `Shift+↑` e `Shift+↓`. Il livello è salvato per ogni modello. Vedi sezione 4.5.
 
-**Plugin** — Pacchetto distribuito tramite marketplace che estende Claude Code con slash command, agent e skill. Gestiti con `claude plugin install`.
+**Extended thinking**: Ragionamento che il modello svolge in un blocco separato prima di rispondere. È sempre attivo su Fable, Haiku 5.5 e, dalla 5.5 in poi, su Opus e Sonnet. Si regola con l'effort oppure, per un turno solo, con la parola `ultrathink`, che lo porta a `xhigh`. Per leggerne i riassunti imposta `showThinkingSummaries: true`. Vedi capitolo 6.
 
-**PostToolUse** — Evento del lifecycle hook che si attiva **dopo** che un tool ha completato la propria esecuzione. A differenza di `PreToolUse`, non può bloccare l'azione (già avvenuta), ma può loggare risultati, filtrare output rumorosi prima che arrivino al modello, o scatenare operazioni di follow-up (es. linting, audit log). Vedi esempi B ed F in §13.6.
+**Few-shot prompting**: Tecnica che insegna uno stile o un formato con due o più esempi prima della richiesta. È utile quando il risultato è difficile da descrivere a parole. Vedi capitolo 6.
 
-**PreCompact** — Evento del lifecycle hook che si attiva immediatamente **prima** che la compaction `/compact` (automatica o manuale) comprima il transcript della sessione. Consente di salvare il transcript completo prima che il sommario lo sostituisca. Vedi Esempio E in §13.6.
+**Goal (`/goal`)**: Comando che fissa una condizione di completamento. Claude lavora, turno dopo turno, finché un valutatore (di norma Haiku) la giudica raggiunta o impossibile. È la forma più semplice di loop engineering. Vedi sezione 15.12.
 
-**PreToolUse** — Evento del lifecycle hook che si attiva **prima** che un tool venga eseguito. Può bloccare l'operazione (exit 2 con messaggio in stderr) o modificare gli argomenti. È l'unico evento con potere di veto reale: usato per regole di sicurezza (es. blocco di `rm -rf` su path critici). Vedi Esempio A in §13.6.
+**Graph engineering**: Termine emerso a luglio 2026 e usato in più accezioni. Nel libro indica la progettazione di una rete di agenti e di loop che si controllano a vicenda: chi verifica chi, e dove interviene una persona. Vedi sezione 1.7.
 
-**Prompt cache** — Meccanismo di Anthropic che conserva i prefissi stabili del prompt (tool MCP, system prompt, messaggi iniziali) tra turni successivi. Riduce il costo dei token di input fino al 90% per i blocchi già cachati. La cache ha un TTL di 5 minuti (default) o 1 ora (opt-in). La gerarchia di prefisso segue l'ordine: tools → system → messages. Monitorabile via `/cost` leggendo `cache_read_input_tokens` vs `cache_creation_input_tokens`. Vedi §8.10.
+**Guardrail**: Vincolo che vive *fuori* dal modello e ne limita le azioni, qualunque cosa il modello decida. In Claude Code gli strati sono cinque: sandbox, permessi, hook, modalità di permesso e revisione umana. Il principio comune è che il generatore non valida sé stesso. Vedi sezione 9.1.
 
-**Prompt engineering** — Disciplina di formulazione di richieste efficaci per un LLM. Si articola in quattro ingredienti fondamentali (contesto, task, vincoli, formato output) più uno opzionale (ruolo). Sui modelli di punta del 2026 il "role prompting" è ridimensionato a favore dei vincoli strutturali e dell'uso di delimitatori XML-like (`<contesto>`, `<task>`, `<vincoli>`, `<formato_output>`). Vedi sezione 6 per la trattazione completa.
+**Handoff**: Passaggio di consegne fra sessioni, agenti o persone, con un documento che riassume il lavoro. È anche il nome della skill di Matt Pocock che lo scrive. Vedi [sezione 10.3.6](10-skill.md#1036-mattpocockskills).
 
-**Prompt injection** — Attacco in cui istruzioni malevole vengono iniettate in file, commenti o risposte di servizi esterni per manipolare il comportamento dell'AI.
+**Harness (agentic harness)**: Il software attorno al modello che fornisce i tool, esegue le chiamate, applica i permessi e gestisce il contesto. Claude Code, OpenAI Codex e OpenCode sono harness. Vedi sezione 1.6 e capitolo 16.
 
-**REPL (Read-Eval-Print Loop)** — Ciclo interattivo leggi-esegui-stampa. La sessione interattiva di Claude Code è un REPL.
+**Harness engineering**: Lavoro sull'ambiente dell'agente (tool, permessi, verifiche, istruzioni) perché un errore commesso una volta non si ripeta. Il termine si diffonde a febbraio 2026. Vedi sezioni 1.6 e 1.7.
 
-**Sessione** — Conversazione in corso con Claude Code, persistente tra i riavvii. Ogni sessione ha il proprio contesto e cronologia.
+**Headless mode**: Esecuzione non interattiva con il flag `-p`: Claude riceve un prompt, produce l'output ed esce. Si usa in CI/CD e negli script. Vedi sezione 15.7.
 
-**SessionStart** — Evento del lifecycle hook che si attiva all'avvio di una sessione (matcher `startup`) o alla ripresa di una sessione esistente (matcher `resume`). Tipicamente usato per iniettare contesto iniziale, reminder dinamici o stati di sistema (branch corrente, variabili di progetto). Vedi Esempio D in §13.6.
+**Hook**: Azione che scatta da sola a un evento di Claude Code, come `PreToolUse` o `SessionStart`. Può essere un comando, una richiesta HTTP, un prompt, un subagent o un tool MCP. Serve a validare, registrare, aggiungere contesto o bloccare. Se un hook si guasta, di norma l'azione passa: per bloccarla serve `"onFailure": "block"`. Gli hook di un Mod sono un'altra cosa (sezione 14.8). Vedi capitolo 13.
 
-**Skill** — Modulo specializzato (cartella con `SKILL.md`) che Claude attiva automaticamente quando la descrizione della skill matcha il contesto del task. Non si invocano con slash command.
+**Hope coding**: Lanciare richieste generiche all'AI sperando che indovini, senza dare contesto, vincoli o formato. Vedi capitolo 6.
 
-**Slash command** — Comando che inizia con `/` dentro una sessione interattiva (es. `/init`, `/compact`, `/plan`). Diversi dai flag di lancio che iniziano con `--`.
+**IDE con agente**: Editor di codice con un agente integrato, come Copilot in VS Code, Grok Build (l'ex Cursor) e Devin Desktop (l'ex Windsurf). Vedi sezione 1.2.
 
-**Subagent** — Istanza isolata di Claude creata dal tool `Task` per eseguire ricerche o task specializzati senza "sporcare" il contesto della sessione principale.
+**Idle compaction (compattazione a riposo)**: Compattazione che scatta quando una conversazione sopra i 200.000 token resta ferma per quasi un'ora, prima che scada la cache. È attiva di default e si spegne da `/config`. Vedi sezione 8.5.
 
-**Token** — Unità di misura del testo per un LLM (approssimativamente 4 caratteri in inglese, un po' meno in italiano). I costi API sono calcolati in token di input e output. Claude Code usa token ogni volta che legge un file, riceve un prompt o produce una risposta.
+**JSON-RPC**: Protocollo testuale, basato su JSON, per chiamate a procedure remote. MCP lo usa per tutti i messaggi fra client e server.
 
-**Transcript** — Il log testuale completo di una sessione Claude Code: tutti i messaggi utente, le risposte del modello e gli output dei tool. Il transcript cresce a ogni turno e costituisce il principale responsabile della crescita del contesto. La compaction via `/compact` lo sostituisce con un sommario; gli hook `PreCompact` possono salvarlo prima che ciò avvenga. Vedi §13.6 Esempio E.
+**Loop engineering**: Progettazione di un ciclo che lavora senza di te a ogni turno: che cosa lo avvia, quale prompt segue, quale condizione verificabile lo ferma. In Claude Code i mattoni sono `/loop`, `/schedule`, i workflow dinamici e `/goal`. Vedi sezione 1.7.
 
-**UserPromptSubmit** — Evento del lifecycle hook che si attiva ogni volta che l'utente invia un messaggio. Può filtrare, arricchire o bloccare il prompt prima che raggiunga il modello. Vedi §13.4.
+**LSP (Language Server Protocol)**: Protocollo con cui gli editor ricevono diagnostica, definizioni e riferimenti del codice. In Claude Code `LSP` è anche il tool che dà a Claude le stesse informazioni. Un plugin può includere server LSP nel file `.lsp.json`. Vedi sezioni 1.6 e 14.1.
 
-**Vibe coding** — Termine diventato popolare nel 2024-2025 per descrivere lo stile di sviluppo AI-assistito: invece di scrivere codice manualmente, si scrive un prompt strutturato che descrive cosa deve fare, e l'AI genera l'implementazione.
+**Managed settings**: Impostazioni distribuite dall'organizzazione, con la precedenza più alta: utenti, progetti e flag non possono scavalcarle. Alcune chiavi, come `allowManagedPermissionRulesOnly`, hanno effetto solo da qui. Vedi sezione 9.8.
 
-**WSL2 (Windows Subsystem for Linux)** — Ambiente Linux integrato in Windows 10/11. Consigliato per usare Claude Code su Windows evitando molti problemi di compatibilità.
+**Marketplace**: Indice di plugin installabili, di solito un repository Git, che si registra con `/plugin marketplace add`. Quello ufficiale di Anthropic è `claude-plugins-official`, già registrato; `claude-community` e `claude-code-plugins` sono deprecati. Esistono poi marketplace di terzi, che Anthropic non revisiona, e privati. Vedi [sezione 14.4](14-plugin.md#144-plugin-marketplace).
 
-:::
+**MAX_THINKING_TOKENS**: Variabile d'ambiente che fissa un budget di token per il thinking. I modelli recenti usano il ragionamento adattivo e ignorano i valori diversi da zero: lì si regola l'effort. Vedi [sezione 8.10](08-contesto.md#810-prompt-cache-e-osservabilità-del-consumo).
+
+**MCP (Model Context Protocol)**: Protocollo aperto, pubblicato da Anthropic a novembre 2024, che collega un'applicazione AI (host) a dati e strumenti esterni. È client-server e basato su JSON-RPC 2.0. I server locali comunicano via stdio, quelli remoti via Streamable HTTP. Le primitive sono tre: tools, resources e prompts. Vedi capitolo 11.
+
+**MCP server**: Processo che espone tool, risorse o prompt a un host compatibile, scritto in un linguaggio per cui esiste un SDK. Di solito è locale per l'uso personale e remoto per i team. Vedi capitolo 11.
+
+**MCP tool**: Funzione esposta da un server MCP, con un nome, una descrizione e uno schema JSON degli argomenti. È la primitiva più usata. Vedi sezione 11.2.
+
+**MEMORY.md**: Indice della Auto Memory di un progetto. All'avvio Claude Code ne legge le prime 200 righe, o 25 KB. I topic file che elenca si caricano solo quando servono. Vedi sezione 7.10.
+
+**Meta-prompting**: Chiedere all'AI di scrivere il prompt da usare in una sessione successiva. È utile per i task nuovi o complessi. Vedi capitolo 6.
+
+**Mod**: Plugin con un modulo JavaScript o TypeScript eseguito dentro Claude Code (dalla v2.1.287). Può osservare, riscrivere o gestire gli eventi, e aggiungere pannelli, bande e comandi. Gira con i tuoi permessi, senza sandbox, e può approvare una chiamata prima che ti venga chiesto. Vedi sezione 14.8.
+
+**Native installer**: Metodo di installazione ufficiale: un comando `curl` o PowerShell, senza Node.js, con aggiornamento automatico. Vedi capitolo 2.
+
+**OAuth**: Protocollo di autenticazione usato al primo avvio di `claude`: si apre il browser, accedi con il tuo account e la sessione resta valida. Lo usano anche molti server MCP remoti.
+
+**Panel of Experts (Tavola rotonda)**: Tecnica di prompt engineering che simula una discussione fra esperti con punti di vista diversi. Serve a far emergere i compromessi di una decisione, più che a ottenere una sintesi. Vedi sezione 6.4.3.
+
+**Permission mode**: Modalità che stabilisce quante conferme chiede Claude Code. Sono sei: `default` (*Manual*), `acceptEdits`, `plan`, `auto`, `dontAsk` e `bypassPermissions`. Si cambia con `Shift+Tab`, con `--permission-mode` o con l'impostazione `defaultMode`. Vedi [sezione 9.1](09-sicurezza.md#91-i-guardrail-di-claude-code-difesa-in-profondità) e [sezione 9.5](09-sicurezza.md#95-modalità-pericolose).
+
+**Plan Mode**: Modalità in cui Claude esplora il progetto e propone un piano. Le modifiche ai file restano bloccate finché non lo approvi, ma un comando di shell può ancora cambiarne. Si attiva con `/plan` o con `Shift+Tab`. Vedi capitolo 5.
+
+**Plugin**: Pacchetto che raccoglie skill, subagent, comandi, hook, server MCP e LSP. Si installa da un marketplace con `/plugin install` o `claude plugin install`. Vedi capitolo 14 e la voce Mod.
+
+**PostToolUse**: Evento hook che scatta **dopo** l'esecuzione di un tool. Non può annullare l'azione, ma può registrarla, accorciare l'output o avviare altre operazioni, come un lint. Vedi gli esempi B, C ed F nella [sezione 13.6](13-hook.md#136-esempi-pratici).
+
+**PreCompact**: Evento hook che scatta **prima** della compattazione, manuale o automatica. Può salvare il transcript o bloccare l'operazione. Vedi l'Esempio E nella [sezione 13.6](13-hook.md#136-esempi-pratici).
+
+**PreSkillShellCommand**: Evento hook che scatta prima dei comandi di shell incorporati in una skill (v2.1.332). `PreToolUse` non li vede: per fermare i comandi pericolosi servono entrambi. Vedi [sezione 13.3](13-hook.md#133-eventi-del-lifecycle).
+
+**PreToolUse**: Evento hook che scatta **prima** dell'esecuzione di un tool. Può bloccarla (exit 2, con il motivo in stderr) o modificarne gli argomenti. È il più usato per le regole di sicurezza, ma non il solo che blocca: vedi la tabella nella [sezione 13.3](13-hook.md#133-eventi-del-lifecycle).
+
+**Prompt cache**: Meccanismo che conserva la parte iniziale e invariata del prompt fra un turno e l'altro. Rileggerla costa di norma il 10% del prezzo di input, e ancora meno sui modelli più recenti. Dura 5 minuti o un'ora, secondo l'accesso e l'impostazione `promptCacheTtl`. Vedi [sezione 8.10](08-contesto.md#810-prompt-cache-e-osservabilità-del-consumo).
+
+**Prompt engineering**: Lavoro sulla formulazione delle richieste a un modello. Gli ingredienti sono quattro (contesto, task, vincoli, formato dell'output), più il ruolo, facoltativo. Vedi capitolo 6.
+
+**Prompt injection**: Attacco in cui istruzioni malevole, nascoste in file, commenti o risposte di servizi esterni, cercano di manipolare l'AI. Vedi [sezione 9.6](09-sicurezza.md#96-prompt-injection).
+
+**Remote Control**: Funzione che collega claude.ai/code o l'app mobile a una sessione che continua a girare sulla tua macchina. Si avvia con `claude remote-control`, `claude --remote-control` o `/remote-control`. Servono un abbonamento e il computer acceso. Vedi sezione 15.13.
+
+**REPL (Read-Eval-Print Loop)**: Ciclo interattivo in cui scrivi, il programma esegue e mostra il risultato. La sessione di Claude Code funziona così.
+
+**REVIEW.md**: File con le regole di review del team, nella radice del repository. Lo legge `/code-review`, nella versione che sta sul branch di default di `origin`. Vedi sezione 4.5.
+
+**Sandbox**: Restrizioni imposte dal sistema operativo ai comandi di shell e ai loro processi figli: quali file possono scrivere, quali domini possono raggiungere. È spenta finché non la attivi con `/sandbox`. Usa Seatbelt su macOS e bubblewrap su Linux e WSL2; su Windows nativo non c'è. Dalla v2.1.341 nasconde anche le credenziali più comuni. Limita i danni di un errore, ma non è un confine di sicurezza. Vedi sezione 9.8.
+
+**Sessione**: Conversazione con Claude Code, con un contesto e una cronologia propri. Si riprende anche dopo un riavvio.
+
+**Sessione cloud**: Sessione che gira su una macchina virtuale di Anthropic e prosegue a portatile chiuso. Lavora su un clone del repository GitHub; in alcuni casi `claude --cloud` carica una copia di quello locale. Con `claude --teleport` la riporti nel terminale. Vedi sezione 15.13.
+
+**SessionStart**: Evento hook che scatta all'avvio o alla ripresa di una sessione, e dopo `/clear` o una compattazione. Serve ad aggiungere contesto, come il branch corrente. Vedi l'Esempio D nella [sezione 13.6](13-hook.md#136-esempi-pratici).
+
+**`/ship` e `/steward`**: Skill incluse che portano avanti una pull request. `/ship` la apre, la rivede e corregge CI e commenti; `/steward` sorveglia una pull request già aperta. Il merge resta a te. Vedi sezione 15.13.
+
+**Skill**: Cartella con un file `SKILL.md` e le eventuali risorse. Claude la carica quando la descrizione corrisponde al task, oppure la lanci tu con `/nome-skill`. Le *skill bundled*, come `/code-review` e `/loop`, sono incluse in Claude Code. Altre arrivano da plugin e server MCP. Vedi capitolo 10.
+
+**Slash command**: Comando che inizia con `/` dentro una sessione, come `/init` o `/compact`. I flag di lancio iniziano invece con `--`. Vedi capitolo 4.
+
+**Streamable HTTP**: Trasporto MCP per i server remoti. Ogni messaggio è una POST verso un unico endpoint; la risposta è un oggetto JSON o uno stream SSE. In Claude Code si registra con `--transport http`. Il vecchio HTTP+SSE è deprecato. Vedi sezione 11.2.
+
+**Subagent**: Istanza di Claude con un contesto separato, lanciata con il tool `Agent` per una ricerca o un task preciso. Restituisce alla sessione principale solo un sommario. Di default lavora in background. Vedi capitolo 12.
+
+**Token**: Unità di misura del testo per un modello: circa 2,5 caratteri in inglese con i modelli da Opus 4.7 in poi, qualcosa in più con i precedenti. I costi dell'API si calcolano sui token di input e di output.
+
+**Tool search**: Meccanismo, attivo di default, che all'avvio carica solo i nomi dei tool MCP. Claude recupera lo schema completo con `ToolSearch` quando gli serve. Si regola con `ENABLE_TOOL_SEARCH` e con il campo `alwaysLoad`. Vedi sezione 11.7.
+
+**Tool use**: Il meccanismo dell'API con cui il modello chiede di eseguire uno strumento (blocco `tool_use`) e riceve l'esito (blocco `tool_result`). Vedi sezione 1.6.
+
+**Transcript**: Il log completo di una sessione: messaggi, risposte e output dei tool. La compattazione lo sostituisce, nel contesto, con un sommario; un hook `PreCompact` può salvarne prima una copia. Vedi l'Esempio E nella [sezione 13.6](13-hook.md#136-esempi-pratici).
+
+**UserPromptSubmit**: Evento hook che scatta quando invii un messaggio. Può aggiungere contesto o bloccare il prompt prima che arrivi al modello. Vedi [sezione 13.3](13-hook.md#133-eventi-del-lifecycle).
+
+**Vibe coding**: Stile di sviluppo in cui descrivi a parole che cosa deve fare il programma e l'AI scrive il codice. Vedi sezione 1.7.
+
+**Workflow dinamico e Ultracode**: Script che Claude scrive ed esegue in background per far lavorare in parallelo decine di subagent. Si avvia con la parola `ultracode` in un prompt, con l'interruttore Ultracode di `/effort` o con comandi pronti come `/deep-research`. `/workflows` ne mostra l'avanzamento. Consuma molti più token di una conversazione normale. Vedi sezione 15.11.
+
+**Workspace trust**: Richiesta con cui una sessione interattiva ti chiede se ti fidi di una cartella nuova. Se accetti, hook e impostazioni del repository possono eseguire comandi sul tuo computer. Con `-p` la richiesta non compare. Vedi [sezione 9.6](09-sicurezza.md#96-prompt-injection).
+
+**Worktree**: Checkout separato di un repository Git, su un proprio branch. `claude -w <nome>` avvia una sessione in un worktree, così più sessioni parallele non si sovrascrivono i file. Vedi sezione 15.13.
+
+**WSL2 (Windows Subsystem for Linux)**: Ambiente Linux integrato in Windows 10 e 11. Serve su Windows per usare la sandbox. Vedi capitolo 2.
 
 ---
 
-
----
-
-> ← [16. Conclusioni](16-conclusioni.md) | [Index](README.md) | [Allegato B — Fonti](allegato-b-fonti.md) →
+> ← [Postfazione](postfazione.md) | [Indice](README.md) | [Allegato B — Fonti](allegato-b-fonti.md) →
