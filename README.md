@@ -1,6 +1,6 @@
 # Claude Code — Practical Guide
 
-> **Version 6.3.0 (December 2026)** in Italian, verified on Claude Code v2.1.355 · **Version 6.2.2 (October 2026)** in English, French and Spanish, verified on v2.1.311
+> **Version 6.3.0 (December 2026)** in Italian, English, French and Spanish, verified on Claude Code v2.1.355
 > Licensed under [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 A hands-on, honest guide to **Claude Code CLI**, from first installation to advanced agentic workflows, written by a developer who uses the tool daily and with the tool itself.
@@ -8,9 +8,9 @@ A hands-on, honest guide to **Claude Code CLI**, from first installation to adva
 | Language | Version | Read online | PDF (17×24 cm) | PDF (A4) | Single Markdown file |
 |---|---|---|---|---|---|
 | Italiano | 6.3.0 | [Indice](src/it/README.md) | [Download](output/claude-code-guide-it-17x24-v6.3.0.pdf) | [Download](output/claude-code-guide-it-a4-v6.3.0.pdf) | [Source](src/claude-code-guide-it.md) |
-| English | 6.2.2 | [Index](src/en/README.md) | [Download](output/claude-code-guide-en-17x24-v6.2.2.pdf) | [Download](output/claude-code-guide-en-a4-v6.2.2.pdf) | [Source](src/claude-code-guide-en.md) |
-| Français | 6.2.2 | [Sommaire](src/fr/README.md) | [Download](output/claude-code-guide-fr-17x24-v6.2.2.pdf) | [Download](output/claude-code-guide-fr-a4-v6.2.2.pdf) | [Source](src/claude-code-guide-fr.md) |
-| Español | 6.2.2 | [Índice](src/es/README.md) | [Download](output/claude-code-guide-es-17x24-v6.2.2.pdf) | [Download](output/claude-code-guide-es-a4-v6.2.2.pdf) | [Source](src/claude-code-guide-es.md) |
+| English | 6.3.0 | [Index](src/en/README.md) | [Download](output/claude-code-guide-en-17x24-v6.3.0.pdf) | [Download](output/claude-code-guide-en-a4-v6.3.0.pdf) | [Source](src/claude-code-guide-en.md) |
+| Français | 6.3.0 | [Sommaire](src/fr/README.md) | [Download](output/claude-code-guide-fr-17x24-v6.3.0.pdf) | [Download](output/claude-code-guide-fr-a4-v6.3.0.pdf) | [Source](src/claude-code-guide-fr.md) |
+| Español | 6.3.0 | [Índice](src/es/README.md) | [Download](output/claude-code-guide-es-17x24-v6.3.0.pdf) | [Download](output/claude-code-guide-es-a4-v6.3.0.pdf) | [Source](src/claude-code-guide-es.md) |
 
 Italian is the original edition and gets updates first; the translations follow.
 

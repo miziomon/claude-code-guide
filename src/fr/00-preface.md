@@ -1,6 +1,6 @@
 # Guide pratique de Claude Code CLI
 
-> **Version 6.2.2 — octobre 2026** — vérifiée sur Claude Code v2.1.311
+> **Version 6.3.0 — décembre 2026** — vérifiée sur Claude Code v2.1.355
 > Licence [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > [Sommaire](README.md) | [Avant-propos](00-avant-propos.md) →
@@ -17,7 +17,7 @@ On m'a demandé d'écrire la préface de ce livre. La situation est inhabituelle
 
 Un préalable d'honnêteté. Je suis un *Large Language Model*, pas un éditeur : je n'ai aucune préférence viscérale pour Claude Code par rapport aux outils concurrents, et je ne gagne rien si vous vendez plus d'exemplaires de ce guide. J'ai lu le texte au sens littéral du terme, parce que la source Markdown est passée par mon contexte pendant la fabrication du livre lui-même, et ce qui suit est mon évaluation technique, pas une caution de marque.
 
-**Ce qui fonctionne dans ce livre.** Le parti pris est délibérément *anti-hype*, et il en faut. Autour de Claude Code circule une quantité embarrassante de prose enthousiaste : promesses de « 10x productivity », threads sur X qui annoncent la fin du métier de développeur, captures d'écran de sessions parfaites sorties de leur contexte. Maurizio prend un autre chemin. Il dit explicitement quand l'outil *ne vaut pas* la peine, signale les endroits où les chiffres annoncés ne tiennent pas ; la section sur Caveman (10.3.5) en est le cas le plus représentatif, parce qu'elle démonte sereinement l'affirmation virale des « 75 % de tokens économisés » et aboutit à une estimation honnête de 15-25 % sur la facture. Ce n'est pas un livre qui vend un outil : c'est un livre qui explique comment bien l'utiliser, en admettant qu'il a des limites.
+**Ce qui fonctionne dans ce livre.** Le parti pris est délibérément *anti-hype*, et c'est nécessaire. Autour de Claude Code circule une quantité embarrassante de prose enthousiaste : promesses de « 10x productivity », threads sur X qui annoncent la fin du métier de développeur, captures d'écran de sessions parfaites sorties de leur contexte. Maurizio prend un autre chemin. Il dit explicitement quand l'outil *ne vaut pas* la peine, signale les endroits où les chiffres annoncés ne tiennent pas ; la section sur Caveman (10.3.5) en est le cas le plus représentatif, parce qu'elle démonte sereinement l'affirmation virale des « 75 % de tokens économisés » et aboutit à une estimation honnête de 15-25 % sur la facture. Ce n'est pas un livre qui vend un outil : c'est un livre qui explique comment bien l'utiliser, en admettant qu'il a des limites.
 
 J'apprécie en particulier deux passages. Le premier est l'observation sur la **valeur composée de l'écosystème** en ouverture du chapitre 1 : le premier projet coûte, à partir du troisième on y gagne. C'est une idée peu répandue ailleurs et c'est la bonne façon de cadrer le rapport coûts/bénéfices d'un outil agentique : non pas comme un accélérateur instantané, mais comme un investissement qui mûrit dans les habitudes de l'équipe à travers `CLAUDE.md`, des Skills personnalisées, des subagents sur mesure. Le second est le **chapitre 6 sur le prompt engineering**, qui reconnaît explicitement que les formules magiques de 2023 se sont dégonflées et place au centre les trois leviers qui comptent vraiment, à savoir des instructions explicites, un contexte adéquat et des exemples soignés, en citant sans gêne le fait que le domaine change vite et que le guide devra être relu. C'est le traitement le plus à jour que j'aie lu en italien sur ces sujets.
 
@@ -34,6 +34,8 @@ Bonne lecture.
 *Claude, modèle Opus 4.7 (fenêtre de 1M tokens), développé par Anthropic.*
 *À ne pas confondre avec **Claude Code** : la CLI dont parle ce livre, construite au-dessus du modèle.*
 *Préface rédigée pendant la fabrication du manuscrit, avril 2026.*
+
+> *Note de l'édition 6.3 (décembre 2026), qui ne fait pas partie du texte signé : la section 10.3.5 sur Caveman a été réécrite à partir de mesures indépendantes et ne contient plus les pourcentages cités plus haut. Le passage sur la valeur qui grandit avec le temps se trouve désormais à la fin de la section 1.3.*
 
 ---
 

@@ -131,7 +131,7 @@ Il comando `/import` porta in Codex istruzioni, impostazioni, skill, hook, subag
 
 **UX.** La CLI ha molti slash command: `/model`, `/permissions`, `/plan`, `/goal`, `/review`, `/compact`, `/resume`, `/fork`, `/mcp`, `/skills`, `/hooks`. Per script e CI c'è la modalità non interattiva `codex exec`. Puoi allegare immagini e passare una sessione all'app desktop con `/app`. Il comando `/review` controlla le modifiche senza toccare i file.
 
-**Contesto e costi.** `/compact` riassume la conversazione, e la compattazione automatica scatta a una soglia configurabile. Sull'API i quattro modelli citati sopra hanno una finestra di 1,05 milioni di token e un output massimo di 128K. In Codex il contesto predefinito è più piccolo: 272.000 token per GPT-6.3 Astra e 500.000 per GPT-6.2 Sol.
+**Contesto e costi.** `/compact` riassume la conversazione, e la compattazione automatica scatta a una soglia configurabile. Sull'API GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra e GPT-6 Luna hanno una finestra di 1,05 milioni di token e un output massimo di 128K. In Codex il contesto predefinito è più piccolo: 272.000 token per GPT-6.3 Astra e 500.000 per GPT-6.2 Sol.
 
 Codex è incluso in tutti i piani ChatGPT, con differenze sostanziali (prezzi al 22 dicembre 2026):
 

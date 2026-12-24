@@ -98,7 +98,7 @@ Sono istruzioni dettagliate, con cui Claude organizza il lavoro usando i suoi to
 
 Tra le più recenti c'è `/ship`: apre la pull request, revisiona le modifiche e poi corregge ciò che emerge da commenti e controlli. Il merge resta a te. `/steward` fa lo stesso su una pull request già aperta, senza la revisione iniziale. `/design` e `/slides` creano bozze di interfacce e presentazioni come artifact.
 
-Se scrivi una tua skill di nome `verify`, personale o di progetto, Claude la lancia prima dei commit (v2.1.286). Lo stesso vale per una skill di nome `simplify`. Fanno eccezione quelli di sola documentazione o di soli test.
+Se scrivi una tua skill di nome `verify`, personale o di progetto, Claude la lancia prima dei commit (v2.1.286). Lo stesso vale per una skill di nome `simplify`. Fanno eccezione i commit di sola documentazione o di soli test.
 
 La seconda famiglia sta nel repository pubblico [`github.com/anthropics/skills`](https://github.com/anthropics/skills): `pdf`, `docx`, `pptx`, `xlsx` e le altre descritte sotto **non fanno parte di Claude Code**. Il repository è anche un marketplace di plugin (vedi la [sezione 10.4](#104-installare-e-gestire-le-skill)), quindi si installano così:
 

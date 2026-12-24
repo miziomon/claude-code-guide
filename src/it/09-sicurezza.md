@@ -39,7 +39,7 @@ Gli strati sono cinque, dal più vicino al kernel al più vicino all'utente:
 
 1. **Sandbox del sistema operativo** (`/sandbox`, chiavi `sandbox.*` → 9.8): il sistema limita i file e i domini di rete raggiungibili dai comandi shell e dai loro processi figli. È spenta finché non la attivi.
 2. **Permessi dichiarativi** (`settings.json` → 9.2-9.3): le regole `allow`, `ask` e `deny` dicono che cosa parte senza chiedere, che cosa richiede una conferma e che cosa viene rifiutato. Il prompt non le cambia.
-3. **Hook programmatici** (`PreToolUse`, `PostToolUse` → 9.6 e cap. 13): script che ispezionano una tool call prima o dopo l'esecuzione. Un hook `PreToolUse` può bloccarla con un JSON di risposta. Leggono anche gli argomenti della chiamata, quindi sono lo strato più flessibile.
+3. **Hook programmatici** (`PreToolUse`, `PostToolUse` → 9.6 e cap. 13): script che ispezionano una tool call prima o dopo l'esecuzione. Un hook `PreToolUse` può bloccarla con un JSON di risposta o uscendo con il codice 2. Leggono anche gli argomenti della chiamata, quindi sono lo strato più flessibile.
 4. **Modalità di permesso** (→ 9.5): decidono quante conferme servono prima di agire. Al 22 dicembre 2026 sono sei:
     - `default`, etichettata *Manual* nell'interfaccia: chiede conferma per quasi tutto ciò che non è lettura;
     - `acceptEdits`: approva le modifiche ai file e comandi comuni come `mkdir`, `cp` e anche `rm` nella directory di lavoro. `mv` invece chiede conferma (dalla v2.1.340): in un run senza operatore aggiungi una regola `Bash(mv *)`;
@@ -164,7 +164,7 @@ Nella pratica servono questi dettagli:
 - **Dove impostarlo**: `"defaultMode": "auto"` funziona da `~/.claude/settings.json` o dalle impostazioni gestite. Viene ignorato in `.claude/settings.json` e `.claude/settings.local.json` del progetto, così un repository clonato non può toglierti i prompt da solo.
 - **Come spegnerlo**: `disableAutoMode` impostato a `"disable"` (accettato anche come `permissions.disableAutoMode`) toglie `auto` dal ciclo di `Shift+Tab`. Le sessioni che partirebbero in auto mode partono in Manual. Funziona da qualunque file di impostazioni, ma solo nelle impostazioni gestite (sezione 9.8) gli utenti non possono aggirarlo.
 
-L'auto mode riduce i prompt, **non garantisce la sicurezza**. La documentazione lo consiglia per i task di cui condividi la direzione generale, non al posto della revisione sulle operazioni delicate. Se vuoi soltanto meno interruzioni, preferiscilo al flag descritto qui sotto. Lo attivi con `Shift+Tab` oppure all'avvio con `claude --permission-mode auto`.
+L'auto mode riduce i prompt, **non garantisce la sicurezza**. La documentazione lo consiglia per i task in cui ti fidi della direzione generale, non al posto della revisione sulle operazioni delicate. Se vuoi soltanto meno interruzioni, preferiscilo al flag descritto qui sotto. Lo attivi con `Shift+Tab` oppure all'avvio con `claude --permission-mode auto`.
 
 **`--dangerously-skip-permissions`** (equivalente a `--permission-mode bypassPermissions`) salta le conferme. È utile per:
 

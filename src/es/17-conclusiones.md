@@ -1,6 +1,6 @@
 # Guía práctica de Claude Code CLI
 
-> **Versión 6.2.2 — octubre de 2026** — verificada con Claude Code v2.1.311
+> **Versión 6.3.0 — diciembre de 2026** — verificada con Claude Code v2.1.355
 > Licencia [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [16. Los harness: Claude Code y los otros agentes de programación](16-harness.md) | [Índice](README.md) | [Epílogo](epilogo.md) →
@@ -9,23 +9,23 @@
 
 ## 17. Conclusiones: por qué la CLI y no solo el chat
 
-Después de haber abordado instalación, comandos, Plan Mode, CLAUDE.md, Skills y todo lo demás, queda una pregunta legítima que vale la pena explicitar: *¿por qué usar Claude Code CLI cuando puedo simplemente pegar el código en un chat del navegador?*
+Queda una pregunta legítima: *¿por qué usar Claude Code CLI cuando puedo pegar el código en un chat del navegador?*
 
-El chat sigue siendo una herramienta muy válida, y de hecho en algunos escenarios es la opción más eficaz, pero tres diferencias hacen de la CLI una herramienta cualitativamente distinta, no una simple variante del canal.
+El chat va muy bien, y en algunos casos es la mejor opción. Las diferencias que cuentan son tres.
 
 ### 17.1 Contexto persistente: dejar de presentarse cada vez
 
-En el chat tradicional cada nueva sesión parte de cero y el modelo no sabe nada de tu proyecto: las convenciones de nombres, el stack, las reglas inquebrantables, los comandos de build. Cada vez tienes que volver a explicarlo todo, o confiar en que Claude lo adivine a partir del código que pegas.
+En un chat nuevo, sin más preparación, Claude no sabe nada de tu proyecto: convenciones de nombres, stack, reglas inquebrantables, comandos de build. Tienes que volver a explicarlo todo, o esperar que lo adivine a partir del código que pegas.
 
-Con la CLI, **`CLAUDE.md` es un contrato permanente**: se lee automáticamente en cada sesión, es jerárquico (global de usuario, monorepo, proyecto) y puedes regenerarlo con `/init` cada vez que el proyecto evoluciona, mientras que los comandos `--continue` y `--resume` te permiten retomar conversaciones interrumpidas días antes en el mismo estado de contexto. A esto se añaden la Auto Memory, que conserva de una sesión a otra lo que Claude aprende sobre el proyecto ([sección 7.7](07-memoria.md#77-auto-memory-qué-es-y-qué-cambia)), y las sesiones en la nube, que continúan incluso con el portátil cerrado ([sección 15.13](15-workflows-avanzados.md#1513-más-allá-del-terminal-sesiones-paralelas-programadas-y-remotas)).
+Con la CLI escribes estas cosas una vez en el **`CLAUDE.md`**, y Claude Code lo lee en cada sesión. Cuando el proyecto cambia, `/init` te propone cómo actualizarlo. Con `--continue` y `--resume` retomas una conversación interrumpida días antes. Auto Memory conserva lo que Claude aprende sobre el proyecto ([sección 7.7](07-memoria.md#77-auto-memory-qué-es-y-qué-cambia)). Las sesiones en la nube continúan incluso con el portátil cerrado ([sección 15.13](15-workflows-avanzados.md#1513-más-allá-del-terminal-sesiones-paralelas-programadas-y-remotas)).
 
-Esto cambia la forma en que piensas tu entorno de desarrollo: en lugar de reconfigurar mentalmente la IA en cada apertura, configuras una vez y trabajas, con la misma lógica de los archivos `.editorconfig`, `.eslintrc` y `.gitignore`, que consolidan las reglas del proyecto de una vez por todas.
+Es la misma lógica de `.editorconfig`, `.eslintrc` y `.gitignore`: las reglas están en un archivo del proyecto, no en tu cabeza.
 
 ### 17.2 Autonomía agéntica: ejecuta, no solo sugiere
 
-En el chat Claude produce texto y tú eres el puente humano: copias el código en el editor, guardas, abres el terminal, ejecutas el test, lees el error, vuelves al chat, pegas el error, esperas la corrección, copias la corrección, la pegas en el editor, y así sucesivamente; cada paso es una interrupción del flujo.
+En el chat Claude produce texto y tú haces de puente. Copias el código en el editor, guardas, ejecutas el test, lees el error, lo pegas en el chat, esperas la corrección y vuelves a empezar.
 
-En la CLI, Claude **es** el terminal: lee los archivos, ejecuta los comandos, ve los errores, hace commits, abre PR, consulta bases de datos vía MCP, navega por los directorios, lanza tests. El ciclo «escribe → prueba → corrige» se convierte así en una conversación continua que nunca requiere salir de la herramienta:
+En la CLI Claude trabaja **dentro del terminal**: lee los archivos, ejecuta los comandos, ve los errores, hace commits, abre PR, consulta bases de datos vía MCP. El ciclo «escribe, prueba, corrige» cabe entero en una conversación:
 
 ```
 Tú:      "El test auth/login.test.js falla. Averigua por qué y corrígelo."
@@ -42,44 +42,44 @@ Claude:  [lee el test]
           He modificado validateToken() en las líneas 34-38."
 ```
 
-Esta autonomía tiene su reverso, y es el motivo por el que hay capítulos enteros sobre seguridad y sobre Plan Mode, pero cuando está bien gestionada multiplica la productividad de forma no lineal: no haces una cosa más rápido, haces cosas que en el chat simplemente no harías porque el coste de orquestación manual es demasiado alto.
+Esta autonomía tiene riesgos: por eso el libro dedica capítulos enteros a la seguridad y a Plan Mode. Pero si la gestionas bien, abordas también trabajos que en el chat ni siquiera empezarías, porque coordinarlos a mano cuesta demasiado.
 
 ### 17.3 Integración en el workflow real
 
-El desarrollo profesional no es solo escribir código: es git, test suite, linting, CI/CD, code review, dependencias, entornos. El chat vive **junto a** este workflow; la CLI vive **dentro**.
+El desarrollo profesional incluye también git, tests, linting, CI/CD, code review, dependencias y entornos. El chat se queda fuera de todo esto; la CLI trabaja dentro.
 
-**Git nativo.** Claude Code hace commits, abre ramas, resuelve conflictos de merge, escribe mensajes de commit en Conventional Commits y gestiona el stash; no eres tú quien le explica el diff, porque lo lee directamente de `git diff`.
+**Git nativo.** Claude Code hace commits, abre ramas, resuelve conflictos de merge, escribe mensajes de commit en Conventional Commits y gestiona el stash. No tienes que explicarle el diff: lo lee de `git diff`.
 
-**Tests y lint en bucle.** La CLI ejecuta la test suite, lee los errores del linter y reintenta hasta que pasa, sin copiar y pegar entre ventanas y sin «espera que te mando la salida».
+**Tests y lint en bucle.** Ejecuta la suite de tests, lee los errores del linter y reintenta hasta que pasa. Tú no copias nada de una ventana a otra.
 
-**CI/CD headless.** El flag `-p` convierte a Claude en una herramienta de pipeline, componible con cualquier otro comando mediante pipe:
+**CI/CD headless.** Con el flag `-p` Claude se convierte en un comando de pipeline, que se combina con los demás mediante pipes:
 
 ```bash
 gh pr diff 142 | claude -p "Haz una security review de este diff: \
   enumera los problemas por orden de gravedad" > review-pr-142.md
 ```
 
-Inserta un paso así en un workflow de GitHub Actions (la variante con `--output-format json`, parseable por los pasos siguientes, está en la [sección 15.7](15-workflows-avanzados.md#157-modo-headless-para-cicd)) y tienes code review con IA automática en cada push; intenta conseguir lo mismo con un chat en el navegador. Si el repositorio está en GitHub, la acción oficial `anthropics/claude-code-action@v1`, configurable con `/install-github-app`, lleva el mismo mecanismo directamente a issues y pull requests: basta con mencionar `@claude` en un comentario.
+Pon un paso así en un workflow de GitHub Actions y tienes una code review automática en cada push. La variante con `--output-format json`, que los pasos siguientes pueden leer, está en la [sección 15.7](15-workflows-avanzados.md#157-modo-headless-para-cicd).
+
+Si el repositorio está en GitHub existe también la acción oficial `anthropics/claude-code-action@v1`, que configuras con `/install-github-app`. Lleva a Claude a las issues y las pull requests: basta con mencionar `@claude` en un comentario.
 
 ### 17.4 Cuándo el chat sigue siendo la opción correcta
 
-Por honestidad, conviene reconocer que hay casos en los que abrir claude.ai es la mejor jugada:
+En estos casos conviene abrir claude.ai:
 
 - **Brainstorming conceptual** sin código concreto: «¿Qué patrones puedo usar para implementar un sistema de feature flags?»
-- **Aprendizaje de un framework nuevo**: necesitas pedagogía, no ejecución
+- **Aprendizaje de un framework nuevo**: necesitas una explicación, no la ejecución
 - **Preguntas de arquitectura abstractas**: «¿Vale la pena introducir CQRS en este contexto?»
-- **Revisión de snippets sueltos** de código que no tienes en local: pegas la función en el chat y discutes el detalle, sin necesidad de que un agente vea el repositorio entero
-- **Conversaciones con Claude sobre temas ajenos al código**: escritura, análisis de documentos, planificación
+- **Revisión de snippets sueltos** de código que no tienes en local: pegas la función y hablas de ella
+- **Temas ajenos al código**: escritura, análisis de documentos, planificación
 
-Además, en otoño de 2026 la frontera ya no pasa entre terminal y navegador: Claude Code también se ejecuta en el navegador (Claude Code on the web, con sesiones en la nube), en la app móvil, en la app de escritorio, y con Remote Control una sesión local se sigue y se dirige desde el teléfono ([sección 15.13](15-workflows-avanzados.md#1513-más-allá-del-terminal-sesiones-paralelas-programadas-y-remotas)). La distinción que cuenta es entre un asistente que conversa y un agente que trabaja sobre tu código con tus herramientas, sea cual sea la ventana desde la que lo observes.
+En diciembre de 2026 la frontera ya no pasa entre terminal y navegador. Claude Code se ejecuta también en el navegador (Claude Code on the web, con sesiones en la nube), en la app móvil y en la app de escritorio. Con Remote Control sigues y diriges desde el teléfono una sesión local ([sección 15.13](15-workflows-avanzados.md#1513-más-allá-del-terminal-sesiones-paralelas-programadas-y-remotas)). La verdadera distinción es entre un asistente que conversa y un agente que trabaja sobre tu código con tus herramientas.
 
-La regla práctica: si la respuesta es **«código que integrar en mi proyecto»**, usa la CLI. Si la respuesta es **«una idea, un principio, una explicación»**, el chat basta.
+La regla práctica: si la respuesta que buscas es código que integrar en el proyecto, usa la CLI. Si es una idea, un principio o una explicación, basta el chat.
 
-### 17.5 En resumen
+### 17.5 Por dónde empezar
 
-Claude Code CLI no es «Claude en el chat con otra interfaz», sino una herramienta agéntica que transforma un asistente lingüístico en un **compañero junior operativo**: puede hacer cosas, no solo aconsejarlas. Para quien desarrolla profesionalmente, la diferencia es la misma que hay entre tener un consultor que manda correos y tener un becario en la mesa de al lado: ambos útiles, pero en contextos distintos.
-
-Mi consejo, si estás empezando: instala Claude Code, prueba con un proyecto pequeño y no crítico, escribe un `CLAUDE.md` decente, usa siempre Plan Mode para las tareas no triviales y después de una semana evalúa: la curva es empinada los dos primeros días, luego se allana.
+Si estás empezando, instala Claude Code y pruébalo en un proyecto pequeño y no crítico. Escribe un `CLAUDE.md` decente y usa Plan Mode para las tareas no triviales. Los dos primeros días son los más duros; luego resulta más fácil. Al cabo de una semana decide si es para ti.
 
 ---
 

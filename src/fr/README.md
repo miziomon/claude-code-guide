@@ -1,11 +1,11 @@
 # Guide pratique de Claude Code CLI
 
-> **Version 6.2.2 — octobre 2026** — vérifiée sur Claude Code v2.1.311
+> **Version 6.3.0 — décembre 2026** — vérifiée sur Claude Code v2.1.355
 > Licence [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 [Italiano](../it/README.md) · [English](../en/README.md) · [Español](../es/README.md)
 
-PDF: [claude-code-guide-fr-17x24-v6.2.2.pdf](../../output/claude-code-guide-fr-17x24-v6.2.2.pdf) · Markdown: [claude-code-guide-fr.md](../claude-code-guide-fr.md)
+PDF: [claude-code-guide-fr-17x24-v6.3.0.pdf](../../output/claude-code-guide-fr-17x24-v6.3.0.pdf) · Markdown: [claude-code-guide-fr.md](../claude-code-guide-fr.md)
 
 ---
 
@@ -62,7 +62,7 @@ PDF: [claude-code-guide-fr-17x24-v6.2.2.pdf](../../output/claude-code-guide-fr-1
    - [Les modèles de génération 5 : ce qu'il faut retirer des prompts et ce qu'il faut ajouter](06-prompt-engineering.md#66-les-modèles-de-génération-5-ce-quil-faut-retirer-des-prompts-et-ce-quil-faut-ajouter)
    - [Exemples avant/après](06-prompt-engineering.md#67-exemples-avantaprès)
    - [Les anti-patterns courants](06-prompt-engineering.md#68-les-anti-patterns-courants)
-   - [Promouvoir un prompt : quand il va dans CLAUDE.md ou dans une commande personnalisée](06-prompt-engineering.md#69-promouvoir-un-prompt-quand-il-va-dans-claudemd-ou-dans-une-commande-personnalisée)
+   - [Promouvoir un prompt : quand il va dans CLAUDE.md ou dans une skill](06-prompt-engineering.md#69-promouvoir-un-prompt-quand-il-va-dans-claudemd-ou-dans-une-skill)
    - [Bibliothèque de prompts : archivage et versionnement](06-prompt-engineering.md#610-bibliothèque-de-prompts-archivage-et-versionnement)
 7. [Mémoire persistante : CLAUDE.md et Auto Memory](07-memoire.md#7-mémoire-persistante-claudemd-et-auto-memory)
    - [Générer CLAUDE.md avec /init](07-memoire.md#71-générer-claudemd-avec-init)
@@ -87,7 +87,7 @@ PDF: [claude-code-guide-fr-17x24-v6.2.2.pdf](../../output/claude-code-guide-fr-1
    - [Les subagents : la stratégie structurelle](08-contexte.md#86-les-subagents-la-stratégie-structurelle)
    - [Les modèles à fenêtre de 1M de tokens : quand passer](08-contexte.md#87-les-modèles-à-fenêtre-de-1m-de-tokens-quand-passer)
    - [Règle pratique et état d'esprit](08-contexte.md#88-règle-pratique-et-état-desprit)
-   - [Choisir la bonne architecture : tableau de décision](08-contexte.md#89-choisir-la-bonne-architecture-tableau-de-décision)
+   - [La bonne architecture : comment choisir](08-contexte.md#89-la-bonne-architecture-comment-choisir)
    - [Le cache de prompt et l'observabilité de la consommation](08-contexte.md#810-le-cache-de-prompt-et-lobservabilité-de-la-consommation)
 9. [Sécurité, permissions et garde-fous](09-securite.md#9-sécurité-permissions-et-garde-fous)
    - [Les garde-fous de Claude Code : la défense en profondeur](09-securite.md#91-les-garde-fous-de-claude-code-la-défense-en-profondeur)
@@ -169,7 +169,7 @@ PDF: [claude-code-guide-fr-17x24-v6.2.2.pdf](../../output/claude-code-guide-fr-1
     - [L'autonomie agentique : il exécute, il ne se contente pas de suggérer](17-conclusions.md#172-lautonomie-agentique-il-exécute-il-ne-se-contente-pas-de-suggérer)
     - [L'intégration dans le vrai flux de travail](17-conclusions.md#173-lintégration-dans-le-vrai-flux-de-travail)
     - [Quand le chat reste le bon choix](17-conclusions.md#174-quand-le-chat-reste-le-bon-choix)
-    - [En résumé](17-conclusions.md#175-en-résumé)
+    - [Par où commencer](17-conclusions.md#175-par-où-commencer)
 
 ---
 

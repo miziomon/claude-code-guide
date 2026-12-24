@@ -1,11 +1,11 @@
 # Guía práctica de Claude Code CLI
 
-> **Versión 6.2.2 — octubre de 2026** — verificada con Claude Code v2.1.311
+> **Versión 6.3.0 — diciembre de 2026** — verificada con Claude Code v2.1.355
 > Licencia [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 [Italiano](../it/README.md) · [English](../en/README.md) · [Français](../fr/README.md)
 
-PDF: [claude-code-guide-es-17x24-v6.2.2.pdf](../../output/claude-code-guide-es-17x24-v6.2.2.pdf) · Markdown: [claude-code-guide-es.md](../claude-code-guide-es.md)
+PDF: [claude-code-guide-es-17x24-v6.3.0.pdf](../../output/claude-code-guide-es-17x24-v6.3.0.pdf) · Markdown: [claude-code-guide-es.md](../claude-code-guide-es.md)
 
 ---
 
@@ -62,7 +62,7 @@ PDF: [claude-code-guide-es-17x24-v6.2.2.pdf](../../output/claude-code-guide-es-1
    - [Los modelos de la generación 5: qué quitar de los prompts y qué añadir](06-prompt-engineering.md#66-los-modelos-de-la-generación-5-qué-quitar-de-los-prompts-y-qué-añadir)
    - [Ejemplos de antes y después](06-prompt-engineering.md#67-ejemplos-de-antes-y-después)
    - [Antipatrones comunes](06-prompt-engineering.md#68-antipatrones-comunes)
-   - [Promover un prompt: cuándo pasa a CLAUDE.md o a un custom command](06-prompt-engineering.md#69-promover-un-prompt-cuándo-pasa-a-claudemd-o-a-un-custom-command)
+   - [Promover un prompt: cuándo pasa a CLAUDE.md o a una skill](06-prompt-engineering.md#69-promover-un-prompt-cuándo-pasa-a-claudemd-o-a-una-skill)
    - [Prompt library: archivar y versionar](06-prompt-engineering.md#610-prompt-library-archivar-y-versionar)
 7. [Memoria persistente: CLAUDE.md y Auto Memory](07-memoria.md#7-memoria-persistente-claudemd-y-auto-memory)
    - [Generar CLAUDE.md con /init](07-memoria.md#71-generar-claudemd-con-init)
@@ -87,7 +87,7 @@ PDF: [claude-code-guide-es-17x24-v6.2.2.pdf](../../output/claude-code-guide-es-1
    - [Subagents: la estrategia estructural](08-contexto.md#86-subagents-la-estrategia-estructural)
    - [Modelos con ventana de 1M tokens: cuándo pasarse](08-contexto.md#87-modelos-con-ventana-de-1m-tokens-cuándo-pasarse)
    - [Regla práctica y mentalidad](08-contexto.md#88-regla-práctica-y-mentalidad)
-   - [Elegir la arquitectura adecuada: tabla de decisión](08-contexto.md#89-elegir-la-arquitectura-adecuada-tabla-de-decisión)
+   - [La arquitectura adecuada: guía para elegir](08-contexto.md#89-la-arquitectura-adecuada-guía-para-elegir)
    - [Prompt cache y observabilidad del consumo](08-contexto.md#810-prompt-cache-y-observabilidad-del-consumo)
 9. [Seguridad, permisos y guardarraíles](09-seguridad.md#9-seguridad-permisos-y-guardarraíles)
    - [Los guardarraíles de Claude Code: defensa en profundidad](09-seguridad.md#91-los-guardarraíles-de-claude-code-defensa-en-profundidad)
@@ -169,7 +169,7 @@ PDF: [claude-code-guide-es-17x24-v6.2.2.pdf](../../output/claude-code-guide-es-1
     - [Autonomía agéntica: ejecuta, no solo sugiere](17-conclusiones.md#172-autonomía-agéntica-ejecuta-no-solo-sugiere)
     - [Integración en el workflow real](17-conclusiones.md#173-integración-en-el-workflow-real)
     - [Cuándo el chat sigue siendo la opción correcta](17-conclusiones.md#174-cuándo-el-chat-sigue-siendo-la-opción-correcta)
-    - [En resumen](17-conclusiones.md#175-en-resumen)
+    - [Por dónde empezar](17-conclusiones.md#175-por-dónde-empezar)
 
 ---
 

@@ -1,6 +1,6 @@
 # Guía práctica de Claude Code CLI
 
-> **Versión 6.2.2 — octubre de 2026** — verificada con Claude Code v2.1.311
+> **Versión 6.3.0 — diciembre de 2026** — verificada con Claude Code v2.1.355
 > Licencia [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [3. El primer proyecto de principio a fin](03-primer-proyecto.md) | [Índice](README.md) | [5. Plan Mode: pensar antes de escribir](05-plan-mode.md) →
@@ -9,48 +9,60 @@
 
 ## 4. Comandos y atajos esenciales
 
-Claude Code es una aplicación **command-first**: sin menús desplegables, sin paletas de botones, sin preferencias escondidas en ventanas de diálogo. Todo se hace con tres tipos de sintaxis que aprenderás una vez y usarás miles de veces. Este capítulo explica primero la filosofía y después entra en el detalle de los comandos más usados en el día a día.
+Claude Code se maneja escribiendo: no tiene menús desplegables ni botones. Este capítulo explica primero las tres familias de comandos y después los que usarás cada día.
 
 ### 4.1 La sintaxis de comandos: por qué funciona así
 
-Quien viene de una aplicación de escritorio espera menús, iconos, atajos con su etiqueta debajo del botón. Claude Code no tiene nada de eso: se maneja **escribiendo**, a través de tres familias de sintaxis:
+Las tres familias actúan en momentos distintos:
 
-- **Flags de CLI** (pasados a `claude` desde el terminal): `claude --continue`, `claude -p "prompt"`, `claude --model sonnet`. Definen **cómo se inicia** una sesión.
-- **Slash commands** (escritos dentro de la sesión interactiva): `/init`, `/clear`, `/plan`, `/model`. Cambian el estado o ejecutan acciones **durante** la sesión.
-- **Atajos de teclado**: `Shift+Tab`, `Esc Esc`, `Alt+P`. Modifican el comportamiento y los modos **al vuelo**.
+- **Flags de CLI**, que se pasan a `claude` desde el terminal: `claude --continue`, `claude -p "prompt"`, `claude --model sonnet`. Deciden cómo se inicia una sesión.
+- **Slash commands**, que se escriben dentro de la sesión: `/init`, `/clear`, `/plan`, `/model`. Cambian el estado o ejecutan una acción.
+- **Atajos de teclado**: `Shift+Tab`, `Esc Esc`, `Alt+P`. Cambian modos y ajustes mientras trabajas.
 
-A primera vista puede asustar: sin un menú donde «mirar», ¿cómo se descubre lo que existe? La respuesta es el selector: escribe `/` a solas en la sesión y se abre la lista filtrable de todos los slash commands disponibles, los integrados, los instalados por plugins y los que has añadido tú. Escribe `/co` y filtras a `/compact`, `/config`, `/copy`, `/continue`, `/cost`. Lo mismo vale para `claude --help` desde el terminal en el caso de los flags.
+Sin un menú, ¿cómo descubres lo que existe? Escribe solo `/` en la sesión: se abre una lista filtrable de todos los slash commands, incluidos los de los plugins y los tuyos. Con `/co` quedan, entre otros, `/compact`, `/config`, `/copy`, `/continue` y `/cost`. Para los flags tienes `claude --help` desde el terminal.
 
-El principio es el que adoptan git, vim, SQL y casi todas las herramientas profesionales del terminal: **eficiencia por encima de la facilidad de descubrimiento**. Aprender un comando cuesta más que pulsar un botón la primera vez; pero el comando lo tecleas en medio segundo cien veces seguidas, y en una sesión de trabajo intensa marca la diferencia. Una vez interiorizado que `/clear` reinicia el contexto, no vuelves a buscar un botón «nuevo chat», porque dos caracteres son más rápidos que cualquier clic.
+Es el mismo principio de git, vim y SQL: **la eficiencia por encima de la facilidad de descubrimiento**. La primera vez, aprender un comando cuesta más que un clic. Después lo tecleas en medio segundo, cien veces al día.
 
-> **Una mentalidad útil**. Piensa en el prompt como en una shell potenciada. En bash escribes `git status`, en Claude Code escribes `/context`. La diferencia no es cosmética: el modelo lee tu entrada y decide qué hacer, pero los comandos integrados que empiezan por `/` o los atajos con modificador son **deterministas**: actúan sobre el entorno de la sesión, no sobre el agente (las skills invocadas como slash commands, como `/code-review` o `/simplify`, son en cambio prompts ejecutados por el modelo: [sección 4.4](#44-slash-commands-el-corazón-de-la-sesión-interactiva)). Es la misma distinción que hay entre un comando de shell y una petición en lenguaje natural al modelo.
+> **Comandos y peticiones.** Piensa en el prompt como en una shell: en bash escribes `git status`, en Claude Code escribes `/context`. Casi todos los comandos integrados y los atajos son **deterministas**: actúan sobre la sesión sin pasar por el modelo. En cambio, las skills invocadas como slash commands, por ejemplo `/code-review` o `/simplify`, son prompts que ejecuta el modelo ([sección 4.4](#44-slash-commands-el-corazón-de-la-sesión-interactiva)).
 
-Tres prefijos especiales hacen la experiencia aún más fluida: `@` para referirse a un archivo o a un subagent (ver [capítulo 12](12-subagents.md#12-subagents-orquestar-trabajo-especializado)), `!` para ejecutar una línea de shell sin interpretación del modelo, `/` para el selector de comandos. Los trato en detalle en 4.8.
+Tres prefijos completan la sintaxis (sección 4.8). Son `@` para citar un archivo o un subagent (véase el [capítulo 12](12-subagents.md#12-subagents-orquestar-trabajo-especializado)), `!` para ejecutar una línea de shell y `/` para los comandos.
 
-> **Aviso de evolución.** Claude Code introduce nuevos slash commands casi en cada release: de los ~30 de mediados de 2025 a los 90+ de abril de 2026, hasta las más de 110 entradas (comandos integrados y skills incluidas) de la referencia oficial de octubre de 2026. Esta guía documenta los comandos más estables y usados en el momento de escribirla. Para la lista viva y completa: `claude --help` desde el terminal, `/help` o `/` dentro de la sesión, y la [referencia oficial de la CLI](https://code.claude.com/docs/en/cli-reference).
+> **Los comandos cambian a menudo.** Eran unos treinta a mediados de 2025; en diciembre de 2026 la referencia oficial tiene unas 130 entradas, skills incluidas. Aquí encuentras los más estables y usados. Para la lista completa están `claude --help` desde el terminal, `/help` o `/` en la sesión y la [referencia oficial de la CLI](https://code.claude.com/docs/en/cli-reference).
 
 ### 4.2 Flags de CLI esenciales
 
-Son los flags que usarás cada día: los resumo en una tabla y después profundizo en los más importantes.
+Estos son los flags de uso diario. Más abajo encuentras los detalles de los más importantes.
 
-| Flag | Forma corta | Qué hace |
-|---|---|---|
-| `claude` | — | Inicia una sesión interactiva |
-| `claude "prompt"` | — | Inicia con un prompt inicial ya escrito |
-| `claude --continue` | `-c` | Reanuda la sesión más reciente en el directorio |
-| `claude --resume` | `-r` | Abre un selector de las sesiones pasadas para elegir |
-| `claude --print "prompt"` | `-p` | Modo no interactivo (headless): ejecuta, imprime, sale |
-| `claude --model <nombre>` | — | Elige el modelo (p. ej. `sonnet`, `opus`, `haiku`, `fable`, `best`, `opusplan`) |
-| `claude --permission-mode <modo>` | — | Inicia en un modo de permisos concreto (`default` o su alias `manual`, `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions`) |
-| `claude --output-format <fmt>` | — | Formato de salida: `text`, `json`, `stream-json` (para pipelines de CI/CD) |
-| `claude --add-dir <path>` | — | Añade directorios de trabajo accesibles además del `cwd` |
-| `claude --dangerously-skip-permissions` | — | Omite todas las confirmaciones. Solo en entornos aislados (ver capítulo 9) |
-| `claude --version` | `-v` | Muestra la versión instalada |
-| `claude --help` | `-h` | Lista los flags principales |
+**Abrir o retomar una sesión**
+
+| Flag | Qué hace |
+|---------|------------|
+| `claude` | Inicia una sesión interactiva |
+| `claude "prompt"` | Inicia con un prompt ya escrito |
+| `claude --continue` (`-c`) | Retoma la última sesión del directorio |
+| `claude --resume` (`-r`) | Abre un selector con las sesiones pasadas para que elijas |
+
+**Ajustar la sesión**
+
+| Flag | Qué hace |
+|---------|------------|
+| `claude --model <nombre>` | Elige el modelo (p. ej. `sonnet`, `opus`, `haiku`, `fable`, `best`, `opusplan`) |
+| `claude --permission-mode <modo>` | Inicia en un modo de permiso concreto (`manual` o `default`, que son el mismo modo, `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions`) |
+| `claude --add-dir <path>` | Añade directorios de trabajo accesibles además del `cwd` |
+| `claude --dangerously-skip-permissions` | Omite todas las confirmaciones. Solo en entornos aislados (véase el capítulo 9) |
+
+**Scripts e información**
+
+| Flag | Qué hace |
+|---------|------------|
+| `claude --print "prompt"` (`-p`) | Headless: ejecuta, imprime y sale |
+| `claude --output-format <fmt>` | Formato de salida: `text`, `json`, `stream-json` (para pipelines de CI/CD) |
+| `claude --version` (`-v`) | Muestra la versión instalada |
+| `claude --help` (`-h`) | Lista los flags principales |
 
 #### `-p` / `--print`: modo headless
 
-Es el flag que abre Claude Code al mundo de la automatización: ejecuta un único prompt, imprime la salida y sale, sin abrir ninguna sesión interactiva. Es el pilar de toda integración CI/CD:
+Ejecuta un único prompt, imprime el resultado y sale, sin abrir una sesión interactiva. Es la base de toda integración CI/CD:
 
 ```bash
 # Ejemplo: revisión automática de los cambios de una PR
@@ -61,132 +73,177 @@ claude -p "Review the changes in this PR and flag any security issues" \
 cat changelog.md | claude -p "Resume este changelog en 5 bullet points"
 ```
 
-Combinado con `--output-format json` produce una salida estructurada que los pasos siguientes del pipeline pueden parsear. Ver también `--max-turns` y `--max-budget-usd` en 4.3 para limitar la ejecución.
+Con `--output-format json` la salida es estructurada y el paso siguiente de la pipeline puede leerla. Para limitar la ejecución están `--max-turns` y `--max-budget-usd` (sección 4.3).
 
 #### `-c` / `--continue` y `-r` / `--resume`
 
-Son las dos sintaxis para retomar una conversación, y la diferencia es simple:
+Retoman una conversación de dos maneras distintas:
 
-- `claude -c` abre **la última sesión** en este directorio. Caso de uso: cerraste la sesión hace diez minutos y quieres retomarla desde ahí.
-- `claude -r` abre un **selector interactivo** que muestra todas las sesiones pasadas (con nombre, fecha, primer prompt). Caso de uso: quieres volver a aquella conversación de hace tres días sobre el refactor del módulo auth.
+- `claude -c` reabre la última sesión de este directorio. Te sirve cuando has cerrado el terminal hace diez minutos.
+- `claude -r` abre la lista de las sesiones pasadas, con nombre, fecha y primer prompt. Te sirve para encontrar la conversación de hace tres días sobre el refactor del módulo auth.
 
-Ambos aceptan también un prompt adicional para continuar con una petición nueva:
+Ambos aceptan también un prompt, para continuar con una petición nueva. Con `-r` va después del nombre o del ID de la sesión:
 
 ```bash
 claude -c "Continúa desde el punto del refactor: ahora añade los tests"
+claude -r "refactor-auth" "Ahora añade los tests"
 ```
 
 #### `--model` y sus alias
 
-Tres alias principales (`sonnet`, `opus`, `haiku`; en octubre de 2026 `haiku` resuelve a Haiku 5.5, que requiere la v2.1.293 o posterior) más el modo híbrido `opusplan` (ver [capítulo 5](05-plan-mode.md#5-plan-mode-pensar-antes-de-escribir)) y la sintaxis con el ID completo (`claude-sonnet-5-5`, `claude-opus-5-5`, etc.); a estos se suman `fable` para la clase superior y `best`, que apunta a Fable donde esté disponible y, si no, a Opus. Los alias se actualizan automáticamente al modelo más reciente: el mismo `--model sonnet` escrito hoy o dentro de un mes puede apuntar a versiones distintas del modelo. Para la reproducibilidad en CI/CD usa el ID completo: desde la generación 4.6 en adelante, también los ID sin fecha, como `claude-opus-5-5`, son snapshots fijos que no cambian con el tiempo.
+Los alias son `sonnet`, `opus`, `haiku` y `fable`. A ellos se suman `best`, que usa el mismo modelo que `opus`, y el modo híbrido `opusplan` (véase el [capítulo 5](05-plan-mode.md#5-plan-mode-pensar-antes-de-escribir)). Cada alias pasa por sí solo al modelo más reciente de la familia: el mismo `--model sonnet` puede apuntar dentro de un mes a una versión distinta. Los modelos de hoy están en la [sección 1.5](01-claude-code.md#15-la-línea-temporal-de-los-modelos-claude).
+
+En CI/CD, donde el resultado debe ser **reproducible**, usa el ID completo, como `claude-sonnet-5-6` o `claude-opus-5-6`. Desde la generación 4.6, también los ID sin fecha indican una versión fija.
 
 ### 4.3 Flags de CLI avanzados
 
-Una selección de flags especializados, agrupados por escenario. La lista actualizada es siempre la de [`claude --help`](https://code.claude.com/docs/en/cli-reference).
+Son flags especializados, agrupados por escenario. La lista actualizada está en la [referencia de la CLI](https://code.claude.com/docs/en/cli-reference).
+
+**Scripts y pipelines**
 
 | Categoría | Flags principales | Cuándo los necesitas |
-|---|---|---|
-| Ejecución acotada | `--max-turns N`, `--max-budget-usd X` | Limitar coste o profundidad en modo headless |
-| Salida estructurada | `--output-format json` o `stream-json`, `--json-schema <schema>`, `--include-hook-events` | Parsing automático en pipelines, validación de esquema |
-| Sesiones avanzadas | `--fork-session`, `--session-id <UUID>`, `--name "<nombre>"` (`-n`), `--no-session-persistence` | Branching, ID controlado, sesiones efímeras |
-| MCP y plugins | `--mcp-config <path>`, `--strict-mcp-config`, `--plugin-dir <path>`, `--tools "Read,Edit"`, `--allowedTools`, `--disallowedTools` | Configuración fina de herramientas e integraciones |
-| Sesiones en la nube y remotas | `--cloud "task"` (el viejo `--remote` es un alias obsoleto), `--remote-control [nombre]` (`--rc`), `--teleport`, `--from-pr <número>` | Iniciar sesiones en la nube, controlar la local desde claude.ai, traerlas de vuelta al terminal |
-| Worktrees y equipos | `--worktree <name>` (`-w`), `--tmux`, `--teammate-mode` | Trabajo en paralelo en ramas aisladas con git worktree |
-| System prompt | `--system-prompt "..."`, `--append-system-prompt "..."`, `--system-prompt-file <path>` | Personalizar o ampliar las instrucciones de sistema |
-| Subagents inline | `--agent <nombre>`, `--agents '{"name":{"prompt":"..."}}'` | Definir subagents al vuelo sin crear archivos |
-| Diagnóstico | `--debug`, `--verbose`, `--debug-file <path>`, `--safe-mode` | Troubleshooting de hooks, MCP, comportamientos anómalos; `--safe-mode` arranca sin personalizaciones (CLAUDE.md, skills, hooks, MCP) |
-| Rendimiento | `--bare`, `--exclude-dynamic-system-prompt-sections` | Arranque rápido para scripts, optimización de la caché |
-| Effort/thinking | `--effort <nivel>`: `low`, `medium`, `high`, `xhigh`, `max`, `ultracode` | Compromiso entre velocidad y profundidad |
+|----|---------|-------|
+| Ejecución limitada | `--max-turns N`, `--max-budget-usd X` | Limitar el coste o la profundidad en modo headless |
+| Salida estructurada | `--output-format json` o `stream-json`, `--json-schema <schema>`, `--include-hook-events` | Parsing automático en pipelines, validación del esquema |
+| Rendimiento | `--bare`, `--exclude-dynamic-system-prompt-sections` | Arranque rápido para los scripts, mejor uso de la caché |
+| Diagnóstico | `--debug`, `--verbose`, `--debug-file <path>`, `--safe-mode` | Entender por qué no funciona un hook o un servidor MCP; `--safe-mode` arranca sin personalizaciones (CLAUDE.md, skills, hooks, MCP) |
 
-A estos se suman los **subcomandos**, es decir, los comandos separados que no usan el prefijo `claude` como argumento de sesión (el panorama en octubre de 2026):
+**Sesiones**
+
+| Categoría | Flags principales | Cuándo los necesitas |
+|----|---------|-------|
+| Sesiones avanzadas | `--fork-session`, `--session-id <UUID>`, `--name "<nombre>"` (`-n`), `--no-session-persistence` | Ramificar una sesión, elegir su ID, no guardarla en disco |
+| Sesiones en la nube y remotas | `--cloud "task"` (el antiguo `--remote` es un alias obsoleto), `--remote-control [nombre]` (`--rc`), `--teleport`, `--from-pr <número>` | Iniciar sesiones en la nube, controlar la local desde claude.ai, devolverlas al terminal |
+| Worktrees y equipos | `--worktree <name>` (`-w`), `--tmux`, `--teammate-mode` | Trabajo en paralelo en ramas aisladas con git worktree |
+
+**Modelo, instrucciones y herramientas**
+
+| Categoría | Flags principales | Cuándo los necesitas |
+|----|---------|-------|
+| Effort/thinking | `--effort <nivel>`: `low`, `medium`, `high`, `xhigh`, `max`, `ultracode` | Elegir entre velocidad y profundidad |
+| System prompt | `--system-prompt "..."`, `--append-system-prompt "..."`, `--system-prompt-file <path>` | Personalizar o ampliar las instrucciones de sistema |
+| Subagents inline | `--agent <nombre>`, `--agents '{"name":{"description":"...","prompt":"..."}}'` | Definir subagents al vuelo sin crear archivos |
+| MCP y plugins | `--mcp-config <path>`, `--strict-mcp-config`, `--plugin-dir <path>`, `--tools "Read,Edit"`, `--allowedTools`, `--disallowedTools` | Configuración fina de herramientas e integraciones |
+
+Además están los **subcomandos**, que normalmente no abren una sesión interactiva. Este es el panorama en diciembre de 2026.
+
+**Instalación y acceso**
 
 | Subcomando | Qué hace |
-|---|---|
+|--------|----------|
 | `claude doctor` | Diagnóstico de la instalación |
 | `claude install [versión]`, `claude update` | Instala o actualiza la CLI |
 | `claude auth login`, `logout`, `status` | Gestiona la autenticación |
-| `claude plugin <subcommand>`, `claude mcp <subcommand>` | Gestionan plugins y servidores MCP |
-| `claude setup-token` | Token de larga duración para CI |
-| `claude agents` | Ya no lista los subagents, sino que abre la *agent view*, la vista desde la que se monitorizan y se lanzan sesiones paralelas |
-| `claude attach <id>`, `claude logs <id>`, `claude stop <id>`, `claude respawn <id>`, `claude rm <id>` | Gestionan las sesiones en segundo plano una a una desde la shell |
-| `claude ultrareview [target]` | La revisión en la nube en modo no interactivo; en sesión `/ultrareview` es desde la v2.1.223 un alias de `/code-review ultra` |
-| `claude import [source]` | Importa la configuración de Codex, Gemini CLI o Cursor |
-| `claude auto-mode defaults`, `config`, `reset` | Las reglas del clasificador del auto mode |
-| `claude project purge [path]` | Borra todo el estado local de un proyecto |
+| `claude setup-token` | Crea un token de larga duración para la CI |
 
-La lógica es simple: los **flags** modifican el arranque de una sesión, los **subcomandos** ejecutan acciones administrativas sin abrirla.
+**Configuración y datos**
+
+| Subcomando | Qué hace |
+|--------|----------|
+| `claude plugin <subcommand>`, `claude mcp <subcommand>` | Gestionan plugins y servidores MCP |
+| `claude import [source]` | Importa la configuración de Codex, Gemini CLI o Cursor |
+| `claude auto-mode defaults`, `config`, `reset` | Muestran o restablecen las reglas del classifier del auto mode |
+| `claude purge [path]` | Borra los datos locales de un proyecto (transcripts, tareas, historial); con `--dry-run` muestra antes qué eliminaría |
+
+**Sesiones en segundo plano y revisión**
+
+| Subcomando | Qué hace |
+|--------|----------|
+| `claude agents` | Abre la *agent view*, desde la que sigues y lanzas sesiones paralelas |
+| `claude attach <id>`, `claude logs <id>`, `claude stop <id>`, `claude respawn <id>`, `claude rm <id>` | Gestionan las sesiones en segundo plano una a una desde la shell; después de `rm` la conversación sigue en `claude --resume` |
+| `claude ultrareview [target]` | La revisión en la nube en modo no interactivo; en la sesión se usa `/code-review ultra` |
 
 ### 4.4 Slash commands: el corazón de la sesión interactiva
 
-Una vez dentro de la sesión, los **slash commands** son la forma de decirle a Claude Code «haz esto en concreto» sin ambigüedad. La distinción importante es entre:
+Cuando escribes `/` ves juntos comandos de cuatro orígenes distintos:
 
-- **Slash commands integrados**: parte del producto base (`/init`, `/clear`, `/compact`, `/plan`, `/model`, `/hooks`, etc.). Son los ladrillos del sistema.
-- **Skills** invocadas como slash commands (`/code-review`, `/simplify`, `/loop`, `/batch`, etc.). Son playbooks documentados en el [capítulo 10](10-skills.md#10-skills-el-mecanismo-de-extensión) y se comportan como slash commands porque Anthropic eligió la misma sintaxis: escribes `/` y lo ves todo junto.
-- **Comandos custom** que puedes definir tú en `.claude/commands/`, el formato más antiguo, hoy fusionado con las skills pero todavía funcional (ver la sección 15.6, [Custom slash commands](15-workflows-avanzados.md#156-custom-slash-commands)); aparecerán en el mismo selector.
-- **Prompts MCP**: los servidores MCP instalados pueden exponer comandos con el formato `/mcp__<server>__<prompt>`.
-
-Todos acaban en el mismo selector cuando escribes `/`, y puedes filtrarlo desde el teclado escribiendo las primeras letras.
+- **Comandos integrados** (`/init`, `/clear`, `/compact`, `/plan`, `/model`, `/hooks`): forman parte del programa.
+- **Skills** (`/code-review`, `/simplify`, `/loop`, `/batch`): son instrucciones escritas para el modelo, explicadas en el [capítulo 10](10-skills.md#10-skills-el-mecanismo-de-extensión). Se invocan con la misma sintaxis.
+- **Comandos custom**: los escribes tú en `.claude/commands/`. Es el formato más antiguo, hoy integrado en las skills, pero sigue funcionando (sección 15.6, [Custom slash commands](15-workflows-avanzados.md#156-custom-slash-commands)).
+- **Prompts MCP**: los exponen los servidores MCP instalados, con el formato `/mcp__<server>__<prompt>`.
 
 ### 4.5 Slash commands esenciales
 
-En octubre de 2026 la referencia oficial enumera más de 110 entradas entre comandos integrados y skills incluidas (más los que añaden plugins y MCP), y la lista crece con cada release. Esta tabla es una **selección cuidada** de los comandos que encontrarás más a menudo en el día a día: para la lista viva y completa lanza `/help` en la sesión o consulta la [referencia oficial](https://code.claude.com/docs/en/commands).
+Estos son los comandos que encontrarás más a menudo. Para todos los demás, lanza `/help` en la sesión o abre la [referencia oficial](https://code.claude.com/docs/en/commands).
+
+**Proyecto y contexto**
 
 | Comando | Qué hace |
-|---|---|
-| `/help` | Lista todos los comandos disponibles |
+|-------|--------------|
 | `/init` | Genera `CLAUDE.md` analizando el proyecto |
 | `/plan [descripción]` | Entra en Plan Mode (sin modificar archivos) |
 | `/clear [nombre]` | Nueva conversación con el contexto vacío; el nombre etiqueta la anterior en `/resume` (alias: `/reset`, `/new`) |
 | `/compact [instrucciones]` | Comprime la conversación en un resumen |
 | `/context [all]` | Muestra el uso del contexto con sugerencias; `all` amplía el detalle |
-| `/memory` | Gestión de Auto Memory y de los archivos `CLAUDE.md` cargados |
-| `/tasks` | Trabajo en segundo plano de la sesión, subagents incluidos (alias: `/bashes`) |
-| `/hooks` | Visor de solo lectura de la configuración de hooks activa |
-| `/model [nombre]` | Cambia de modelo y lo guarda como predeterminado para las sesiones siguientes |
+| `/memory` | Gestiona Auto Memory y abre los archivos `CLAUDE.md` |
+
+**Modelo, costes y ajustes**
+
+| Comando | Qué hace |
+|-------|--------------|
+| `/model [nombre]` | Cambia de modelo y lo guarda como valor por defecto para las sesiones siguientes |
 | `/effort [nivel]` | Fija el effort: de `low` a `xhigh`, `max`, `auto`; también `status` y `ultracode` |
-| `/fast`, `/fast on`, `/fast off` | Activa/desactiva el fast mode (solo Opus 5.5, Opus 5, Opus 4.8) |
-| `/rewind` | Rebobina código y conversación hasta un checkpoint (alias: `/checkpoint`, `/undo`) |
+| `/fast`, `/fast on`, `/fast off` | Activa o desactiva el fast mode: en la API de Anthropic, solo con Fable 5.2, Opus 5.5 y Opus 5; con suscripción consume créditos de uso |
+| `/usage` | Coste de la sesión, límites del plan, estadísticas (alias: `/cost`, `/stats`) |
+| `/config [clave=valor]` | Abre los ajustes (tema, modelo, output style); con `clave=valor` cambia uno sin abrirlos |
+| `/hooks` | Muestra los hooks configurados (solo lectura) |
+
+**Retomar o ramificar una conversación**
+
+| Comando | Qué hace |
+|-------|--------------|
+| `/resume [sesión]` | Retoma una conversación (alias: `/continue`) |
+| `/rename [nombre]` | Renombra la sesión actual para encontrarla en `/resume`; sin nombre genera uno a partir de la conversación |
+| `/rewind` | Rebobina el código y la conversación hasta un checkpoint (alias: `/checkpoint`, `/undo`) |
 | `/branch [nombre]` | Crea una rama de la conversación actual y te lleva a ella |
 | `/fork [prompt]` | Copia la conversación en una nueva sesión en segundo plano |
 | `/subtask <task>` | Encarga una tarea lateral a un subagent que hereda la conversación |
-| `/rename [nombre]` | Renombra la sesión actual para encontrarla en `/resume`; sin nombre genera uno a partir de la conversación |
-| `/resume [sesión]` | Reanuda una conversación (alias: `/continue`) |
-| `/diff` | Visor de diff interactivo (cambios sin commit + diff por turno) |
-| `/copy [N]` | Copia la última respuesta al portapapeles; con `N` copia la enésima desde el final. Si hay bloques de código abre un selector (`w` guarda en un archivo, útil por SSH) |
-| `/usage` | Coste de la sesión, límites del plan, estadísticas (alias: `/cost`, `/stats`) |
-| `/btw [pregunta]` | Pregunta al margen que no contamina el historial (sin tool use); sin pregunta reabre la última |
-| `/code-review [nivel]` | Revisión del diff o de una PR; `ultra` la ejecuta en la nube (alias: `/review`) |
-| `/security-review` | Busca vulnerabilidades en los cambios de la rama respecto a la rama por defecto de `origin` |
+
+**Durante el trabajo**
+
+| Comando | Qué hace |
+|-------|--------------|
+| `/btw [pregunta]` | Pregunta al margen que queda fuera de la conversación; sin pregunta reabre la última |
+| `/tasks` | Trabajo en segundo plano de la sesión: subagents (también los terminados), tareas programadas, `/loop`, goals y forks; `x` detiene una entrada (alias: `/bashes`) |
 | `/recap` | Resumen en una línea de la sesión actual |
-| `/config [clave=valor]` | Panel de settings (tema, modelo, output style, etc.); con `clave=valor` fija el ajuste sin abrirlo |
+| `/help` | Lista todos los comandos disponibles |
 | `/exit` o `/quit` | Cierra la sesión |
 
-> Si un comando de la tabla no aparece en el selector, tu instalación probablemente va unas cuantas releases por detrás: actualízala con `claude update`.
+**Cambios y resultados**
+
+| Comando | Qué hace |
+|-------|--------------|
+| `/diff` | Muestra los cambios sin commit y los de cada turno, con una pestaña por repositorio |
+| `/code-review [nivel]` | Revisión del diff o de una PR; `ultra` la ejecuta en la nube (alias: `/review`) |
+| `/security-review` | Busca vulnerabilidades en los cambios de la rama respecto a la rama por defecto de `origin` |
+| `/copy [N]` | Copia la última respuesta al portapapeles; con `N`, la enésima desde el final. Si contiene bloques de código te deja elegir cuáles (`w` guarda en un archivo, útil por SSH) |
+
+> Si uno de estos comandos no aparece en la lista, prueba antes a actualizar con `claude update`.
 
 #### `/init` — generar CLAUDE.md para un proyecto nuevo
 
-Ver el capítulo [7. Memoria persistente](07-memoria.md#7-memoria-persistente-claudemd-y-auto-memory). En síntesis: lanzado desde la raíz del proyecto, analiza la estructura, los archivos de configuración y las dependencias, y produce un borrador de `CLAUDE.md` para pulir a mano. Es el primer comando que hay que lanzar en un repositorio nuevo.
+Es el primer comando que conviene lanzar en un repositorio nuevo. Desde la raíz del proyecto analiza la estructura, los archivos de configuración y las dependencias, y después escribe un borrador de `CLAUDE.md` para pulir a mano. Los detalles están en el capítulo [7. Memoria persistente](07-memoria.md#7-memoria-persistente-claudemd-y-auto-memory).
 
 #### `/plan` y Plan Mode
 
-Ver el capítulo [5. Plan Mode](05-plan-mode.md#5-plan-mode-pensar-antes-de-escribir). Claude analiza, puede lanzar comandos de shell de exploración y propone un plan, pero no modifica los archivos hasta que lo apruebes. Es la función más importante para un uso seguro de la CLI.
+Claude analiza el proyecto, puede lanzar comandos de shell de exploración y propone un plan. No modifica los archivos hasta que lo apruebas. Es la forma más segura de afrontar un trabajo grande y tiene su propio capítulo: [5. Plan Mode](05-plan-mode.md#5-plan-mode-pensar-antes-de-escribir).
 
 #### `/clear`, `/compact`, `/context` — gestión del contexto
 
-Ver el capítulo [8. Gestión del contexto](08-contexto.md#8-gestión-del-contexto). En tres comandos:
+El tema se trata en el capítulo [8. Gestión del contexto](08-contexto.md#8-gestión-del-contexto). Los tres comandos:
 
 - `/clear` lo borra todo y arranca de nuevo con una sesión limpia.
-- `/compact` resume la conversación conservando las decisiones clave y libera tokens.
-- `/context` muestra cuánto estás consumiendo y te dice si es el momento de intervenir.
+- `/compact` resume la conversación, conserva las decisiones clave y libera tokens.
+- `/context` muestra cuánto contexto estás usando.
 
-Ejemplo concreto:
+Un ejemplo:
 
 ```
 [Después de leer 30 archivos y hacer un refactor pesado]
 /context
-> Context usage: 78% (156k / 200k tokens)
->   Tool results: 112k (archivos leídos, salida de build)
->   Conversation: 38k
+> Context usage: 55% (220k / 400k tokens)
+>   Tool results: 160k (archivos leídos, salida de build)
+>   Conversation: 48k
 
 /compact manteniendo la decisión de usar el patrón Repository
 > [conversación comprimida, contexto liberado]
@@ -194,50 +251,64 @@ Ejemplo concreto:
 
 #### `/memory` — Auto Memory
 
-Ver el capítulo [7. Memoria persistente](07-memoria.md#7-memoria-persistente-claudemd-y-auto-memory). Muestra los archivos `CLAUDE.md` cargados en la sesión actual, permite activar o desactivar Auto Memory y abre la carpeta de las memorias.
+Enumera los archivos `CLAUDE.md` y los abre, activa o desactiva Auto Memory y abre la carpeta de las memorias. Para saber qué archivos se han cargado, usa `/context all`. Véase el capítulo [7. Memoria persistente](07-memoria.md#7-memoria-persistente-claudemd-y-auto-memory).
 
 #### `/agents` — subagents
 
-Ver el capítulo [12. Subagents](12-subagents.md#12-subagents-orquestar-trabajo-especializado). El asistente interactivo que creaba y gestionaba los subagents se eliminó en la v2.1.198: hoy `/agents` se limita a recordar que los subagents se crean pidiéndoselo a Claude, o escribiendo directamente los archivos en `.claude/agents/` (proyecto) o `~/.claude/agents/` (usuario). Para ver los que están trabajando en la sesión actual, incluidos los que ya han terminado, se usa `/tasks`; `/list-agents` (alias `/peers`, solo donde está activa la mensajería entre sesiones, introducida en la v2.1.224) enumera en cambio subagents, teammates y otras sesiones a las que Claude puede escribir.
+Hoy `/agents` se limita a recordarte cómo se crean los subagents: pidiéndoselo a Claude, o escribiendo los archivos en `.claude/agents/` (proyecto) o `~/.claude/agents/` (usuario). El asistente interactivo ya no existe. El resto está en el capítulo [12. Subagents](12-subagents.md#12-subagents-orquestar-trabajo-especializado).
+
+Para ver los subagents de la sesión, incluidos los que ya han terminado, usa `/tasks`. Donde está activa la mensajería entre sesiones existe también `/list-agents` (alias `/peers`), que enumera subagents, teammates y otras sesiones a las que Claude puede escribir.
 
 #### `/hooks` — inspección de la configuración de hooks
 
-Ver el capítulo [13. Hooks](13-hooks.md#13-hooks-automatizar-el-ciclo-de-vida-de-claude-code). Muestra la configuración de hooks activa: para cada evento, cuántos hooks hay registrados y desde qué archivo de settings. **Solo lectura**: para modificar los hooks tienes que editar `settings.json` directamente.
+Para cada evento muestra cuántos hooks hay registrados y de qué archivo de configuración proceden. Es de solo lectura: para modificarlos, abre `settings.json`. Véase el capítulo [13. Hooks](13-hooks.md#13-hooks-automatizar-el-ciclo-de-vida-de-claude-code).
 
 #### `/model` y `/effort` — elegir el modelo adecuado
 
-Ver el capítulo [5. Plan Mode](05-plan-mode.md#5-plan-mode-pensar-antes-de-escribir) (apartado `opusplan`). `/model` abre el selector y te permite cambiar de modelo en tiempo de ejecución; desde la v2.1.153 guarda además la elección como predeterminada para las sesiones siguientes (en el selector `Enter` guarda el valor por defecto, `s` cambia solo la sesión actual, mientras que el flag `--model` y la variable `ANTHROPIC_MODEL` siguen limitados a una sola sesión). `/effort` regula el «nivel de esfuerzo» del modelo (cuanto más alto, más aumentan el tiempo de razonamiento, la calidad potencial de la salida y el coste). El valor por defecto es `medium` en Opus 5.5, Sonnet 5.5 y Haiku 5.5 y `high` en los demás modelos que admiten el effort. Su comportamiento sigue el de `/model`:
+`/model` abre la lista de modelos y cambia el que está en uso. Con `Enter` la elección pasa a ser el valor por defecto de las sesiones siguientes; con `s` vale solo para la actual. El flag `--model` y la variable `ANTHROPIC_MODEL` valen siempre para una sola sesión. Para `opusplan`, véase el capítulo [5. Plan Mode](05-plan-mode.md#5-plan-mode-pensar-antes-de-escribir).
 
-- desde la v2.1.251 el nivel elegido se **guarda por modelo**, de modo que cada modelo conserva el suyo cuando pasas de uno a otro; `Enter` en el slider (o un nivel escrito después de `/effort`) lo guarda como predeterminado, mientras que `s` lo aplica solo a la sesión actual (desde la v2.1.257);
-- `max` vale siempre y únicamente para la sesión en curso, `auto` borra el nivel guardado para el modelo activo y lo devuelve a su valor por defecto, `/effort status` imprime el nivel en uso;
-- **Ultracode** no es un nivel de effort sino un interruptor aparte: cuando está activo, Claude orquesta un [workflow dinámico](15-workflows-avanzados.md#1511-orquestación-a-gran-escala-los-workflows-dinámicos) (sección 15.11) para las tareas de cierta envergadura. Desde la v2.1.284 se enciende y se apaga con `Tab` en el slider o con `/effort ultracode [on|off]`, sin forzar ya el nivel a `xhigh`.
+`/effort` regula cuánto razona el modelo: un nivel más alto cuesta más y requiere más tiempo. El valor por defecto es `medium` en todos los modelos a los que apuntan los alias de hoy ([sección 1.5](01-claude-code.md#15-la-línea-temporal-de-los-modelos-claude)). Funciona así:
 
-Para pedir un razonamiento más profundo en un solo turno sin tocar el ajuste de la sesión basta con insertar la palabra `ultrathink` en el prompt: Claude Code la reconoce y añade una instrucción al contexto, mientras que el effort enviado a la API no cambia.
+- El nivel se guarda **para cada modelo**, así que cada uno conserva el suyo. El que guardaste para Opus 5.5 o Sonnet 5.5 no pasa a los 5.6.
+- `Enter` en el slider, o un nivel escrito después de `/effort`, lo guarda como valor por defecto. Con `s` vale solo para la sesión actual.
+- `Shift+↑` y `Shift+↓` lo suben o lo bajan sin abrir el slider ([sección 4.7](#47-atajos-de-teclado)).
+- `max` vale solo para la sesión en curso. `auto` borra el nivel guardado y vuelve al valor por defecto; `/effort status` muestra el que está en uso.
+- **Ultracode** es un interruptor aparte, no un nivel. Cuando está activo, Claude encarga las tareas de cierta envergadura a un [workflow dinámico](15-workflows-avanzados.md#1511-orquestación-a-gran-escala-los-workflows-dinámicos) (sección 15.11). Se enciende y se apaga con `Tab` en el slider o con `/effort ultracode [on|off]`.
+
+Para que razone más en un solo turno, escribe `ultrathink` en el prompt. En los modelos recientes Claude Code ejecuta ese turno con effort `xhigh` y después vuelve al nivel de la sesión. Si no quieres esta palabra clave, configura `CLAUDE_CODE_DISABLE_ULTRATHINK=1`.
 
 #### `/rewind`, `/branch`, `/fork` — checkpoints de la conversación
 
-Comandos relacionados para gestionar el «tiempo» en la sesión:
+Sirven para volver atrás o para probar otro camino:
 
-- `/rewind` rebobina hasta un **punto anterior** de la conversación y restaura el estado (código y contexto), o bien resume la parte de la conversación que empieza en el mensaje elegido. Es un comando potente para quien experimenta: lo usas cuando un camino ha resultado equivocado y quieres retroceder N pasos. Desde la v2.1.108 `/undo` ya no es un comando aparte sino un alias de `/rewind`.
-- `/branch [nombre]` crea una **rama** de la conversación en el punto actual y te lleva a ella: la conversación original queda intacta, mientras tú continúas en una línea paralela. Caso de uso: tienes una idea alternativa y quieres explorarla sin perder el hilo principal; vuelves a la original con `/resume`.
-- `/fork [prompt]` desde la v2.1.212 copia la conversación en una **nueva sesión en segundo plano**, visible en `claude agents`, mientras tú sigues trabajando en la actual. El comportamiento anterior, es decir, un subagent que hereda toda la conversación y al terminar trae aquí el resultado, ha pasado a `/subtask <task>`. Cómo elegir entre los tres en la práctica se retoma en [Fork de la conversación](15-workflows-avanzados.md#1510-fork-de-la-conversación) (sección 15.10).
+- `/rewind` devuelve el código y la conversación a un **punto anterior**, o bien resume la conversación desde el mensaje que elijas. Úsalo cuando un camino ha resultado equivocado.
+- `/branch [nombre]` crea una **rama** de la conversación y te lleva a ella. La original queda intacta y la encuentras con `/resume`.
+- `/fork [prompt]` copia la conversación en una **nueva sesión en segundo plano**, visible en `claude agents`. Tú sigues en la actual.
+
+En cambio, si quieres que el resultado vuelva aquí, usa `/subtask <task>`: encarga el trabajo a un subagent que hereda la conversación. Cómo elegir entre estos comandos se retoma en [Fork de la conversación](15-workflows-avanzados.md#1510-fork-de-la-conversación) (sección 15.10).
 
 #### `/btw` — la pregunta al margen
 
-Es un comando poco conocido pero útil: te permite hacer una pregunta que **no quieres en el historial** de la sesión. Claude la ve y responde basándose en el contexto actual, pero la conversación no se ensucia y no se ejecuta ningún tool use. Ejemplo:
+Te permite hacer una pregunta que no entra en la conversación. Claude responde a partir del contexto actual, sin usar herramientas:
 
 ```
 /btw ¿qué diferencia hay entre @wordpress/scripts y @wordpress/create-block?
-> [Claude responde desde su conocimiento, ningún archivo leído, ninguna edición]
+> [Claude responde de memoria, ningún archivo leído, ninguna edición]
 ```
 
-Es perfecto para aclaraciones rápidas durante una tarea larga, sin perder el hilo. Desde la v2.1.212 las preguntas al margen tienen además un historial: `/btw` sin argumentos reabre el panel en el último intercambio, las respuestas anteriores se hojean con `Shift+←` y `Shift+→` (o `[` y `]`) y `x` las borra; el historial vive en memoria y desaparece al cerrar Claude Code.
+Es útil para una aclaración rápida durante una tarea larga. Sin argumentos reabre el último intercambio; las respuestas anteriores se recorren con `Shift+←` y `Shift+→` (o `[` y `]`) y se borran con `x`. El historial desaparece cuando cierras Claude Code.
 
 #### `/code-review` — encontrar los bugs antes del commit
 
-Es una skill incluida ([capítulo 10](10-skills.md#10-skills-el-mecanismo-de-extensión)) que relee los cambios de tu rama en busca de **bugs de corrección** y, según el modelo y el nivel de effort, señala también reutilizaciones perdidas, simplificaciones e ineficiencias. Sin argumentos examina los commits de la rama que todavía no están en su upstream más los cambios sin commit; si la rama no tiene upstream, la comparación se hace con `main` o con el commit anterior. El trabajo corre en un **subagent en segundo plano** con una ventana de contexto propia, así que puedes seguir trabajando mientras la revisión avanza, y los resultados llegan a la conversación cuando ha terminado. La revisión sigue tu `CLAUDE.md`, también en modo `-p`, y funciona en todos los planes: cuenta para el uso de la sesión como cualquier otra petición.
+Es una skill incluida ([capítulo 10](10-skills.md#10-skills-el-mecanismo-de-extensión)) que busca **bugs de corrección** en los cambios de tu rama. En la mayoría de los modelos señala solo esos y las infracciones de tu `CLAUDE.md`. Para el código que se podía reutilizar, las simplificaciones y las ineficiencias está `/simplify`, que aplica las limpiezas sin buscar bugs. `/verify`, en cambio, arranca la aplicación y comprueba que un cambio funcione de verdad.
 
-El primer argumento es el **nivel**: con `low` ves solo los hallazgos de los que Claude está más seguro, es decir, pocos falsos positivos, mientras que de `medium` a `max` la cobertura se amplía. Si no indicas un nivel, Claude Code reutiliza el último que escribiste, aunque fuera en una sesión anterior, y lo señala con un aviso; `ultra` es un caso aparte, porque traslada la revisión a la nube (ver la tabla de la [sección 4.6](#46-slash-commands-para-workflows-concretos)). Después del nivel y de los flags puedes indicar **qué** revisar: el número de una pull request, una rama, un intervalo de commits o una ruta.
+La revisión se ejecuta en un subagent en segundo plano, con una ventana de contexto propia. Tú sigues trabajando y los resultados llegan a la conversación cuando están listos. Funciona en todos los planes y consume el uso de la sesión, como cualquier otra petición.
+
+El comando acepta tres indicaciones, en este orden:
+
+- El nivel, de `low` a `max`. Con `low` ves solo los hallazgos más seguros; a partir de `medium` la cobertura se amplía. Si no lo escribes, Claude Code reutiliza el último que tecleaste, aunque fuera en otra sesión, y te avisa. `ultra` traslada la revisión a la nube ([sección 4.6](#46-slash-commands-para-workflows-concretos)).
+- Los flags, explicados más abajo.
+- Qué revisar: el número de una pull request, una rama, un intervalo de commits o una ruta. Si no lo indicas, en la mayoría de los modelos la revisión compara toda la rama con la rama por defecto. Añade los cambios sin commit, pero solo en los archivos que Git ya sigue. Con las ramas apiladas de Graphite o git-town mira solo la actual.
 
 ```
 # Revisión de la rama actual, con el nivel usado la última vez
@@ -251,20 +322,32 @@ El primer argumento es el **nivel**: con `low` ves solo los hallazgos de los que
 
 # Los últimos 15 commits, sin límite de hallazgos
 /code-review --max-findings all HEAD~15..HEAD
+
+# También las observaciones menores y los bugs que ya estaban
+/code-review --include-nits --include-pre-existing
 ```
 
-Dos flags cambian el resultado final: `--fix` pide a Claude que aplique las correcciones al working tree (los cambios pasan de todos modos por tu modo de permiso y, como vienen de un subagent, `/rewind` no los deshace todos: para volver atrás usa git), mientras que `--comment` publica los hallazgos como comentarios inline en la pull request de GitHub o como nota en una merge request de GitLab, a través de la CLI `glab`. Si escribes una skill de proyecto llamada `code-review`, esta ocupa el lugar de la incluida, y para impedir que Claude inicie la revisión por iniciativa propia basta con establecer `"code-review": "user-invocable-only"` dentro de `skillOverrides` en `settings.json`. Los comandos vecinos tienen cometidos distintos: `/simplify` busca solo limpiezas del código y las aplica, sin buscar bugs, y `/verify` arranca la aplicación para comprobar que un cambio funciona de verdad.
+En los modelos Fable y a partir de Opus 5.5, por debajo del nivel `max`, la revisión oculta las **observaciones menores** y los bugs preexistentes. Por eso, aunque no señale nada, puede quedar algo: los dos flags del último ejemplo lo muestran. Los problemas de seguridad y las infracciones de `REVIEW.md` aparecen siempre.
+
+Otros dos flags deciden qué pasa con los hallazgos:
+
+- `--fix` pide a Claude que corrija los archivos, respetando tu modo de permiso. Los cambios vienen de un subagent y `/rewind` no los deshace todos: para volver atrás usa git.
+- `--comment` publica los hallazgos como comentarios inline en la pull request de GitHub, o como nota en una merge request de GitLab mediante la CLI `glab`.
+
+Las reglas de revisión del equipo van en un archivo **`REVIEW.md`** en la raíz del repositorio. Puedes añadir otros en las subcarpetas, para los cambios que les afectan. Claude Code lee la versión que está en la rama por defecto de `origin`, actualizada al último fetch. Mientras el archivo esté solo en tu rama, no tiene efecto.
+
+Si escribes una skill de proyecto llamada `code-review`, ocupa el lugar de la incluida. Para impedir que Claude inicie la revisión por iniciativa propia, configura `"code-review": "user-invocable-only"` dentro de `skillOverrides` en `settings.json`.
 
 #### `/security-review` — las vulnerabilidades de la rama
 
-Donde `/code-review` busca errores de lógica, `/security-review` mira los mismos cambios con los ojos de quien tiene que defenderlos: compara tu rama con la rama por defecto del remoto `origin` y señala los riesgos típicos, como inyecciones, problemas de autenticación y autorización, exposición de datos sensibles. Es uno de los comandos que Claude puede invocar por sí mismo mediante la herramienta Skill, así que se presta también a una petición en lenguaje natural («comprueba la seguridad de estos cambios antes de la PR»).
+Compara tu rama con la rama por defecto del remoto `origin` y busca los riesgos típicos: inyecciones, problemas de autenticación y autorización, datos sensibles expuestos. Claude también puede lanzarlo a partir de una petición en lenguaje natural («comprueba la seguridad de estos cambios antes de la PR»): en ese caso puede pedirte antes confirmación.
 
 ```
 # Antes de abrir la pull request
 /security-review
 ```
 
-El único requisito práctico es que exista la referencia `origin/HEAD`, es decir, la indicación de cuál es la rama por defecto del remoto. En un clon completo está siempre, pero falta en los checkouts de una sola rama, en los pipelines de CI y en los repositorios sin `origin`; en esos casos el comando se detiene con un error `ambiguous argument 'origin/HEAD...'`, que se resuelve creando la referencia:
+El comando necesita `origin/HEAD`, la referencia que indica la rama por defecto del remoto. En un clon completo está siempre, pero falta en los checkouts de una sola rama, en muchas pipelines de CI y en los repositorios sin `origin`. En esos casos ves el error `ambiguous argument 'origin/HEAD...'`. Si el remoto existe, crea la referencia:
 
 ```bash
 # Pregunta al remoto cuál es su rama por defecto
@@ -275,83 +358,123 @@ git remote set-head origin --auto
 git remote set-head origin main
 ```
 
-Hay que tratarlo por lo que es: un segundo par de ojos, útil para detectar los descuidos más comunes, no una auditoría de seguridad. Las reglas de permiso y los guardarraíles del [capítulo 9](09-seguridad.md#9-seguridad-permisos-y-guardarraíles) siguen siendo la defensa principal.
+Encuentra los descuidos más comunes, pero no sustituye una auditoría de seguridad. La defensa principal siguen siendo los permisos y los guardarraíles del [capítulo 9](09-seguridad.md#9-seguridad-permisos-y-guardarraíles).
 
 ### 4.6 Slash commands para workflows concretos
 
-La tabla siguiente los agrupa, con una fila por categoría; todos estos comandos están documentados en detalle en la [referencia oficial](https://code.claude.com/docs/en/commands).
+Los demás comandos, agrupados por categoría. Los detalles de cada uno están en la [referencia oficial](https://code.claude.com/docs/en/commands).
+
+**Revisión del código**
 
 | Categoría | Comandos |
-|---|---|
+|----|----------|
 | Revisión en la nube | `/code-review ultra` (alias `/ultrareview`), `/autofix-pr [prompt]` |
 | Code review y verificación local | `/code-review [nivel] [--fix] [--comment]` (alias `/review`), `/security-review`, `/simplify`, `/verify`, `/run` |
+| Pull requests | `/ship` abre la PR, la revisa y corrige la CI y los comentarios; `/steward` vigila una PR ya abierta. El merge te corresponde a ti ([sección 15.13](15-workflows-avanzados.md#llevar-adelante-una-pull-request-ship-y-steward)) |
+
+**Trabajo en la sesión**
+
+| Categoría | Comandos |
+|----|----------|
 | Ejecución y batch | `/batch <instrucción>`, `/loop [interval] [prompt]`, `/schedule [descripción]` (alias `/routines`), `/goal [condición]`, `/deep-research <pregunta>` |
-| Modelo y contexto | `/advisor [modelo]`, `/autocompact [tokens]`, `/add-dir <path>` |
-| Diagnóstico y troubleshooting | `/doctor`, `/debug [descripción]`, `/heapdump`, `/usage` |
-| Exportación | `/export [filename]`, `/copy [N]` |
-| Experiencia de terminal | `/theme`, `/output-style`, `/keybindings`, `/terminal-setup`, `/tui default` o `/tui fullscreen`, `/focus`, `/cd <dir>`, `/statusline`, `/color` |
-| Integración IDE/web | `/ide`, `/desktop` (alias `/app`), `/teleport` (alias `/tp`), `/web-setup`, `/remote-control` (alias `/rc`), `/remote-env`, `/chrome` |
-| MCP, plugins y skills | `/mcp`, `/plugin` (alias `/plugins`), `/reload-plugins`, `/skills`, `/reload-skills`, `/skill-doctor` |
-| Permisos y configuración | `/permissions` (alias `/allowed-tools`), `/sandbox`, `/fewer-permission-prompts`, `/auto-mode-setup`, `/update-config [petición]` |
-| Estado y estadísticas | `/status`, `/insights`, `/release-notes`, `/team-onboarding` |
-| Auth, perfil y límites | `/login`, `/logout`, `/privacy-settings`, `/upgrade`, `/rate-limit-options`, `/usage-credits` |
-| Migración e integraciones | `/import [origen]` (desde Codex, Gemini CLI o Cursor), `/install-github-app`, `/install-slack-app`, `/setup-bedrock`, `/setup-vertex` |
+| Trabajo en segundo plano | `/tasks` (alias `/bashes`), `/background` (alias `/bg`), `/stop`, `/workflows` |
+| Modelo y contexto | `/autocompact [tokens]`, `/add-dir <path>` |
 | Artifacts (donde estén disponibles) | `/artifacts`, `/design [brief]`, `/slides [brief]` |
+| Exportación | `/export [filename]`, `/copy [N]` |
+
+**Configurar Claude Code**
+
+| Categoría | Comandos |
+|----|----------|
+| Permisos y configuración | `/permissions` (alias `/allowed-tools`), `/sandbox`, `/fewer-permission-prompts`, `/auto-mode-setup`, `/update-config [petición]` |
+| MCP, plugins y skills | `/mcp`, `/plugin` (alias `/plugins`), `/reload-plugins`, `/skills`, `/reload-skills`, `/skill-doctor` |
+| Experiencia de terminal | `/theme`, `/output-style`, `/keybindings`, `/terminal-setup`, `/tui classic` o `/tui fullscreen`, `/focus`, `/cd <dir>`, `/statusline`, `/color` |
 | Accesibilidad y entrada | `/voice`, con modo opcional `hold`, `tap` u `off` |
-| Tareas en segundo plano | `/tasks` (alias `/bashes`), `/background` (alias `/bg`), `/stop`, `/workflows` |
+| Diagnóstico y troubleshooting | `/doctor`, `/debug [descripción]`, `/usage` |
+
+**Cuenta y otros entornos**
+
+| Categoría | Comandos |
+|----|----------|
+| Integración IDE/web | `/ide`, `/desktop` (alias `/app`), `/teleport` (alias `/tp`), `/web-setup`, `/remote-control` (alias `/rc`), `/remote-env`, `/chrome` |
+| Migración e integraciones | `/import [origen]` (desde Codex, Gemini CLI o Cursor), `/install-github-app`, `/install-slack-app`, `/setup-bedrock`, `/setup-vertex` |
+| Auth, perfil y límites | `/login`, `/logout`, `/privacy-settings`, `/upgrade`, `/usage-credits` |
+| Estado y estadísticas | `/status`, `/insights`, `/changelog` (alias `/release-notes`), `/team-onboarding` |
 | Aprendizaje y feedback | `/powerup`, `/feedback`, `/bug` |
 
 ### 4.7 Atajos de teclado
 
-Los agrupo por ámbito de uso.
-
 #### Modos de permiso (el ciclo principal)
 
-`Shift+Tab` **cicla** entre los modos de permiso: `default` (que el indicador llama *Manual*) `→ acceptEdits → plan`, seguidos, cuando están disponibles, de `bypassPermissions` y por último de `auto`; desde `auto` la primera pulsación devuelve a `default`. No es un binding de «Plan Mode»: es un selector de modo. Como desde la v2.1.284 las sesiones interactivas arrancan en `auto` en todos los planes, para llegar a Plan Mode desde una sesión recién abierta hacen falta tres pulsaciones (desde `default` bastan dos); para salir, pulsa hasta volver al modo deseado. El estado actual se indica siempre en la barra del prompt. En Windows, cuando el runtime no habilita el modo de entrada VT, el mismo ciclo está asignado a `Alt+M`.
+`Shift+Tab` pasa de un modo de permiso a otro, en este orden: `default` (que el indicador llama *Manual*), `acceptEdits`, `plan`. Si están disponibles, siguen `bypassPermissions` y `auto`. Desde `auto`, la primera pulsación devuelve a `default`.
+
+Las sesiones interactivas arrancan en `auto` en todos los planes, así que para llegar a **Plan Mode** hacen falta tres pulsaciones. Desde `default` bastan dos. Para salir, pulsa hasta volver al modo que quieras: el activo se indica siempre debajo del prompt. Pero ante el menú de aprobación, `Shift+Tab` **aprueba el plan**: pulsa antes `Esc` ([capítulo 5](05-plan-mode.md#5-plan-mode-pensar-antes-de-escribir)). En Windows, si el terminal no reconoce `Shift+Tab`, usa `Alt+M`.
 
 #### Modelo y thinking
 
 | Atajo | Acción |
-|---|---|
-| `Alt+P` (`Option+P` en macOS) | Abre el selector de modelo sin borrar el prompt en curso |
-| `Alt+T` (`Option+T` en macOS) | Activa o desactiva el extended thinking; sin efecto en Opus 5.5, Sonnet 5.5 y Fable, que razonan siempre |
-| `Alt+O` (`Option+O` en macOS) | Activa o desactiva el fast mode (solo Opus 5.5, Opus 5, Opus 4.8, como `/fast` en la [sección 4.5](#45-slash-commands-esenciales)) |
+|----|-------|
+| `Alt+P` (`Option+P` en macOS) | Abre la lista de modelos sin borrar el prompt en curso |
+| `Alt+T` (`Option+T` en macOS) | Activa o desactiva el extended thinking; sin efecto en Fable, en Haiku 5.5 y, a partir de la 5.5, en Opus y Sonnet, que razonan siempre |
+| `Alt+O` (`Option+O` en macOS) | Activa o desactiva el fast mode, en los mismos modelos que `/fast` ([sección 4.5](#45-slash-commands-esenciales)) |
+| `Shift+↑` / `Shift+↓` | Sube o baja un nivel el effort, solo para la sesión actual (desde la v2.1.354) |
+| `Ctrl+X` y luego `=` o `-` | Lo mismo, para los terminales que no transmiten `Shift+↑` (Apple Terminal, Git Bash, Konsole) |
 
-En macOS `Option+P` requiere la configuración *Option as Meta key* en el terminal; `Option+T` funciona también sin ella, desde la v2.1.132.
+Los atajos del effort no funcionan con el Claude apps gateway, ni en la API de Anthropic si has desactivado la telemetría. En macOS `Option+P` requiere *Option as Meta key* en los ajustes del terminal; `Option+T`, no.
 
 #### Sesión y flujo
 
+**Interrumpir y salir**
+
 | Atajo | Acción |
-|---|---|
+|----|-------|
 | `Ctrl+C` | Interrumpe la operación en curso; en reposo, la primera pulsación vacía la entrada y la segunda sale |
-| `Ctrl+D` | Sale de la sesión: la primera pulsación pide confirmación, la segunda en menos de 800 ms cierra |
+| `Ctrl+D` | Con la entrada vacía sale de la sesión: la primera pulsación pide confirmación, la segunda en menos de 800 ms cierra. Si hay texto, borra el carácter que sigue al cursor |
 | `Esc` | Interrumpe a Claude a mitad de turno, conservando el trabajo hecho; cierra los diálogos |
-| `Esc Esc` | Con texto en la entrada lo borra y lo guarda en el historial; con la entrada vacía abre el menú de `/rewind` |
-| `Ctrl+L` | Redibuja la pantalla (entrada y conversación se mantienen) |
+| `Esc Esc` | Con texto en la entrada, lo borra y lo guarda en el historial; con la entrada vacía abre el menú de `/rewind` |
+
+**Entrada, pantalla y segundo plano**
+
+| Atajo | Acción |
+|----|-------|
+| `Ctrl+L` | Redibuja la pantalla (la entrada y la conversación se mantienen) |
 | `Ctrl+S` | Aparta el prompt en curso; con la entrada vacía lo restaura |
 | `Ctrl+V` | Pega una imagen desde el portapapeles (`Alt+V` en Windows y WSL) |
 | `Ctrl+T` | Muestra u oculta la checklist de tareas de Claude |
-| `Ctrl+Enter` | Envía de inmediato los mensajes en cola (desde la v2.1.275) |
+| `Ctrl+Enter` o `Ctrl+X Ctrl+S` | Envía de inmediato los mensajes en cola; la segunda forma funciona en todos los terminales |
 | `?` | Con la entrada vacía, abre el panel de atajos |
-| `Ctrl+B` | Manda a segundo plano las tareas en ejecución (usuarios de tmux: dos veces) |
-| `Ctrl+X Ctrl+K` | Termina todos los agentes en segundo plano (dos veces en 3 segundos para confirmar) |
+| `Ctrl+B` | Manda a segundo plano los comandos y los agentes en curso (en tmux: dos veces) |
+| `Ctrl+X Ctrl+K` | Detiene todos los subagents en segundo plano (dos veces en 3 segundos para confirmar) |
 
-Un mensaje escrito y enviado con `Enter` mientras Claude trabaja no interrumpe el turno: va **a la cola**, y Claude lo lee en cuanto terminan las llamadas a herramientas en curso; los comandos y las líneas `!` en cola arrancan en cambio al final del turno, en el orden en que los escribiste. `Flecha arriba` desde la primera línea de la entrada recupera lo que hay en cola para modificarlo.
+Si pulsas `Enter` mientras Claude trabaja, el mensaje va **a la cola** y no interrumpe el turno. Claude lo lee en cuanto terminan las llamadas a herramientas en curso. Los comandos y las líneas `!`, por su parte, arrancan al final del turno, en el orden en que los escribiste. Para corregir lo que está en cola, pulsa `Flecha arriba` desde la primera línea de la entrada.
+
+Cuando el auto mode bloquea un comando, o la sandbox bloquea un sitio, puedes decidir desde el teclado sin reescribir el prompt:
+
+| Atajo | Acción |
+|----|-------|
+| `Ctrl+X Y` | Permite siempre la acción bloqueada |
+| `Ctrl+X O` | La permite una sola vez; para un sitio bloqueado por la sandbox, durante toda la sesión |
+| `Ctrl+X D` | La deniega y pasa a la petición siguiente |
+
+Antes de elegir «siempre», lee el [capítulo 9](09-seguridad.md#9-seguridad-permisos-y-guardarraíles).
 
 #### Transcript e historial
 
 | Atajo | Acción |
-|---|---|
-| `Ctrl+O` | Abre el visor del transcript (muestra el tool use en detalle, las llamadas MCP expandidas) |
-| `Ctrl+R` | Búsqueda inversa en el historial de prompts |
+|----|-------|
+| `Ctrl+O` | Abre el visor del transcript, con el detalle de cada herramienta y cada llamada MCP |
+| `Ctrl+R` | Busca en el historial de prompts |
 | `Flechas arriba/abajo` (o `Ctrl+P`/`Ctrl+N`) | Navega por el historial |
 
-Dentro del visor del transcript (`Ctrl+O`) `q` o `Esc` cierran. El resto depende del renderer: en el clásico `Ctrl+E` expande y contrae todo el contenido; en el renderer a pantalla completa (`/tui fullscreen`) `[` escribe toda la conversación en el scrollback para `Cmd+F` y copiar, `v` la abre en `$VISUAL`/`$EDITOR`, `{` y `}` saltan entre prompts y `?` muestra los atajos disponibles.
+El visor del transcript se cierra con `q` o `Esc`. Las demás teclas dependen del renderer:
+
+- En el clásico, `Ctrl+E` expande y contrae todo el contenido.
+- En el de pantalla completa (`/tui fullscreen`), `[` escribe toda la conversación en el scrollback, donde puedes buscar con `Cmd+F` y copiar. `v` la abre en `$VISUAL`/`$EDITOR`, `{` y `}` saltan de un prompt a otro, `?` muestra los atajos.
 
 #### Edición del prompt (estilo readline)
 
 | Atajo | Acción |
-|---|---|
+|----|-------|
 | `Ctrl+A` | Inicio de línea |
 | `Ctrl+E` | Fin de línea |
 | `Ctrl+K` | Borra hasta el fin de línea |
@@ -359,33 +482,33 @@ Dentro del visor del transcript (`Ctrl+O`) `q` o `Esc` cierran. El resto depende
 | `Ctrl+W` | Borra hasta el espacio anterior (una ruta entera de un golpe) |
 | `Ctrl+Y` | Vuelve a pegar el último texto borrado |
 | `Alt+B` / `Alt+F` | Mueve el cursor una palabra atrás / adelante |
-| `Ctrl+G` o `Ctrl+X Ctrl+E` | Abre el prompt en `$EDITOR` para ediciones complejas |
+| `Ctrl+G` o `Ctrl+X Ctrl+E` | Abre el prompt en `$EDITOR`, cómodo para los textos largos |
 | `Ctrl+_` | Deshace el último cambio en la entrada |
 
-Son las mismas convenciones de `bash`/`zsh`/Emacs: si vienes del terminal Unix, ya las conoces.
+Son las convenciones de `bash`, `zsh` y Emacs.
 
 #### Multilínea
 
 | Método | Disponibilidad |
 |---|---|
-| `\` + `Enter` | Todos los terminales (el más fiable) |
-| `Shift+Enter` | iTerm2, WezTerm, Ghostty, Kitty, Warp, Apple Terminal, Windows Terminal (nativo) |
+| `\` + `Enter` | Todos los terminales |
+| `Shift+Enter` | iTerm2, WezTerm, Ghostty, Kitty, Warp, Windows Terminal desde la 1.25, Apple Terminal en macOS 27 (nativo) |
 | `Option+Enter` (macOS) | Tras configurar *Option as Meta* |
-| `Ctrl+J` | Cualquier terminal (sintaxis nativa de readline) |
+| `Ctrl+J` | Todos los terminales |
 
-En VS Code, Cursor, Devin Desktop, Alacritty y Zed hay que ejecutar `/terminal-setup` la primera vez, para que instale el binding de `Shift+Enter`.
+En VS Code, Grok Build (antes Cursor), Devin Desktop, Zed y Alacritty anterior a la 0.16, ejecuta una vez `/terminal-setup`, que configura `Shift+Enter`. En Windows Terminal anterior a la 1.25 `Shift+Enter` envía el prompt: usa `Ctrl+J`.
 
 #### Modo Vi
 
-Si vienes de Vim, actívalo con `/config` → Editor mode → Vim. Tendrás NORMAL/INSERT/VISUAL completos con motions (`hjkl`, `w`/`e`/`b`, `0`/`$`, `f{char}`) y operadores (`d`, `c`, `y`, `>`/`<`). Documentación completa en [interactive-mode#vim-editor-mode](https://code.claude.com/docs/en/interactive-mode).
+Si vienes de Vim, actívalo con `/config` → Editor mode → Vim. Tienes los modos NORMAL, INSERT y VISUAL, los movimientos (`hjkl`, `w`/`e`/`b`, `0`/`$`, `f{char}`) y los operadores (`d`, `c`, `y`, `>`/`<`). La lista completa está en la [documentación del modo interactivo](https://code.claude.com/docs/en/interactive-mode).
 
 ### 4.8 La sintaxis `@`, `!`, `/` — los tres prefijos que lo cambian todo
 
-Tres caracteres sueltos, colocados al inicio de la entrada o inline, activan atajos potentes: son la versión «Claude Code» de la sustitución con dólar de bash o de las referencias de Markdown.
+Tres caracteres abren otros tantos atajos dentro del prompt.
 
 #### `/` — el selector de comandos
 
-Escrito al inicio de la línea abre el selector filtrable de **todos** los slash commands disponibles en la sesión: integrados, skills, comandos custom, prompts MCP. Si sigues escribiendo restringes la lista: es la forma de descubrir qué hay sin leer documentación.
+Al inicio de la línea abre la lista de todos los slash commands de la sesión. Sigue escribiendo para acotarla:
 
 ```
 /co
@@ -399,7 +522,7 @@ Escrito al inicio de la línea abre el selector filtrable de **todos** los slash
 
 #### `!` — bash inline
 
-Escrito al inicio de la línea, ejecuta **directamente la línea como comando de shell**, sin interpretación ni aprobación del modelo. La salida entra en la sesión como mensaje. Equivale a salir un momento del terminal de Claude para lanzar un comando rápido, sin perder el hilo:
+Al inicio de la línea ejecuta el resto **como comando de shell**, sin pasar por el modelo y sin pedir permisos. La salida entra en la conversación:
 
 ```
 !git status --short
@@ -412,27 +535,25 @@ Escrito al inicio de la línea, ejecuta **directamente la línea como comando de
 > -rw-r--r-- ... claude-code-guide-it-17x24-v6.0.0.pdf
 ```
 
-Perfecto para comprobaciones rápidas (`git status`, `ls`, `pwd`, `echo $VAR`) sin tener que decirle a Claude *«ejecuta, por favor...»*. Dos detalles que conviene conocer:
+Es cómodo para las comprobaciones rápidas (`git status`, `ls`, `pwd`, `echo $VAR`). Dos detalles que conviene conocer:
 
-- desde la v2.1.186 Claude **responde automáticamente** a la salida en cuanto llega al transcript, lo que resulta cómodo con `! npm test` (obtienes la explicación de los fallos sin un segundo prompt) pero cuesta lo mismo que un prompt normal; quien prefiera el comportamiento antiguo, con la salida añadida al contexto sin respuesta, establece `"respondToBashCommands": false` en `settings.json`;
-- los comandos escritos con `!` corren **fuera de la sandbox** incluso cuando la has activado, porque la sandbox se aplica a los comandos lanzados por Claude (la excepción son las sesiones en modo sandbox *strict*).
+- Claude responde por sí solo a la salida en cuanto llega. Con `! npm test` obtienes enseguida la explicación de los fallos, pero la respuesta cuesta lo mismo que un prompt normal. Para tener solo la salida en el contexto, configura `"respondToBashCommands": false` en `settings.json`.
+- Normalmente estos comandos se ejecutan **fuera de la sandbox** aunque esté activa, porque la sandbox afecta a los comandos que lanza Claude. Ocurre lo mismo en modo *strict*.
 
 #### `@` — referencias a archivos y subagents
 
-Escrito inline (en medio de una frase) abre un selector que autocompleta:
+En cualquier punto de la frase abre una lista que autocompleta dos cosas:
 
-- **Rutas de archivos y carpetas** del proyecto: escribes `@src/` y con el tabulador llegas a `src/claude-code-guide-it.md`. Claude lee la ruta insertada como referencia al archivo.
-- **Subagents disponibles**: `@agent-wp-security-auditor` para invocar explícitamente un subagent custom (ver [capítulo 12](12-subagents.md#12-subagents-orquestar-trabajo-especializado)).
+- Las rutas de archivos y carpetas del proyecto. Escribe `@src/`, pulsa `Tab` y llegas a `src/claude-code-guide-it.md`: Claude lee ese archivo.
+- Los subagents disponibles. `@agent-wp-security-auditor` invoca uno por su nombre (véase el [capítulo 12](12-subagents.md#12-subagents-orquestar-trabajo-especializado)).
 
-Ejemplo combinado:
+Se pueden combinar:
 
 ```
 Revisa @src/claude-code-guide-it.md en busca de erratas en los capítulos 5 y 6.
 Cuando encuentres una sección que hable de seguridad,
 delega en @agent-wp-security-auditor para una auditoría más profunda.
 ```
-
-Los tres prefijos no son «comandos avanzados»: son la **forma cotidiana** de trabajar rápido en Claude Code una vez que los has asimilado.
 
 ---
 

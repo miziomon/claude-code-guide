@@ -153,7 +153,7 @@ Per decidere fatti tre domande:
 
 La scelta vale per il modello in uso e resta salvata. Finito il lavoro che chiedeva 1M, torna al valore predefinito con `/autocompact auto`.
 
-#### Quando lanciarlo
+#### Quando lanciare `/context`
 
 - **Prima di un task pesante**, come un Plan Mode su un'area grossa o un audit di molti file. Se parti già da 200.000 token, meglio saperlo subito.
 - **Quando il modello rallenta o sbaglia.** Prima di concludere che «Claude oggi è stupido», controlla il contesto.
@@ -214,7 +214,7 @@ Claude Code salva la scelta nelle impostazioni utente, sotto `modelSettings`, se
 
 Altre tre variabili regolano la compattazione:
 
-- `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` indica a quale percentuale della finestra di auto-compact compattare, e può solo anticipare lo scatto. Attenzione: sui modelli con 1M nativo riporta a 1M la finestra predefinita. Con 50 compatti a circa 500.000 token, non a 200.000.
+- `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` indica a quale percentuale della finestra di auto-compact compattare. A parità di finestra può solo anticipare lo scatto. Attenzione, però: sui modelli con 1M nativo riporta a 1M anche la finestra predefinita. Con 50 compatti a circa 500.000 token, non a 200.000.
 - `DISABLE_AUTO_COMPACT=1` spegne la compattazione automatica, compresa quella a riposo, e lascia `/compact`.
 - `DISABLE_COMPACT=1` le spegne tutte.
 
@@ -387,7 +387,7 @@ Il rischio, con troppe skill, è perdere le descrizioni di quelle che invochi me
 
 Il subagent è un'istanza separata di Claude. Riceve un task preciso, legge i file, costruisce l'analisi e restituisce solo il risultato. I file che ha letto non entrano nel contesto principale.
 
-Usalo quando stai per leggere più di 10-20 file per un output di poche righe. Funziona bene in parallelo. Tre subagent su tre aree del codebase finiscono prima di un solo main agent che le esplora in sequenza, e il contesto principale resta leggero.
+Usalo quando stai per leggere più di 20 file per un output di poche righe. Funziona bene in parallelo. Tre subagent su tre aree del codebase finiscono prima di un solo main agent che le esplora in sequenza, e il contesto principale resta leggero.
 
 Il subagent non vede le analisi e i ragionamenti già fatti dal main agent. Fanno eccezione i fork, che ereditano la conversazione (vedi [capitolo 12](12-subagent.md#12-subagent-orchestrare-lavoro-specializzato)). Se una decisione richiede i dettagli dei file originali, non delegare.
 
@@ -501,7 +501,7 @@ Riguarda solo la conversazione principale, non i subagent, e `/clear` la azzera 
 - **Miss frequenti**: il prefisso cambia di continuo. Cerca un cambio di modello o di effort, un server MCP collegato a metà sessione con i tool caricati subito, una compattazione appena avvenuta.
 - **Nessun dato di cache**: la riga termina con `no prompt caching reported by the API`. Controlla gateway e provider, che potrebbero rimuovere i marcatori di cache.
 
-Nelle sessioni lunghe lanciala ogni 15-20 turni. Con un abbonamento vedi anche quanto pesano skill, subagent, plugin e singoli server MCP. La schermata segnala i comportamenti che incidono per almeno il 10%, come il contesto lungo o i miss di cache. Se un turno è molto pesante, lì Claude ha letto qualcosa di voluminoso: la prossima volta delegalo a un subagent (vedi [sezione 8.6](#86-subagent-la-strategia-strutturale)).
+Nelle sessioni lunghe lancia `/usage` ogni 15-20 turni. Con un abbonamento vedi anche quanto pesano skill, subagent, plugin e singoli server MCP. La schermata segnala i comportamenti che incidono per almeno il 10%, come il contesto lungo o i miss di cache. Se un turno è molto pesante, lì Claude ha letto qualcosa di voluminoso: la prossima volta delegalo a un subagent (vedi [sezione 8.6](#86-subagent-la-strategia-strutturale)).
 
 #### Env var rilevanti
 

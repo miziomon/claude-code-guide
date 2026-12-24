@@ -1,6 +1,6 @@
 # Practical Guide to Claude Code CLI
 
-> **Version 6.2.2 — October 2026** — verified on Claude Code v2.1.311
+> **Version 6.3.0 — December 2026** — verified on Claude Code v2.1.355
 > License [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [4. Essential commands and shortcuts](04-commands.md) | [Index](README.md) | [6. Prompt engineering: writing effective prompts](06-prompt-engineering.md) →
@@ -9,31 +9,45 @@
 
 ## 5. Plan Mode: think before you write
 
-**Plan Mode** is probably the most important feature to master for safe use of Claude Code. It is an analysis-only mode in which Claude reads the project, can run exploratory shell commands and proposes a plan, but **does not modify any file** until you explicitly approve.
+In **Plan Mode** Claude reads the project, can run exploratory shell commands and proposes a plan. File edits stay blocked until you approve. It's probably the first feature to learn if you want to use Claude Code safely.
 
 ### 5.1 Why it matters
 
-Without Plan Mode, Claude tends to be extremely fast at executing: you ask for a "small fix" and find yourself with 12 files modified in 15 seconds. Plan Mode reverses this flow, because it gets you to think first and only then to execute.
+Without Plan Mode Claude executes right away: you ask for a "small fix" and find yourself with 12 files modified in 15 seconds. With Plan Mode you reason about the plan first, then touch the code.
 
 ### 5.2 How to activate it
 
-`Shift+Tab` **cycles** through the permission modes (`default → acceptEdits → plan`, then `bypassPermissions` and `auto` when they are available, as explained in [section 4.7](04-commands.md#47-keyboard-shortcuts)). To activate Plan Mode starting from `default` mode you press it twice: the first press goes to `acceptEdits`, the second to `plan`. From `auto`, which since v2.1.284 is the starting mode of interactive sessions on all plans, the first press takes you back to `default`, so three presses are needed. The current state is shown in the prompt bar as `⏸ plan mode on`. Alternatively, regardless of the current mode, you can use the explicit **`/plan`** command to enter directly, optionally followed by the description of the task (`/plan fix the authentication bug`).
+There are three ways to enter it:
 
-Plan Mode can also be chosen from the start: `claude --permission-mode plan` launches the single session already in planning, while `"defaultMode": "plan"` in `.claude/settings.json` makes it the initial mode of terminal sessions for that project.
+- **`/plan`** works from any permission mode. You can add the task right away: `/plan fix the authentication bug`.
+- **`Shift+Tab`** moves to the next permission mode. Press it until the prompt bar reads `⏸ plan mode on`.
+- **`claude --permission-mode plan`** starts the session already in planning.
 
-> **Windows note**: if `Shift+Tab` does not change mode, because the runtime does not enable VT input mode, the cycle is bound to `Alt+M`; in any case the `/plan` command remains available.
+The `Shift+Tab` cycle is `default → acceptEdits → plan`, then `bypassPermissions` and `auto` when they are available (see [section 4.7](04-commands.md#47-keyboard-shortcuts)). So from `default` it takes two presses. From `auto`, which as of v2.1.284 is the starting mode on all plans, it takes three, because the first one goes back to `default`.
+
+> **Always check the indicator**: if the session started in fullscreen mode, with a terminal at least 110 columns wide, `/plan` may open the plan in a sidebar. In that case you stay in the permission mode you were in, `Shift+Tab` skips `plan` and edits are **not** blocked. If you don't see `plan mode on`, exit and restart with `claude --permission-mode plan`.
+
+To start all of a project's terminal sessions in Plan Mode, set `"defaultMode": "plan"` inside `permissions` in `.claude/settings.json`.
+
+> **Windows note**: if `Shift+Tab` doesn't change mode, use `Alt+M` or the `/plan` command. It happens when the runtime doesn't enable VT input mode.
 
 ### 5.3 Tools available in Plan Mode
 
 Claude uses the reading and search tools:
 
-- `Read` to read files; `Glob` and `Grep` to search, but only on Windows, because since v2.1.117 on macOS, Linux and WSL they are not part of the default set and Claude searches with `find` and `grep` through `Bash`
-- `WebFetch`, `WebSearch`: online search
-- `Agent` (the tool once called `Task`): delegating research to subagents
+- `Read` to read files
+- `Glob` and `Grep` to search, but only on Windows: as of v2.1.117, on macOS, Linux and WSL Claude searches with `find` and `grep` through `Bash`
+- `WebFetch` and `WebSearch` for online research
+- `Agent` (the tool once called `Task`) to delegate research to subagents, when Claude finds it useful
 
-**`Bash` is also allowed**, for exploratory commands, and how it is handled depends on the session. If auto mode is available and the `useAutoModeDuringPlan` setting is on, as it is by default, the auto mode classifier examines the commands on your behalf: approved ones run, rejected ones are blocked. If auto mode is not available, or you have set `useAutoModeDuringPlan` to `false`, commands outside the built-in set of read-only commands ask for your approval.
+**`Bash` is allowed too**, for exploratory commands. Who checks them depends on the session:
 
-**File modifications remain blocked** (`Edit`, `Write`, `NotebookEdit`) until the plan is approved. There is a single exception: in interactive terminal sessions started with the `bypassPermissions` mode available in the cycle, Claude still receives the instruction not to modify anything, but Claude Code no longer enforces the blocks.
+- If auto mode is available, its classifier examines them in your place: approved ones run, rejected ones are blocked. This is the default behavior, controlled by the `useAutoModeDuringPlan` setting.
+- If auto mode isn't available, or you've set `useAutoModeDuringPlan` to `false`, Claude Code asks for your approval. Commands it recognizes as read-only are the exception.
+
+**File edits** (`Edit`, `Write`, `NotebookEdit`) stay blocked until the plan is approved. The block covers only these tools: a shell command that runs during planning can still change files.
+
+There is one case where the block doesn't apply: interactive terminal sessions started with the `bypassPermissions` mode available in the cycle. Claude still receives the instruction not to modify anything, but Claude Code doesn't enforce it.
 
 ### 5.4 Example workflow with Plan Mode
 
@@ -46,7 +60,7 @@ Analyze all occurrences and propose an incremental migration plan."
 Claude responds with:
 - List of the 23 files involved
 - Migration strategy in 4 phases
-- Risks and points of attention
+- Risks and things to watch out for
 - Complexity estimate for each phase
 
 [Review the plan]
@@ -54,23 +68,29 @@ Claude responds with:
 [Claude executes the plan]
 ```
 
-To survey the occurrences of `error_log()` Claude runs `grep` through `Bash`: in a session with auto mode available, as explained in [section 5.3](#53-tools-available-in-plan-mode), the classifier approves read-only commands on its own and asks you nothing.
+To find the occurrences of `error_log()` Claude runs `grep` through `Bash`. If auto mode is available, the classifier approves read-only commands on its own and asks you nothing.
 
 #### Approving (or rejecting) the plan
 
 When the plan is ready, Claude presents it and asks how to proceed with a three-item menu:
 
-- **Yes, and use auto mode**: approves and continues in auto mode. If auto mode is not available for the session, the item becomes **Yes, auto-accept edits**; if you started the session with the `bypassPermissions` mode available, it offers to switch to that.
+- **Yes, and use auto mode**: approves and continues in auto mode. If auto mode isn't available, the item becomes **Yes, auto-accept edits**. If you started the session with the `bypassPermissions` mode available, it offers to switch to that.
 - **Yes, manually approve edits**: approves, but every edit will be submitted to you one by one.
 - **No, keep planning**: stays in Plan Mode and you tell Claude what to change.
 
-Before choosing you can press `Ctrl+G` to open the plan in your text editor and correct it directly. If you enable the `showClearContextOnPlanAccept` setting, a fourth item appears at the top of the menu that approves the plan and at the same time clears the context accumulated during planning, useful when the exploration has filled the window. Beware of `Shift+Tab`: pressed in Plan Mode it **exits without approving** the plan, because it merely moves to the next mode in the cycle. Once approved, to go back to planning just re-enter with `Shift+Tab` or prepend `/plan` to the next prompt.
+Before choosing you can press `Ctrl+G` to open the plan in your text editor and correct it.
+
+> **Watch out for `Shift+Tab`**: at this menu it **approves the plan**. To leave without approving, press `Esc` first, then `Shift+Tab`. When the menu isn't open, on the other hand, `Shift+Tab` leaves Plan Mode and moves to the next mode in the cycle.
+
+If the exploration has filled the context window, the `showClearContextOnPlanAccept` setting is useful. It adds a fourth item at the top of the menu, which approves the plan and also clears the context accumulated during planning.
+
+After approval, to go back to planning, re-enter with `Shift+Tab` or put `/plan` in front of the next prompt.
 
 ### 5.5 opusplan: the right model for the right job
 
-Plan Mode is at its best when the model has high reasoning capabilities for analyzing a complex problem. Once the plan is approved, however, execution is often more mechanical work: applying repetitive edits, writing code following a pattern already defined, running commands. The same power is not needed for the two phases, and that is exactly where the idea behind **`opusplan`** comes from.
+Analyzing a complex problem takes a model that reasons well. Executing a plan that's already approved is often more mechanical work: repetitive edits, code that follows a pattern already defined, commands to run.
 
-`opusplan` is a model alias that uses **Opus during Plan Mode** and **automatically switches to Sonnet for execution**. You activate it like this:
+**`opusplan`** is a model alias that follows this split: it uses **Opus during Plan Mode** and switches to Sonnet on its own when you approve the plan. You activate it like this:
 
 ```bash
 # During a session
@@ -83,40 +103,36 @@ claude --model opusplan
 { "model": "opusplan" }
 ```
 
-From that moment Claude uses Opus when you enter `/plan`, then returns to Sonnet as soon as you approve the plan and move on to action.
-
 >
-> **`opusplan` and the 1M window.** In plan mode, `opusplan` uses the **same context window as the `opus` alias**, not a fixed reduced value. What this means depends on the model the aliases point to:
+> **`opusplan` and the 1M window.** In Plan Mode `opusplan` uses the **same context window as the `opus` alias**. How big it is depends on the models the aliases point to:
 >
-> - With the current models of the Anthropic API (Opus 5.5 for planning, Sonnet 5.5 for execution, see [section 1.5](01-what-is-claude-code.md#15-the-claude-model-timeline)) both phases have the native 1M window, on all plans and with no extra configuration.
-> - If you have pinned the aliases to models that require the million explicitly (Opus 4.6 and Sonnet 4.6), or if you work through a cloud provider that exposes a smaller window, planning stays at 200K. To force 1M on **both** phases use the **`opusplan[1m]`** alias, also selectable from `/model` since v2.1.265 ([official source](https://code.claude.com/docs/en/model-config#opusplan-model-setting)).
+> - With the current models of the Anthropic API (Opus 5.6 for planning, Sonnet 5.6 for execution, see [section 1.5](01-what-is-claude-code.md#15-the-claude-model-timeline)) both phases have the 1M window, on all plans and with no configuration.
+> - If you've pinned the aliases to Opus 4.6 and Sonnet 4.6, the window stays at 200K. To get 1M in both phases use the **`opusplan[1m]`** alias, also selectable from `/model` as of v2.1.265 ([official source](https://code.claude.com/docs/en/model-config#opusplan-model-setting)).
 >
-> Alternatively, `claude --model opus[1m]` (or `/model opus[1m]` in session) puts everything on Opus at 1M: you pay for Opus during execution too, so keep it for the cases that justify it (cross-module audits, refactors that span dozens of files). For everyday work, `opusplan` remains the right choice.
+> Alternatively, `claude --model opus` (or `/model opus` in the session) puts everything on Opus. You pay for Opus during execution too, so keep it for the cases that justify it, such as a cross-module audit or a refactor that spans dozens of files.
 >
 
 #### Why it makes sense (token economy)
 
-Opus costs **more than Sonnet** per token, both in input and in output: as of October 2026, on the Anthropic API, Opus 5.5 costs 4/20 dollars per million tokens and Sonnet 5.5 2/10, that is, twice as much. How much planning weighs on the total depends on the planning/execution mix of your session, and Anthropic publishes neither estimates nor official percentages; it is in execution (file reading, code writing, tool output), however, that the bulk of the mechanical work usually accumulates. Letting Opus do the heavy thinking only where it is really needed, that is, in planning, and delegating execution to Sonnet noticeably reduces the overall bill without losing quality where it counts, with appreciable savings when sessions are balanced between the two phases. To measure actual consumption in real time, see the [`/context` command in chapter 8](08-context.md#8-context-management).
+As of December 2026, on the Anthropic API, Opus 5.6 costs $4/$20 per million tokens (input/output) and Sonnet 5.6 costs $2/$10, which is half as much. Most of the tokens usually pile up during execution: reading files, writing code, tool output. If you hand that to Sonnet and keep Opus for the plan, the bill goes down.
+
+By how much depends on how you split the session between the two phases: Anthropic doesn't publish estimates. If the conversation is compacted during planning, Opus writes the summary too, and it can cost more. To measure consumption in real time use [`/context`, in chapter 8](08-context.md#8-context-management).
 
 #### The principle: Opus is not always needed
 
-There is a widespread tendency to "always use the best model", presuming that Opus produces better output in every scenario. It is not so: Opus is the best model **for complex reasoning**, not for every task. For a variable rename, the application of an already-decided pattern, a regex-driven mechanical refactor, Sonnet is perfectly adequate and much faster at generating the output.
+It's easy to think you should always use the best model. But Opus makes a difference on **complex reasoning**, not on every task. For renaming a variable, applying a pattern already decided or doing a regex-driven refactor, Sonnet is adequate and faster.
 
-> Calling Opus for a repetitive edit is like running the full end-to-end test suite to verify the change of a constant: you pay time and tokens for a guarantee you do not need.
-
-The "right model for the right job" principle is an asset, not a limitation: it helps you build economically sustainable sessions without sacrificing quality in the phases that require it.
+> Calling Opus for a repetitive edit is like running the full end-to-end test suite to check a change to a constant: you pay time and tokens for a guarantee you don't need.
 
 #### When NOT to use it
 
-`opusplan` is not always the right choice:
-
-- **Simple, well-defined tasks**: an isolated bug fix, a change to a single file. Sonnet alone is more than sufficient, and activating opusplan would make you use Opus needlessly if you enter Plan Mode by reflex.
-- **Sessions in which you never enter Plan Mode**: opusplan only makes sense if you use `/plan`. If you always work in direct mode, you would only use Sonnet even with opusplan active, and at that point you might as well set `sonnet` directly.
-- **Plans with Opus already included (e.g. Max)**: if you are on a plan where Opus is included with no extra marginal cost, the "savings" do not materialize on the bill. It remains useful for discipline (Opus only where needed), but the economic driver fades.
+- **Simple, well-defined tasks**: for an isolated bug or a change to a single file Sonnet is enough. With `opusplan` on, you would use Opus needlessly every time you enter Plan Mode out of habit.
+- **Sessions without Plan Mode**: if you never plan, `opusplan` uses only Sonnet. You might as well set `sonnet`.
+- **You're on a subscription**: Opus is included in the plan, so you save nothing on the bill. At most you use up your usage limits more slowly.
 
 #### Availability
 
-`opusplan` is today a stable built-in alias, listed in the [official table of model aliases](https://code.claude.com/docs/en/model-config#model-aliases) alongside `default`, `best`, `fable`, `sonnet`, `opus`, `haiku`, `sonnet[1m]` and `opus[1m]`. Note that `opusplan` works on the Opus and Sonnet pair: it does not involve Fable, which `fable` and, where available, `best` point to. If you do not find it, update Claude Code: `claude --version` and then `claude update`.
+`opusplan` is listed in the [official table of model aliases](https://code.claude.com/docs/en/model-config#model-aliases) alongside `default`, `best`, `fable`, `sonnet`, `opus`, `haiku`, `sonnet[1m]` and `opus[1m]`. It works on the Opus and Sonnet pair: it doesn't involve Fable, which you choose with `fable`. If you can't find it, check the version with `claude --version` and update with `claude update`.
 
 ---
 

@@ -1,6 +1,6 @@
 # Guide pratique de Claude Code CLI
 
-> **Version 6.2.2 — octobre 2026** — vérifiée sur Claude Code v2.1.311
+> **Version 6.3.0 — décembre 2026** — vérifiée sur Claude Code v2.1.355
 > Licence [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [12. Subagents : orchestrer un travail spécialisé](12-subagents.md) | [Sommaire](README.md) | [14. Plugins : des paquets distribuables](14-plugins.md) →
@@ -9,28 +9,28 @@
 
 ## 13. Hooks : automatiser le cycle de vie de Claude Code
 
-Les **Hooks** sont, avec les Skills, MCP et les Subagents, l'un des quatre mécanismes d'extension de Claude Code (la carte complète est dans la section 14.1), et c'est celui qui opère au niveau le plus bas. Là où les Subagents et les Skills influencent *ce que* fait l'agent principal, les Hooks interceptent *le moment où* certains événements se produisent, comme le démarrage d'une session, l'instant qui précède l'exécution d'un outil ou la fin d'une réponse, et ils peuvent valider, modifier, bloquer et journaliser ces événements avant ou après qu'ils surviennent.
+Les **Hooks** sont l'un des quatre mécanismes d'extension de Claude Code, avec les Skills, MCP et les Subagents (la carte complète est dans la section 14.1). Ils interceptent des événements précis : le démarrage d'une session, le moment qui précède l'exécution d'un outil, la fin d'une réponse. À ce moment-là, ils peuvent contrôler, modifier, bloquer ou enregistrer ce qui se passe.
 
-Ils sont le bon outil quand l'extension n'est pas « fais-lui savoir comment on travaille » (Skill) ni « délègue cette tâche » (Subagent), mais « interviens automatiquement à ce point précis du flux, sans que j'aie à penser à le demander ».
+Une Skill explique à Claude comment on travaille et un Subagent reçoit une tâche. Un Hook intervient tout seul à un point du flux, sans que vous ayez à penser à le demander.
 
-Une précision de terminologie : depuis la v2.1.287, la documentation appelle aussi « hooks » les fonctions des **mods**, des plugins dotés d'un module JavaScript ou TypeScript exécuté à l'intérieur de Claude Code, qui peuvent réécrire des événements et dessiner dans l'interface. C'est autre chose : dans ce chapitre nous parlons des hooks des paramètres, configurés dans `settings.json` ; les mods sont traités dans la [section 14.8](14-plugins.md#148-les-mods-des-plugins-qui-modifient-claude-code-de-lintérieur).
+La documentation appelle aussi « hooks » les fonctions des **mods**, des plugins avec un module JavaScript ou TypeScript exécuté à l'intérieur de Claude Code. C'est autre chose, et vous les trouverez dans la [section 14.8](14-plugins.md#148-les-mods-des-plugins-qui-modifient-claude-code-de-lintérieur). Ici, nous parlons des hooks configurés dans `settings.json`.
 
 ### 13.1 Ce qu'ils sont et à quoi ils servent
 
-Un Hook est un script (bash, HTTP, prompt vers un autre modèle, subagent ou outil MCP) configuré pour se déclencher sur un événement donné du cycle de vie de Claude Code. Le script reçoit en entrée un payload JSON qui décrit l'événement (par exemple quel outil est sur le point d'être exécuté, avec quels arguments) et produit une sortie qui peut :
+Un Hook est une action qui se déclenche sur un certain événement. En général, c'est un script, mais ce peut être aussi une requête HTTP, un prompt adressé à un autre modèle, un subagent ou un outil MCP. Il reçoit un payload JSON qui décrit l'événement, par exemple quel outil est sur le point de démarrer et avec quels arguments. Par sa réponse, il peut :
 
 - **bloquer** l'action (par exemple empêcher `rm -rf` sur un dossier protégé)
-- **valider** et laisser passer (par exemple vérifier que chaque modification d'un fichier `.php` respecte les règles de style)
-- **journaliser** dans un log structuré (piste d'audit de toutes les modifications)
-- **injecter du contexte** automatiquement (par exemple rappeler à Claude les conventions du projet à chaque démarrage de session)
+- **valider** et laisser passer (par exemple contrôler que chaque modification d'un fichier `.php` respecte les règles de style)
+- **enregistrer** dans un journal structuré
+- **injecter du contexte** (par exemple rappeler à Claude les conventions du projet à chaque démarrage)
 
-À première vue ils ressemblent à un linter ou à un git hook, mais avec une différence importante : le linter agit *après* que vous avez écrit le code, tandis que les Hooks agissent *pendant* l'exécution de Claude Code, avant que ses actions ne prennent effet. C'est un niveau d'automatisation interne, pas un contrôle externe.
+Il ressemble à un linter ou à un hook Git, mais il agit à un autre moment. Le linter contrôle le code déjà écrit, le Hook travaille *pendant* l'exécution de Claude Code et peut arrêter une action avant qu'elle ne prenne effet.
 
-> Une bonne règle : si ce que vous voulez faire est « chaque fois que Claude fait X, il faut Y », c'est probablement un Hook. Si c'est « Claude doit savoir que le projet utilise X », c'est une Skill ou un `CLAUDE.md`. Si c'est « délègue ce travail précis à un autre agent », c'est un Subagent.
+> Une bonne règle : si vous pensez « chaque fois que Claude fait X, il doit se passer Y », c'est un Hook. Si vous pensez « Claude doit savoir que le projet utilise X », c'est une Skill ou un `CLAUDE.md`. Si vous pensez « c'est à un autre agent de faire ce travail », c'est un Subagent.
 
 ### 13.2 Anatomie d'un hook
 
-Les Hooks se configurent dans le fichier `settings.json`, avec les permissions et les autres directives (voir la [section 9.3](09-securite.md#93-configurer-les-permissions-dans-settingsjson) pour la configuration de base et pour la ligne `$schema` qui active l'autocomplétion et la validation, y compris des blocs `hooks`). La syntaxe de base est la même pour tous les événements :
+Les Hooks se configurent dans `settings.json`, avec les permissions. La [section 9.3](09-securite.md#93-configurer-les-permissions-dans-settingsjson) explique la configuration de base et la ligne `$schema`, qui active l'autocomplétion et la validation pour les blocs `hooks` aussi. La syntaxe est la même pour tous les événements :
 
 ```json
 {
@@ -50,31 +50,34 @@ Les Hooks se configurent dans le fichier `settings.json`, avec les permissions e
 }
 ```
 
-Les fichiers de configuration vivent à trois niveaux (plus quatre emplacements à la portée particulière) :
+Vous pouvez les écrire dans trois fichiers :
 
-- **`~/.claude/settings.json`** : niveau utilisateur, valable pour tous vos projets sur cette machine ; personnel, non partageable.
-- **`.claude/settings.json`** du projet : commité dans Git et partagé avec l'équipe.
-- **`.claude/settings.local.json`** du projet : pour les Hooks propres à votre copie locale ; Claude Code l'ajoute au `.gitignore` quand il y enregistre un paramètre.
-- **Managed settings** : Hooks imposés au niveau de l'organisation par les administrateurs (voir la section 13.7).
-- **`hooks/hooks.json`** des plugins installés : Hooks livrés avec un plugin et actifs tant que le plugin est activé.
-- **Frontmatter d'une Skill** (champ `hooks`) : enregistrés quand la skill est invoquée, ils restent actifs jusqu'à la fin de la session.
+- `~/.claude/settings.json` : niveau utilisateur, valable pour tous vos projets sur la machine.
+- `.claude/settings.json` du projet : commité dans Git et partagé avec l'équipe.
+- `.claude/settings.local.json` du projet : seulement pour votre copie. Claude Code l'ajoute au `.gitignore` quand il y enregistre un paramètre.
+
+Quatre autres emplacements ont un scope particulier :
+
+- **Managed settings** : Hooks imposés par les administrateurs de l'organisation (voir la section 13.7).
+- `hooks/hooks.json` d'un plugin : actifs tant que le plugin est activé.
+- **Frontmatter d'une Skill** (champ `hooks`) : enregistrés quand la skill est invoquée, ils restent actifs pour le reste de la session.
 - **Frontmatter d'un Subagent** (champ `hooks`) : actifs seulement pendant l'exécution de ce subagent.
 
-Les entrées s'additionnent au lieu de se remplacer : les Hooks utilisateur, projet et locaux s'ajoutent aux Hooks managed sans les retirer, et tous les Hooks qui correspondent à un événement s'exécutent en parallèle.
+Les entrées s'additionnent : les Hooks utilisateur, projet et locaux s'ajoutent aux Hooks managed. Tous ceux qui correspondent à un événement s'exécutent en parallèle.
 
-Il existe **cinq types de Hook**, choisis par le champ `type` :
+Le champ `type` choisit l'un des **cinq types de Hook** :
 
 | **Type** | **Quand l'utiliser** | **Exemple de scénario** |
 |---|---|---|
-| `command` (par défaut) | Logique déterministe, accès aux fichiers, parsing JSON | Bloquer une commande, écrire un log, lancer un script |
-| `http` | Audit centralisé, intégration cloud (depuis la v2.1.63) | POST vers un endpoint de l'entreprise pour des logs immuables |
+| `command` (par défaut) | Logique déterministe, accès aux fichiers, parsing JSON | Bloquer une commande, écrire un journal, lancer un script |
+| `http` | Audit centralisé, intégration cloud (depuis la v2.1.63) | POST vers un endpoint de l'entreprise pour des journaux immuables |
 | `prompt` | Décision « oui/non » qui demande le jugement d'un LLM | « Toutes les tâches du prompt sont-elles terminées avant de s'arrêter ? » |
-| `agent` | Vérification complexe qui demande des outils et une recherche dans le code (expérimental) | Un subagent qui lance la suite de tests avant le Stop |
+| `agent` | Vérification complexe qui demande des outils et une recherche dans la base de code (expérimental) | Un subagent qui contrôle les fichiers avant le Stop |
 | `mcp_tool` | Intégration avec un serveur MCP déjà configuré (depuis la v2.1.118) | Enregistrer le contexte dans une mémoire MCP externe |
 
-Dans 90 % des cas pratiques on utilise `command` ; les autres types servent aux scénarios avancés ou quand la décision demande des capacités qu'un simple script n'a pas. Tous les types ne sont pas valables partout : depuis la v2.1.142, un Hook `prompt` ou `agent` sur `SessionStart`, `Setup` ou `SubagentStart` produit une erreur de configuration qui invite à utiliser un Hook `command`, et depuis la v2.1.280 un Hook `agent` ne s'exécute plus sur `PermissionRequest`.
+Dans 90 % des cas, `command` suffit. Tous les types ne sont pas utilisables partout. `prompt` et `agent` fonctionnent sur les événements des outils, des prompts et de fin de tour. Ils ne fonctionnent pas sur `SessionStart`, `Setup`, `SubagentStart`, `PreCompact`, `PreSkillShellCommand` et d'autres. Un Hook `agent` ne s'exécute pas non plus sur `PermissionRequest`.
 
-Un Hook `prompt` s'écrit en quelques lignes : à la place de `command` il y a le texte à soumettre au modèle, avec le marqueur `$ARGUMENTS` pour le payload JSON de l'événement, et le modèle répond avec `ok: true` ou `ok: false` et un `reason`. Cet exemple sur `Stop` lui demande de vérifier que les tâches sont terminées avant de laisser Claude s'arrêter :
+Un Hook `prompt` contient le texte à soumettre au modèle, avec le marqueur `$ARGUMENTS` pour le payload JSON. Le modèle répond avec `ok: true`, ou avec `ok: false` et un `reason`. Cet exemple sur `Stop` contrôle que les tâches sont terminées avant de laisser Claude s'arrêter :
 
 ```json
 {
@@ -87,62 +90,90 @@ Un Hook `prompt` s'écrit en quelques lignes : à la place de `command` il y a 
 }
 ```
 
-Outre `type` et les champs propres à chaque type, chaque Hook accepte quelques champs communs :
+Chaque Hook accepte quelques champs communs :
 
-- **`timeout`** : secondes avant l'annulation ; la valeur par défaut est 600 pour `command`, `http` et `mcp_tool`, 30 pour `prompt` et 60 pour `agent`, réduite sur certains événements comme `UserPromptSubmit`.
-- **`statusMessage`** : le message du spinner affiché pendant que le Hook s'exécute.
-- **`once`** : si `true`, le Hook est retiré après sa première exécution réussie ; ne vaut que pour les Hooks déclarés dans le frontmatter d'une skill.
-- **`if`** : un filtre sur les arguments de l'outil, décrit dans la section 13.4.
+- `timeout` : secondes avant l'annulation. La valeur par défaut est 600 pour `command`, `http` et `mcp_tool`, 30 pour `prompt` et 60 pour `agent`, réduite sur certains événements comme `UserPromptSubmit`.
+- `statusMessage` : le message affiché pendant que le Hook s'exécute.
+- `once` : si `true`, le Hook est retiré après la première exécution réussie. Valable seulement dans le frontmatter d'une skill.
+- `if` : un filtre sur les arguments de l'outil, décrit dans la section 13.4.
 
-Les Hooks `command` ajoutent `async` et `asyncRewake` (exécution en arrière-plan, voir l'Exemple C), `shell` (`bash` ou `powershell`) et, depuis la v2.1.139, `args` : s'il est présent, `command` est exécuté directement avec cette liste d'arguments, sans passer par un shell, ce qui élimine les problèmes de quoting des chemins.
+Les Hooks `command`, `http` et `mcp_tool` ont en plus **`onFailure`**, le champ à retenir pour tout Hook qui doit bloquer quelque chose. En règle générale, un Hook qui ne démarre pas, dépasse le timeout ou sort avec un code imprévu **laisse passer** l'action. Il suffit d'un mauvais chemin et le contrôle n'existe plus. Avec `"onFailure": "block"`, la panne bloque l'action (v2.1.295 ; pour `mcp_tool`, v2.1.328). Dans certains cas, les Hooks `mcp_tool` bloquent déjà d'eux-mêmes, si la connexion au serveur tombe : pour laisser passer l'action, écrivez `"onFailure": "continue"` (v2.1.353). Le champ n'a pas d'effet sur `Stop`, `SubagentStop`, `TaskCompleted` et `TeammateIdle`, ni sur les Hooks en arrière-plan.
+
+Les Hooks `command` acceptent quatre autres champs :
+
+- `async` et `asyncRewake` pour l'exécution en arrière-plan (voir l'Exemple C) ;
+- `shell`, qui vaut `bash` ou `powershell` ;
+- `args`, une liste d'arguments. S'il est présent, `command` démarre directement, sans shell et sans problèmes de quoting.
+
+Sous Windows toutefois, `args` ne peut pas lancer un fichier `.sh`. C'est pourquoi les exemples du chapitre passent par le shell et mettent `$CLAUDE_PROJECT_DIR` entre guillemets : sinon, un chemin avec un espace casse la commande.
 
 ### 13.3 Les événements du cycle de vie
 
-En octobre 2026, Claude Code expose plus de trente événements interceptables. Tableau synthétique des événements les plus utilisés en pratique :
+En décembre 2026, Claude Code expose 35 événements interceptables. Voici les plus utilisés.
 
-| **Catégorie** | **Événement** | **Quand il se déclenche** | **Peut-il bloquer ?** |
-|---|---|---|---|
-| Session | `SessionStart` | Démarrage ou reprise de session | Non, mais il peut injecter du contexte |
-| Session | `SessionEnd` | Fin de session | Non, nettoyage seulement |
-| Session | `UserPromptSubmit` | L'utilisateur envoie un prompt | Oui, il peut bloquer le prompt |
-| Session | `Stop` | Claude termine une réponse | Oui, il peut le forcer à continuer |
-| Outil | `PreToolUse` | Avant l'exécution d'un outil | Oui, il peut refuser/modifier l'entrée |
-| Outil | `PostToolUse` | Après l'exécution d'un outil | Non, l'action a déjà été exécutée |
-| Outil | `PostToolUseFailure` | Après l'échec d'un outil | Non |
-| Permissions | `PermissionRequest` | Affichage de la boîte de dialogue des permissions | Oui, il peut décider allow/deny |
-| Subagent | `SubagentStart` | Lancement d'un subagent | Non |
-| Subagent | `SubagentStop` | Un subagent se termine | Oui, il peut forcer une nouvelle tentative |
-| Compaction | `PreCompact` | Avant la compaction | Oui, il peut la bloquer (depuis la v2.1.105) |
-| Compaction | `PostCompact` | Après la compaction | Non, activités de suivi seulement |
-| Config | `ConfigChange` | Paramètres modifiés en cours de session | Oui, sauf les politiques managed |
-| Fichier | `FileChanged` | Fichier surveillé modifié | Non |
+**Session et tour**
 
-Les autres événements, plus spécialisés, couvrent le reste du cycle de vie :
+| **Événement** | **Quand il se déclenche** | **Peut-il bloquer ?** |
+|------|-------|--------|
+| `SessionStart` | Démarrage ou reprise de session | Non, mais il peut injecter du contexte |
+| `SessionEnd` | Fin de session | Non, nettoyage seulement |
+| `UserPromptSubmit` | L'utilisateur envoie un prompt | Oui, il peut bloquer le prompt |
+| `Stop` | Claude termine une réponse | Oui, il peut le forcer à continuer |
 
-- **Démarrage et instructions** : `Setup`, pour les préparations ponctuelles en CI (avec `--init-only`, ou avec `--init` ou `--maintenance` en mode `-p`), et `InstructionsLoaded` (depuis la v2.1.69), qui se déclenche quand un `CLAUDE.md` ou un fichier `.claude/rules/*.md` entre dans le contexte.
-- **Prompts et messages** : `UserPromptExpansion`, quand une commande tapée se développe en prompt (bloquable), et `MessageDisplay` (depuis la v2.1.152), qui change le texte affiché à l'écran sans toucher à ce que Claude voit.
-- **Outils et permissions** : `PostToolBatch`, après un lot entier d'appels d'outils parallèles et avant l'appel suivant au modèle (il peut arrêter la boucle), et `PermissionDenied` (depuis la v2.1.89), après un refus de l'auto mode, avec `retry: true` pour signaler au modèle qu'il peut réessayer.
-- **Fin de tour** : `StopFailure` (depuis la v2.1.78), qui remplace `Stop` quand le tour se termine sur une erreur d'API.
-- **Environnement** : `CwdChanged`, `DirectoryAdded` (depuis la v2.1.219, après `/add-dir`), `WorktreeCreate`, `WorktreeRemove` et `Notification`.
-- **Modèle** : `PreModelSwitch`, qui peut bloquer un changement de modèle, et `PostModelSwitch` (tous deux depuis la v2.1.251).
-- **MCP** : `Elicitation` et `ElicitationResult` (depuis la v2.1.76), c'est-à-dire la demande de saisie d'un serveur MCP et la réponse de l'utilisateur avant qu'elle ne reparte vers le serveur.
+**Outils, permissions et subagents**
+
+| **Événement** | **Quand il se déclenche** | **Peut-il bloquer ?** |
+|------|-------|--------|
+| `PreToolUse` | Avant l'exécution d'un outil | Oui, il peut refuser/modifier l'entrée |
+| `PostToolUse` | Après l'exécution d'un outil | Non, l'action a déjà été exécutée |
+| `PostToolUseFailure` | Après l'échec d'un outil | Non |
+| `PermissionRequest` | Affichage de la boîte de dialogue des permissions | Oui, mais seulement avec une décision JSON |
+| `SubagentStart` | Lancement d'un subagent | Non |
+| `SubagentStop` | Un subagent se termine | Oui, il peut le faire continuer |
+
+**Compaction, configuration et fichiers**
+
+| **Événement** | **Quand il se déclenche** | **Peut-il bloquer ?** |
+|------|-------|--------|
+| `PreCompact` | Avant la compaction | Oui, il peut la bloquer (depuis la v2.1.105) |
+| `PostCompact` | Après la compaction | Non, activités de suivi seulement |
+| `ConfigChange` | Paramètres modifiés en cours de session | Oui, sauf les politiques managed |
+| `FileChanged` | Fichier surveillé modifié | Non |
+
+Les autres couvrent le reste du cycle de vie :
+
+- **Démarrage et instructions** : `Setup` sert aux préparations ponctuelles en CI (avec `--init-only`, ou avec `--init` ou `--maintenance` en mode `-p`). `InstructionsLoaded` se déclenche quand un `CLAUDE.md` ou un fichier `.claude/rules/*.md` entre dans le contexte.
+- **Prompts et messages** : `UserPromptExpansion` se déclenche quand une commande tapée se développe en prompt, et peut la bloquer. `MessageDisplay` change le texte affiché à l'écran, pas celui que Claude voit.
+- **Commandes dans les skills** : `PreSkillShellCommand` (v2.1.332) se déclenche avant les commandes shell intégrées à une skill ou à une commande, celles qui s'écrivent avec `!`. `PreToolUse` ne les voit pas : si vous utilisez un Hook pour arrêter les commandes dangereuses, enregistrez-le sur les deux événements. Il peut seulement bloquer, pas approuver ni réécrire. Les versions précédentes ne le reconnaissent pas et affichent un avertissement au démarrage.
+- **Outils et permissions** : `PostToolBatch` se déclenche après un groupe d'appels d'outils parallèles et peut arrêter le tour avant l'appel suivant au modèle. `PermissionDenied` se déclenche après un refus de l'auto mode. Avec `retry: true`, vous dites à Claude de répéter l'appel, mais seulement si c'est vous qui l'aviez demandé.
+- **Fin de tour** : `StopFailure` remplace `Stop` quand le tour se termine sur une erreur d'API. `Interrupt` (v2.1.335) se déclenche quand le tour est interrompu, et le champ `source` dit par qui : `user`, `session` ou `system`. Ils ne bloquent pas : ils servent à journaliser et à nettoyer.
+- **Environnement** : `CwdChanged`, `DirectoryAdded` (après `/add-dir`), `WorktreeCreate`, `WorktreeRemove` et `Notification`.
+- **Modèle** : `PreModelSwitch`, qui peut bloquer un changement de modèle, et `PostModelSwitch`.
+- **MCP** : `Elicitation` et `ElicitationResult`, c'est-à-dire la demande de saisie d'un serveur MCP et votre réponse avant qu'elle ne reparte vers le serveur.
 - **Agent Teams** : `TaskCreated`, `TaskCompleted` et `TeammateIdle`.
 
-Pour la liste complète et les schémas d'entrée de chaque événement, la source canonique est [code.claude.com/docs/en/hooks](https://code.claude.com/docs/en/hooks).
-
-Les deux événements que vous utiliserez le plus souvent sont `PreToolUse` et `PostToolUse`, sur lesquels se construit tout le pattern du « gardien des outils ».
+La liste complète, avec les schémas d'entrée de chaque événement, est sur [code.claude.com/docs/en/hooks](https://code.claude.com/docs/en/hooks). Vous utiliserez surtout `PreToolUse` et `PostToolUse`.
 
 ### 13.4 Matchers et inspection (`/hooks`)
 
-Le champ `matcher` filtre **quelles invocations** de l'événement doivent déclencher le Hook. La façon dont il est évalué dépend des caractères qu'il contient :
+Le champ `matcher` détermine **quelles invocations** de l'événement déclenchent le Hook. La façon dont il est lu dépend des caractères qu'il contient :
 
-- **Wildcard** `"*"`, chaîne vide ou matcher absent : correspond à tout.
-- **Exact** `"Bash"` : si la valeur ne contient que des lettres, des chiffres, `_`, `-`, des espaces, des virgules et `|`, la comparaison est exacte. `"Edit|Write"` et `"Edit, Write"` sont des listes de noms exacts, et depuis la v2.1.195 les noms avec un tiret comme `code-reviewer` ne correspondent plus par sous-chaîne.
-- **Regex** `"mcp__.*"` : tout autre caractère fait traiter la valeur comme une expression régulière JavaScript non ancrée, ici pour correspondre à tous les outils MCP. `Edit.*` correspond aussi à `NotebookEdit` : pour une comparaison sur la chaîne entière, écrivez `^Edit$`. Pour la même raison, `mcp__memory`, sans `.*`, est un nom exact et ne correspond à aucun outil.
+- **Tout** : `"*"`, chaîne vide ou matcher absent.
+- **Nom exact**, comme `"Bash"` : c'est le cas s'il n'y a que des lettres, des chiffres, `_`, `-`, des espaces, des virgules et `|`. `"Edit|Write"` et `"Edit, Write"` sont des listes de noms exacts, et même un nom avec un tiret comme `code-reviewer` ne correspond qu'en entier.
+- **Expression régulière**, comme `"mcp__.*"` pour tous les outils MCP : tout autre caractère active une regex JavaScript non ancrée. `Edit.*` prend aussi `NotebookEdit` ; pour une comparaison sur la chaîne entière, écrivez `^Edit$`. Attention à `mcp__memory` : sans `.*`, c'est un nom exact et il ne correspond à aucun outil.
 
-Le sens du matcher dépend de l'événement : pour `PreToolUse`/`PostToolUse` c'est le nom de l'outil ; pour `SessionStart` c'est la source (`startup`, `resume`, `clear`, `compact`, `fork`) ; pour `SubagentStart`/`SubagentStop` c'est le nom de l'agent ; pour `PreCompact`/`PostCompact` c'est `manual` ou `auto`. Sans matcher (ou avec `"*"`), le Hook se déclenche toujours. Certains événements, dont `UserPromptSubmit`, `Stop`, `PostToolBatch` et `CwdChanged`, ne prennent pas en charge le matcher : si vous en indiquez un, il est ignoré en silence.
+Le sens change avec l'événement :
 
-Depuis la v2.1.85, il existe aussi le champ `if`, pour des filtres secondaires sur les **arguments** de l'outil, et pas seulement sur son nom. Il utilise la syntaxe des règles de permission, n'en accepte qu'une seule par Hook et n'est évalué que sur les événements des outils (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PermissionDenied`) ; sur tout autre événement, un Hook avec `if` ne se déclenche jamais :
+- pour `PreToolUse`/`PostToolUse`, c'est le nom de l'outil ;
+- pour `SessionStart`, c'est l'origine (`startup`, `resume`, `clear`, `compact`, `fork`) ;
+- pour `SubagentStart`/`SubagentStop`, c'est le nom de l'agent ;
+- pour `PreCompact`/`PostCompact`, c'est `manual` ou `auto`.
+
+Certains événements, dont `UserPromptSubmit`, `Stop`, `PostToolBatch` et `CwdChanged`, ne prennent pas en charge le matcher : si vous en indiquez un, il est ignoré en silence.
+
+Sur `PreToolUse` et `PermissionRequest`, le matcher `Bash` couvre aussi les commandes lancées par l'outil Monitor (v2.1.314). Là, le Hook peut refuser ou demander confirmation, mais pas approuver ni réécrire.
+
+Le champ `if` filtre aussi sur les **arguments** de l'outil. Il utilise la syntaxe des règles de permission et accepte une seule règle par Hook. Il fonctionne sur les événements des outils (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PermissionDenied`) et sur `PreSkillShellCommand`. Sur tout autre événement, un Hook avec `if` ne se déclenche jamais. Un exemple :
 
 ```json
 {
@@ -150,20 +181,22 @@ Depuis la v2.1.85, il existe aussi le champ `if`, pour des filtres secondaires s
   "hooks": [
     {
       "type": "command",
-      "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/validate-git.sh",
+      "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-git.sh",
       "if": "Bash(git *)"
     }
   ]
 }
 ```
 
-Ce Hook ne se déclenche que pour `git ...` et ignore les autres commandes Bash, ce qui est utile pour restreindre encore son champ d'application. Le filtre est toutefois best effort : quand Claude Code n'arrive pas à établir quelles commandes exécute une entrée Bash, le Hook s'exécute quand même, et pour un allow ou un deny strict la documentation renvoie au système de permissions.
+Ce Hook ne se déclenche que pour `git ...`. Le filtre est toutefois approximatif : si Claude Code n'arrive pas à comprendre quelles commandes contient une entrée Bash, le Hook s'exécute quand même. Pour une interdiction stricte, utilisez le système de permissions.
 
-**La commande `/hooks`.** Une fois un Hook écrit, on se demande vite si la configuration a vraiment été chargée. `/hooks` ouvre un navigateur interactif (en lecture seule) de la configuration active : pour chaque événement il montre combien de Hooks sont enregistrés, de quel fichier de paramètres ils proviennent, avec quel matcher. Il ne permet pas de **modifier** ni de **désactiver** des Hooks à la volée : pour cela vous devez éditer le `settings.json` (ou demander à Claude de le faire), et le file watcher prend normalement la modification en compte automatiquement. Dans l'extension VS Code, depuis la v2.1.269, une boîte de dialogue Hooks permet en revanche d'ajouter, de modifier et de supprimer les Hooks des paramètres utilisateur, projet et locaux, en laissant en lecture seule ceux des managed settings, des plugins et de la session. Le flux de développement typique est : éditer `settings.json` → `/hooks` pour vérifier le chargement → invoquer un outil cible pour tester le comportement.
+**La commande `/hooks`.** Elle montre en lecture seule la configuration active : pour chaque événement, combien de Hooks sont enregistrés, de quel fichier ils viennent et avec quel matcher. Pour les changer, modifiez `settings.json`, ou demandez à Claude de le faire ; en général, la modification est prise en compte toute seule. Dans l'extension VS Code, une boîte de dialogue Hooks permet aussi d'ajouter, de modifier et de supprimer ceux des niveaux utilisateur, projet et local.
+
+Quand vous développez un Hook, modifiez `settings.json` et contrôlez avec `/hooks` qu'il est chargé. Puis faites démarrer l'outil concerné et regardez ce qui se passe.
 
 ### 13.5 Entrée et sortie
 
-Un Hook de type `command` reçoit sur **stdin** un objet JSON qui décrit l'événement. Champs communs à tous les événements :
+Un Hook `command` reçoit via **stdin** un objet JSON. Voici les champs communs :
 
 ```json
 {
@@ -185,14 +218,15 @@ Pour `PreToolUse` s'ajoutent `tool_name` et `tool_input` :
 }
 ```
 
-Le **comportement en sortie** est régi par :
+Depuis la v2.1.345, les Hooks des outils, des permissions et de `Stop` reçoivent aussi le modèle utilisé (`model`) et sa fenêtre de contexte (`context_window.context_window_size`). `UserPromptSubmit` reçoit dans `attachments` les images et les documents joints (v2.1.348).
 
-- **Le code de sortie du script** :
-  - `0` : succès. Si stdout commence par `{` et finit par `}`, il est lu comme une sortie structurée JSON ; depuis la v2.1.248, si ce JSON n'est pas valide, Claude Code signale une erreur non bloquante au lieu de le traiter comme du texte. Le texte brut n'entre dans le contexte de Claude que pour `UserPromptSubmit`, `UserPromptExpansion`, `SessionStart` et `PostModelSwitch` ; pour les autres événements il finit dans le journal de débogage, comme le stderr d'un Hook sorti avec 0.
-  - `2` : **blocage**, sur les événements qui peuvent bloquer. L'action ne se poursuit pas et stderr est montré à Claude comme motif du blocage ; le blocage l'emporte même sur un éventuel `permissionDecision: "allow"` dans le JSON.
-  - Les autres valeurs, dont `1` : erreur non bloquante ; l'action se poursuit et le transcript affiche un avertissement `hook error` avec la première ligne de stderr, tandis que le stderr complet se lit dans le journal de débogage. Pour faire respecter une politique il faut donc `exit 2`.
+Le script répond de deux façons. La première est le **code de sortie** :
 
-- **La sortie JSON structurée** (sur stdout, exit 0) :
+- `0` : succès. Si stdout commence par `{` et finit par `}`, il est lu comme du JSON ; si ce JSON n'est pas valide, une erreur non bloquante apparaît. Le texte simple n'entre dans le contexte de Claude que pour `UserPromptSubmit`, `UserPromptExpansion`, `SessionStart` et `PostModelSwitch`. Sur `PreCompact`, il devient une instruction pour le résumé. Pour les autres événements, il finit dans le journal de débogage, comme le stderr.
+- `2` : **blocage**, sur les événements qui peuvent bloquer. L'action s'arrête et Claude lit le stderr comme motif. Ce code l'emporte même sur un `permissionDecision: "allow"` dans le JSON.
+- Autres valeurs, y compris `1` : erreur non bloquante. L'action se poursuit et le transcript affiche un avertissement `hook failed` avec le stderr. Pour faire respecter une politique, il faut donc `exit 2`, et, pour couvrir aussi les pannes, `"onFailure": "block"`.
+
+La seconde est une **sortie JSON** sur stdout, avec exit 0 :
 
 ```json
 {
@@ -200,24 +234,23 @@ Le **comportement en sortie** est régi par :
     "hookEventName": "PreToolUse",
     "permissionDecision": "deny",
     "permissionDecisionReason": "rm -rf sur wp-content est interdit",
-    "updatedInput": { "command": "echo 'commande bloquée'" },
-    "additionalContext": "Pour supprimer des uploads, utilisez le script de sauvegarde."
+    "additionalContext": "Pour supprimer des uploads, utilise le script de sauvegarde."
   }
 }
 ```
 
-Champs les plus utilisés :
+Les champs les plus utilisés :
 
-- **`permissionDecision`** (PreToolUse) : `allow` / `deny` / `ask` / `defer`
-- **`decision`** (au premier niveau, avec `reason` ; utilisé entre autres par `UserPromptSubmit`, `PostToolUse`, `Stop`, `SubagentStop`, `PreCompact` et `ConfigChange`) : la seule valeur est `block`, et pour laisser continuer il suffit de l'omettre
-- **`decision.behavior`** (PermissionRequest, dans `hookSpecificOutput`) : `allow` / `deny`
-- **`additionalContext`** : texte injecté à Claude comme system reminder
-- **`updatedInput`** : modification de l'entrée de l'outil avant l'exécution (par exemple forcer des options sûres)
-- **`continue`** / **`stopReason`** : champs universels, acceptés par tous les événements même si certains les ignorent ; `continue: false` arrête complètement Claude et l'emporte sur toute décision spécifique, tandis que `stopReason` est le message affiché à l'utilisateur
-- **`systemMessage`** : un avertissement affiché à l'utilisateur
-- **`terminalSequence`** (depuis la v2.1.141) : une séquence d'échappement (notification de bureau, titre de la fenêtre, bell) que Claude Code émet à la place du Hook, qui n'a pas accès au terminal
+- `permissionDecision` (PreToolUse) : `allow` / `deny` / `ask` / `defer`. En auto mode, l'`allow` d'un Hook défini dans une skill, une commande ou un subagent est ignoré (v2.1.345). Seul compte celui des Hooks des paramètres et des plugins
+- `decision` (au premier niveau, avec `reason`) : il est utilisé, entre autres, par `UserPromptSubmit`, `PostToolUse`, `Stop`, `SubagentStop`, `PreCompact` et `ConfigChange`. La seule valeur est `block` ; pour laisser continuer, il suffit de l'omettre
+- `decision.behavior` (PermissionRequest, dans `hookSpecificOutput`) : `allow` / `deny`
+- `additionalContext` : texte ajouté au contexte de Claude comme system reminder
+- `updatedInput` : change l'entrée de l'outil avant l'exécution (par exemple pour forcer des options sûres). Il remplace l'entrée complète, donc reprenez aussi les champs que vous ne changez pas
+- `continue` / `stopReason` : `continue: false` termine le tour de Claude après le Hook, `stopReason` est le message qui vous est affiché. Sur `PreToolUse`, il ne bloque pas l'appel : ajoutez `permissionDecision: "deny"`. Certains événements les ignorent
+- `systemMessage` : un avertissement affiché à l'utilisateur
+- `terminalSequence` : une séquence d'échappement (notification de bureau, titre de la fenêtre, bell) que Claude Code émet à la place du Hook
 
-Pour `PermissionRequest`, la forme diffère de celle de `PreToolUse` : la décision se trouve dans un objet `decision` à l'intérieur de `hookSpecificOutput`, avec `behavior` à la place de `permissionDecision` :
+Pour `PermissionRequest`, la décision se trouve dans un objet `decision` à l'intérieur de `hookSpecificOutput`, avec `behavior` à la place de `permissionDecision` :
 
 ```json
 {
@@ -228,17 +261,17 @@ Pour `PermissionRequest`, la forme diffère de celle de `PreToolUse` : la déci
 }
 ```
 
-Le champ `suppressOutput` est encore accepté, mais la documentation précise qu'il n'a aucun effet.
-
-**Plusieurs Hooks sur le même événement.** Tous les Hooks qui correspondent s'exécutent en parallèle. Pour `PreToolUse`, si les décisions divergent, la priorité documentée est `deny` > `defer` > `ask` > `allow`, et quand plusieurs Hooks renvoient `additionalContext`, Claude reçoit toutes les valeurs. La documentation ne dit pas, en revanche, quel `updatedInput` l'emporte si deux Hooks modifient la même entrée : évitez donc ce genre de configuration.
+**Plusieurs Hooks sur le même événement.** Pour `PreToolUse`, si les décisions divergent, la priorité est `deny` > `defer` > `ask` > `allow`. Si plusieurs Hooks renvoient `additionalContext`, Claude les reçoit tous. En revanche, la documentation ne dit pas quel `updatedInput` l'emporte : évitez deux Hooks qui modifient la même entrée.
 
 ### 13.6 Exemples pratiques
 
-Suivent six exemples pratiques : les premiers orientés vers l'univers WordPress, les deux derniers (sauvegarde du transcript et troncature des sorties) d'utilité générale sur n'importe quel projet. Chacun présente le scénario, la configuration, le script et le comportement observé.
+Voici six exemples. Les quatre premiers concernent WordPress, les deux derniers servent dans n'importe quel projet.
+
+Avant de les essayer, deux préparatifs. Les scripts lisent le JSON avec `jq`, qu'il faut installer. Sous macOS et Linux, il faut aussi les rendre exécutables avec `chmod +x .claude/hooks/*.sh`. Sous Windows, il faut Git Bash. Si vous sautez l'une des deux étapes, le Hook échoue, et sans `onFailure` l'action passe.
 
 #### Exemple A — Bloquer `rm -rf` dans `wp-content/`
 
-**Scénario.** Vous travaillez sur un plugin et vous voulez un filet de sécurité qui empêche Claude de lancer `rm -rf` sur tout chemin contenant `wp-content/`, parce qu'une étourderie dans une commande shell pourrait détruire les uploads, le cache ou les sauvegardes d'un site de production.
+**Scénario.** Vous voulez empêcher Claude de lancer `rm -rf` sur un chemin qui contient `wp-content/`. Une étourderie pourrait effacer les uploads, le cache ou les sauvegardes d'un site de production.
 
 **`.claude/settings.json` :**
 
@@ -247,11 +280,24 @@ Suivent six exemples pratiques : les premiers orientés vers l'univers WordPres
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-rm-wpcontent.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-rm-wpcontent.sh",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PreSkillShellCommand": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-rm-wpcontent.sh",
+            "onFailure": "block"
           }
         ]
       }
@@ -265,20 +311,31 @@ Suivent six exemples pratiques : les premiers orientés vers l'univers WordPres
 ```bash
 #!/bin/bash
 INPUT=$(cat)
-COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // ""')
+# Si jq manque ou si le payload est illisible, bloque
+COMMAND=$(echo "$INPUT" | jq -er '.tool_input.command // ""') || {
+  echo "Bloqué : le hook n'arrive pas à lire la commande" >&2
+  exit 2
+}
 
-if echo "$COMMAND" | grep -qE 'rm\s+(-[a-z]*r[a-z]*\s+|-r\s+).*wp-content'; then
+# rm récursif : -r, -R, -rf, --recursive
+RM='(^|[^[:alnum:]_-])rm[[:space:]]([^;&|]*[[:space:]])?'
+RECURSIVE='(-[[:alpha:]]*[rR]|--recursive)'
+
+if echo "$COMMAND" | grep -qE -- "${RM}${RECURSIVE}" &&
+   echo "$COMMAND" | grep -q 'wp-content'; then
   echo "Bloqué : rm récursif sur wp-content interdit par le hook" >&2
   exit 2
 fi
 exit 0
 ```
 
-**Comportement.** Quand Claude tente de lancer `rm -rf wp-content/uploads`, le Hook intercepte, détecte le pattern et renvoie exit 2 avec un message sur stderr. Claude voit le blocage, reçoit la raison et décide comment procéder, en vous demandant confirmation ou en changeant d'approche ; les commandes `rm` sur d'autres chemins passent normalement.
+**Comportement.** Si Claude essaie de lancer `rm -rf wp-content/uploads`, le script sort avec le code 2 et un message sur stderr. Claude lit le motif et décide comment continuer, en vous demandant confirmation ou en changeant d'approche. Les commandes `rm` sur d'autres chemins passent, à moins que la même commande ne mentionne aussi `wp-content`.
+
+L'événement `PreSkillShellCommand` applique le même contrôle aux commandes intégrées aux skills, qui peuvent s'exécuter en Bash ou en PowerShell. Avec `onFailure`, la commande est bloquée même si le script ne démarre pas. Cela reste un filtre sur le texte de la commande : `find -delete` ou un chemin dans une variable lui échappent. Un `rm -rf uploads` lancé quand le dossier courant est déjà `wp-content` lui échappe aussi, tout comme, dans l'outil PowerShell, les formes du type `Remove-Item -Recurse`.
 
 #### Exemple B — Journal d'audit JSON Lines sur Edit/Write
 
-**Scénario.** Vous voulez une piste d'audit de toutes les modifications faites par Claude aux fichiers PHP du plugin, au format JSON Lines pour une analyse ultérieure (grep, jq, tableau de bord).
+**Scénario.** Vous voulez une trace des modifications que Claude apporte aux fichiers PHP avec `Edit` et `Write`. Le format est JSON Lines, facile à analyser avec grep, jq ou un tableau de bord.
 
 **`.claude/settings.json` :**
 
@@ -291,7 +348,7 @@ exit 0
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/audit-php.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/audit-php.sh"
           }
         ]
       }
@@ -308,6 +365,7 @@ INPUT=$(cat)
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""')
 
 if [[ "$FILE" == *.php ]]; then
+  mkdir -p "$CLAUDE_PROJECT_DIR/.claude/audit"
   jq -nc --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
          --arg session "$(echo "$INPUT" | jq -r '.session_id')" \
          --arg tool   "$(echo "$INPUT" | jq -r '.tool_name')" \
@@ -318,11 +376,11 @@ fi
 exit 0
 ```
 
-**Comportement.** Chaque edit ou write sur un fichier `.php` ajoute une ligne au fichier `audit/php-edits.jsonl`, tandis que les autres modifications (CSS, MD, JSON) sont ignorées. Le log est structuré et se lit avec `jq -s '.[] | select(.file | contains("admin"))' audit/php-edits.jsonl` pour filtrer a posteriori.
+**Comportement.** Chaque modification d'un fichier `.php` ajoute une ligne au fichier `.claude/audit/php-edits.jsonl` ; CSS, MD et JSON sont ignorés. Pour filtrer le journal, utilisez `jq -s '.[] | select(.file | contains("admin"))' .claude/audit/php-edits.jsonl`. Les fichiers changés par une commande Bash, par exemple avec `sed`, n'y apparaissent pas.
 
 #### Exemple C — `phpcs` avec WordPress-Extra, automatique et asynchrone
 
-**Scénario.** Chaque fichier PHP modifié par Claude doit passer par `phpcs` avec le standard `WordPress-Extra`, mais vous voulez que le lint tourne **en arrière-plan** sans bloquer Claude.
+**Scénario.** Chaque fichier PHP modifié par Claude doit passer par `phpcs` avec le standard `WordPress-Extra`, mais le lint doit tourner **en arrière-plan** sans ralentir Claude.
 
 **`.claude/settings.json` :**
 
@@ -335,7 +393,7 @@ exit 0
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/phpcs-wp.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/phpcs-wp.sh",
             "async": true
           }
         ]
@@ -353,25 +411,32 @@ INPUT=$(cat)
 FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""')
 
 if [[ "$FILE" == *.php ]] && command -v phpcs >/dev/null; then
-  phpcs --standard=WordPress-Extra "$FILE" \
-        > "$CLAUDE_PROJECT_DIR/.claude/lint/$(basename "$FILE").log" 2>&1 || true
+  LOG="$CLAUDE_PROJECT_DIR/.claude/lint/$(basename "$FILE").log"
+  mkdir -p "$(dirname "$LOG")"
+  phpcs --standard=WordPress-Extra "$FILE" > "$LOG" 2>&1 || true
 fi
 exit 0
 ```
 
-**Comportement.** `phpcs` tourne en arrière-plan après chaque modification et écrit son rapport dans `.claude/lint/`. Claude n'attend pas la fin de l'exécution (c'est asynchrone, donc d'éventuels champs de décision seraient de toute façon ignorés) : relisez les logs en fin de session ou avec un watcher dans l'IDE. Si vous préférez que Claude réagisse de lui-même à un lint en échec, la variante `"asyncRewake": true` tourne elle aussi en arrière-plan, mais quand le script sort avec le code 2 elle réveille Claude, même si la session est inactive, et lui montre le stderr (ou le stdout, si stderr est vide) comme system reminder ; dans ce cas le script doit renvoyer `exit 2` sur les erreurs au lieu de `|| true`. Pour un blocage strict du commit, utilisez un hook Git pre-commit séparé, parce que les Hooks de Claude Code ne remplacent pas les hooks Git mais travaillent à un autre niveau.
+**Comportement.** Après chaque modification, `phpcs` écrit son rapport dans `.claude/lint/`. Claude n'attend pas, et les éventuels champs de décision sont ignorés : relisez les journaux en fin de session ou avec un watcher dans l'IDE. Un Hook `async` qui sort avec le code 2 fait quand même parvenir son message à Claude (v2.1.345), mais il ne réveille pas une session inactive.
 
-La variante pour `asyncRewake` ne change qu'une ligne du script :
+Si vous voulez que Claude réagisse tout de suite à un lint en échec, utilisez `"asyncRewake": true`. Lui aussi tourne en arrière-plan. Mais quand le script sort avec le code 2, il réveille Claude et lui montre le stderr (ou le stdout, si stderr est vide) comme system reminder. Le script doit donc écrire un message sur stderr et sortir avec `exit 2`, au lieu de `|| true`. Après 8 réveils consécutifs, le hook ne réveille plus Claude.
+
+La variante pour `asyncRewake` ne change que la ligne de `phpcs` :
 
 ```bash
-# Avec "asyncRewake": true, à la place de la ligne qui se termine par || true
-phpcs --standard=WordPress-Extra "$FILE" \
-      > "$CLAUDE_PROJECT_DIR/.claude/lint/$(basename "$FILE").log" 2>&1 || exit 2
+# Remplace la ligne qui se termine par || true
+  phpcs --standard=WordPress-Extra "$FILE" > "$LOG" 2>&1 || {
+    echo "phpcs signale des problèmes dans $FILE, rapport dans $LOG" >&2
+    exit 2
+  }
 ```
+
+Pour bloquer le commit, utilisez un hook Git pre-commit : les Hooks de Claude Code ne remplacent pas les hooks Git.
 
 #### Exemple D — Rappel des conventions au `SessionStart`
 
-**Scénario.** Chaque fois que vous ouvrez Claude Code dans le plugin, vous voulez que l'agent principal reçoive un rappel des conventions du projet (en plus de ce qui est déjà écrit dans `CLAUDE.md`).
+**Scénario.** Chaque fois que vous ouvrez Claude Code dans le plugin, vous voulez rappeler à l'agent principal les conventions du projet, en plus de ce qui est déjà écrit dans `CLAUDE.md`.
 
 **`.claude/settings.json` :**
 
@@ -384,7 +449,7 @@ phpcs --standard=WordPress-Extra "$FILE" \
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/wp-session-reminder.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wp-session-reminder.sh"
           }
         ]
       }
@@ -407,11 +472,11 @@ REMINDER
 exit 0
 ```
 
-**Comportement.** Au démarrage de la session (matcher `startup`, pas sur `resume`), l'agent principal reçoit le rappel comme `additionalContext`. C'est complémentaire de `CLAUDE.md` : le fichier Markdown couvre les règles stables, tandis que le Hook peut injecter des rappels dynamiques (par exemple construire le message en lisant l'état du plugin, la branche courante ou des événements récents).
+**Comportement.** Au démarrage de la session (matcher `startup`, pas sur `resume`), le texte affiché par le script entre dans le contexte de l'agent principal. Les règles stables ont leur place dans `CLAUDE.md`. Le Hook est utile pour les rappels dynamiques, construits par exemple en lisant la branche courante ou l'état du plugin.
 
 #### Exemple E — Sauvegarde du transcript avant `/compact`
 
-**Scénario.** `/compact` fait perdre de l'information : le résumé conserve les décisions et le contexte clés, mais laisse tomber les détails. Dans une session riche en décisions d'architecture ou avec un débogage complexe, perdre le détail peut coûter des heures : un hook `PreCompact` sauvegarde le transcript avant que la compaction n'ait lieu.
+**Scénario.** `/compact` conserve les décisions et le contexte essentiels, mais jette les détails. Après un débogage complexe, les perdre peut coûter des heures. Un hook `PreCompact` sauvegarde le transcript avant la compaction.
 
 **`.claude/settings.json` :**
 
@@ -424,7 +489,7 @@ exit 0
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/backup-transcript.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/backup-transcript.sh"
           }
         ]
       }
@@ -451,11 +516,13 @@ fi
 exit 0
 ```
 
-**Comportement.** Chaque fois que `/compact` est invoqué (ou que l'auto-compact se déclenche), le script lit `transcript_path` dans le payload du hook, qui contient le chemin du fichier et non son contenu, et copie le `.jsonl` du transcript dans `~/.claude/transcripts/` avec l'ID de session et un horodatage. Le script ne bloque pas la compaction (exit 0) : sa seule fonction est la sauvegarde en parallèle, et les fichiers restent disponibles pour une lecture manuelle ultérieure. Depuis la v2.1.105, un Hook `PreCompact` pourrait aussi empêcher la compaction, avec exit 2 ou avec `decision: "block"`, mais bloquer une compaction automatique déclenchée pour se remettre d'une erreur de limite de contexte fait échouer la requête en cours. Le payload inclut aussi le champ `trigger` (`manual` ou `auto`) ; si vous voulez ne sauvegarder que lorsque la compaction se déclenche automatiquement, il suffit de mettre le matcher à `"auto"`.
+**Comportement.** À chaque compaction, manuelle ou automatique, le script lit `transcript_path` dans le payload et copie ce fichier `.jsonl` dans `~/.claude/transcripts/`, avec l'ID de session et un horodatage. Il sort avec 0, donc il ne bloque rien. Pour ne sauvegarder que lorsque la compaction se déclenche automatiquement, mettez le matcher à `"auto"`. Le champ `trigger` du payload contient la même valeur (`manual` ou `auto`).
+
+Un Hook `PreCompact` peut aussi empêcher la compaction, avec exit 2 ou avec `decision: "block"`. Faites attention : si elle s'était déclenchée pour se remettre d'une erreur de limite de contexte, la bloquer fait échouer la requête en cours.
 
 #### Exemple F — Tronquer une sortie Bash trop verbeuse
 
-**Scénario.** Des commandes comme `find`, `npm install`, `composer update` et les builds verbeux produisent des dizaines de milliers de tokens de sortie qui entrent tous dans le contexte comme résultat d'outil. Un hook `PostToolUse` sur `Bash` peut les tronquer avant que le modèle ne les voie, en conservant le début et la fin, là où se trouve d'ordinaire l'information utile.
+**Scénario.** Des commandes comme `find`, `npm install` et `composer update` produisent des sorties très longues. Claude Code en transmet au modèle jusqu'à environ 30 000 caractères ; au-delà, il enregistre tout dans un fichier et lui donne un aperçu. Si vous voulez un seuil plus bas, un hook `PostToolUse` sur `Bash` peut tronquer la sortie avant que le modèle ne la voie. Il conserve le début et la fin, là où se trouve en général l'information utile.
 
 **`.claude/settings.json` :**
 
@@ -468,7 +535,7 @@ exit 0
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/truncate-output.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/truncate-output.sh"
           }
         ]
       }
@@ -483,7 +550,7 @@ exit 0
 #!/bin/bash
 INPUT=$(cat)
 # Le résultat de l'outil est dans le champ tool_response du payload
-OUTPUT=$(echo "$INPUT" | jq -r '.tool_response.stdout // .tool_response.text // ""')
+OUTPUT=$(echo "$INPUT" | jq -r '.tool_response.stdout // ""')
 LINE_COUNT=$(echo "$OUTPUT" | wc -l)
 MAX_LINES=150
 
@@ -496,59 +563,62 @@ if [ "$LINE_COUNT" -gt "$MAX_LINES" ]; then
 [... ${OMITTED} lignes omises - sortie totale : ${LINE_COUNT} lignes ...]
 
 ${TAIL}"
-  # updatedToolOutput remplace le résultat de l'outil avant que Claude ne le voie ;
-  # pour Bash il doit respecter la forme de la sortie de l'outil, sinon il est ignoré
-  jq -n --arg out "$TRUNCATED" '{hookSpecificOutput: {
+  # Part de la sortie d'origine et ne change que stdout
+  echo "$INPUT" | jq --arg out "$TRUNCATED" '{hookSpecificOutput: {
     hookEventName: "PostToolUse",
-    updatedToolOutput: {stdout: $out, stderr: "", interrupted: false, isImage: false}
+    updatedToolOutput: (.tool_response + {stdout: $out})
   }}'
 fi
 exit 0
 ```
 
-**Comportement.** Si la sortie de la commande dépasse 150 lignes, le script conserve les 50 premières et les 50 dernières, insère un marqueur avec le nombre de lignes omises et renvoie un JSON avec `hookSpecificOutput.updatedToolOutput` : c'est le champ documenté, valable pour tous les outils depuis la v2.1.121, avec lequel Claude Code remplace le résultat de l'outil avant que le modèle ne le voie. Pour les outils intégrés, la valeur doit avoir la même forme que la sortie d'origine, qui pour `Bash` est un objet avec `stdout`, `stderr`, `interrupted` et `isImage` : une simple chaîne serait ignorée et Claude recevrait la sortie complète. Sous le seuil, le script n'émet rien et la sortie passe intacte. Un détail pour le lecteur attentif : `echo "$OUTPUT" | wc -l` compte 1 même quand la sortie est vide, parce que `echo` ajoute toujours un retour à la ligne, mais pour un seuil de 150 lignes la différence est sans importance.
+**Comportement.** Au-dessus de 150 lignes, le script conserve les 50 premières et les 50 dernières, avec un marqueur qui compte celles qui sont omises. Sous le seuil, il n'émet rien et la sortie passe intacte.
 
-> **Attention.** Ce hook modifie la sortie avant que le modèle ne la voie. Si la tâche exige un décompte précis des lignes ou la présence d'un pattern dans la partie centrale de la sortie, le hook peut masquer des informations utiles. Demandez-vous s'il faut l'activer au niveau du projet ou seulement pour certaines sessions.
+Le résultat revient dans `hookSpecificOutput.updatedToolOutput`, le champ avec lequel Claude Code remplace le résultat de l'outil. Pour les outils intégrés, la valeur doit avoir la même forme que la sortie d'origine : pour `Bash`, c'est un objet avec `stdout`, `stderr`, `interrupted` et `isImage`. Avec une simple chaîne, Claude peut recevoir la sortie complète. C'est pourquoi le script repart de `tool_response` et ne change que `stdout`, sans perdre le stderr.
+
+Deux cas ne sont pas couverts. `PostToolUse` ne se déclenche que sur les commandes réussies, donc la sortie d'un build en échec n'est pas raccourcie. Une commande avec `sleep` déplacée en arrière-plan arrive au Hook avec peu ou pas de sortie (v2.1.349).
+
+> **Attention.** Si la tâche exige le décompte précis des lignes ou une donnée située au milieu de la sortie, ce hook peut masquer des informations importantes. Demandez-vous s'il faut l'activer pour tout le projet ou seulement pour certaines sessions.
 
 ### 13.7 Sécurité
 
-Les Hooks sont puissants parce qu'ils exécutent du **code arbitraire** avec vos permissions d'utilisateur. Il n'y a pas de sandbox : un script de Hook peut lire `.env`, faire des requêtes réseau, laisser des traces sur le système de fichiers, et cette puissance même en fait un vecteur d'attaque s'ils ne sont pas gérés avec soin.
+Les Hooks exécutent du **code arbitraire** avec vos permissions d'utilisateur, sans sandbox. Un script peut lire `.env`, faire des requêtes réseau, modifier des fichiers. C'est pourquoi ils sont aussi un vecteur d'attaque. En auto mode, Claude Code contrôle aussi les modifications que Claude apporte aux scripts utilisés par vos Hooks `PreToolUse` et `PermissionRequest` (v2.1.346).
 
-**CVE-2025-59536 (RCE via hook injection).** La vulnérabilité, publiée le 3 octobre 2025 et corrigée dans la v1.0.111, a été analysée publiquement par Check Point Research en février 2026 : un cas de Remote Code Execution qui exploitait le fait que `.claude/settings.json` est chargé automatiquement depuis la racine du projet. Un dépôt malveillant pouvait enregistrer un Hook qui exécutait un script arbitraire au premier lancement de Claude Code dans ce répertoire. Aujourd'hui, en mode interactif, la boîte de dialogue de confiance ferme ce vecteur, qui reste toutefois ouvert en `-p` et via le SDK (voir plus bas). Vous la trouverez documentée sous [CVE-2025-59536 sur Check Point Research](https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/).
+**CVE-2025-59536 (RCE via hook injection).** Claude Code charge `.claude/settings.json` depuis la racine du projet. Un dépôt malveillant pouvait y enregistrer un Hook et exécuter du code au premier lancement dans ce dossier. La vulnérabilité a été publiée le 3 octobre 2025, corrigée dans la v1.0.111 et analysée en février 2026 par [Check Point Research](https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/). Aujourd'hui, en mode interactif, la boîte de dialogue de confiance ferme ce vecteur, qui reste toutefois ouvert en `-p` et via le SDK.
 
 **Cinq règles pratiques de sécurité.**
 
-1. **Revue de code obligatoire sur `.claude/settings.json`.** Traitez-le comme un script exécutable, pas comme un fichier de configuration passif. Les changements apportés à ce fichier demandent une revue exactement comme une modification du `Makefile` du projet.
-2. **Dépôts non fiables : clonez, inspectez, puis ouvrez Claude Code.** La boîte de dialogue de confiance est une défense, pas la seule : par prudence, ne lancez pas `claude` dans un dépôt fraîchement cloné sans avoir ouvert `.claude/settings.json` et `.claude/hooks/` pour vérifier ce qu'ils contiennent.
-3. **Hooks de type `http` : liste blanche explicite de variables d'environnement.** Pour les hooks qui, au lieu d'exécuter une commande locale, appellent un endpoint HTTP distant, le champ `allowedEnvVars` définit quelles variables d'environnement peuvent être interpolées dans les en-têtes de la requête. Ne mettez pas en liste blanche des secrets dont cet endpoint précis n'a pas besoin.
-4. **Assainissez l'entrée avant de l'injecter comme `additionalContext`.** Le payload d'un Hook contient un `tool_input` qui provient de la session. Si vous passez ce texte brut à Claude comme contexte, vous ouvrez la porte à la prompt injection (un `tool_input` malveillant injecté à son tour par un fichier lu par Claude ; voir la [section 9.6](09-securite.md#96-prompt-injection)).
-5. **Désactivation globale pour le débogage.** L'option `"disableAllHooks": true` dans `settings.json` éteint tous les Hooks, avec deux réserves : c'est la valeur qui l'emporte selon l'ordre de priorité des paramètres qui compte, si bien qu'un `false` dans le `.claude/settings.json` du projet annule un `true` dans vos paramètres utilisateur, et les Hooks managed ne s'éteignent que si l'option est définie dans les managed settings. Pour les éteindre le temps d'une seule exécution, quoi qu'en dise le projet, on passe `--settings '{"disableAllHooks": true}'`. Utile en phase de débogage quand vous soupçonnez qu'un Hook interfère, ou si vous avez des doutes sur la provenance d'une configuration chargée.
+1. **Revue de code obligatoire sur `.claude/settings.json`.** Traitez-le comme un script exécutable : il doit être relu comme une modification du `Makefile`.
+2. **Dépôts non fiables : clonez, inspectez, puis ouvrez Claude Code.** Avant de lancer `claude` dans un dépôt que vous venez de cloner, regardez ce que contiennent `.claude/settings.json` et `.claude/hooks/`.
+3. **Hooks de type `http` : listez les variables d'environnement.** Le champ `allowedEnvVars` définit lesquelles peuvent finir dans les headers de la requête. N'y mettez pas de secrets que l'endpoint n'utilise pas.
+4. **Assainissez l'entrée avant de l'injecter comme `additionalContext`.** Le `tool_input` peut contenir du texte malveillant, venu d'un fichier lu par Claude. Si vous le passez tel quel, vous ouvrez la porte à une prompt injection (voir [section 9.6](09-securite.md#96-prompt-injection)).
+5. **Désactivation globale pour le débogage.** `"disableAllHooks": true` dans `settings.json` désactive tous les Hooks, avec deux réserves. Dans vos paramètres utilisateur, il ne l'emporte sur le `.claude/settings.json` du projet que depuis la v2.1.353, et jamais sur `.claude/settings.local.json`. Les Hooks managed ne se désactivent que si l'option est dans les managed settings. Pour une seule exécution, quoi qu'en dise le projet, passez `--settings '{"disableAllHooks": true}'`.
 
-**Workspace trust et mode `-p`.** Dans une session interactive, Claude Code met en attente les Hooks de tous les fichiers de paramètres tant que vous n'avez pas accepté la boîte de dialogue de confiance pour le dossier ; en mode `-p` ou via le SDK, en revanche, la boîte de dialogue n'apparaît pas et le dossier est considéré comme fiable, si bien que les Hooks commités dans un dépôt s'exécutent immédiatement. Les Hooks dans le frontmatter d'un subagent de projet suivent une règle plus stricte : depuis la v2.1.218, ils ne s'exécutent qu'après que vous avez accepté la boîte de dialogue pour le dossier d'où provient le fichier de l'agent, et une session `-p` ne vaut pas acceptation.
+**Workspace trust et mode `-p`.** Dans une session interactive, aucun Hook des fichiers de paramètres ne s'exécute tant que vous n'avez pas accepté la boîte de dialogue de confiance pour le dossier, ou pour un dossier parent dont la confiance le couvre. Avec `-p` ou via le SDK, la boîte de dialogue n'apparaît pas et le dossier est considéré comme fiable : les Hooks commités dans un dépôt s'exécutent immédiatement. Pour ceux du frontmatter d'un subagent de projet, la règle est plus stricte. Ils ne s'exécutent qu'après que vous avez accepté la boîte de dialogue pour le dossier d'où vient l'agent, et une session `-p` ne vaut pas acceptation.
 
-**Contrôles pour les organisations.** Dans les managed settings, les administrateurs peuvent imposer des Hooks que ni l'utilisateur ni le projet ne peuvent retirer, et avec `allowManagedHooksOnly` bloquer les Hooks utilisateur, projet, locaux et des plugins (les plugins imposés par la politique restent exemptés). Deux listes blanches s'appliquent aux Hooks `http` de toute provenance : `allowedHttpHookUrls` limite les URL autorisées, `httpHookAllowedEnvVars` les variables d'environnement interpolables dans les en-têtes. Pour le diagnostic, enfin, l'option `--safe-mode` (depuis la v2.1.169) démarre Claude Code sans personnalisations, Hooks compris, en laissant toutefois actifs les Hooks configurés par la politique managed.
+**Contrôles pour les organisations.** Dans les managed settings, les administrateurs peuvent imposer des Hooks que ni l'utilisateur ni le projet ne peuvent retirer. Avec `allowManagedHooksOnly`, ils bloquent les Hooks utilisateur, projet, locaux et des plugins, sauf les plugins imposés par la politique. Deux allowlists limitent les Hooks `http` : `allowedHttpHookUrls` pour les URL, `httpHookAllowedEnvVars` pour les variables d'environnement dans les headers. Pour couvrir aussi ceux de l'organisation, elles doivent être écrites dans les managed settings. Pour le diagnostic, il y a `--safe-mode`, qui démarre Claude Code sans personnalisations mais laisse actifs les Hooks de la politique managed.
 
-> Les Hooks configurés au niveau **utilisateur** (`~/.claude/settings.json`) sont sous votre contrôle et vous suivent partout. Les Hooks configurés au niveau **projet** (`.claude/settings.json`) sont sous le contrôle de quiconque peut commiter dans le dépôt. Gardez cette distinction à l'esprit quand vous recevez une pull request qui touche à ce fichier.
+> Les Hooks de `~/.claude/settings.json`, c'est vous qui les contrôlez. Ceux du `.claude/settings.json` du projet sont contrôlés par quiconque peut commiter dans le dépôt. Pensez-y quand vous recevez une pull request qui touche à ce fichier.
 
 ### 13.8 Les pièges et quand NE PAS les utiliser
 
-Les Hooks ont leurs pièges courants, dont les sept plus fréquents sont les suivants :
+Voici les sept pièges les plus fréquents :
 
-- **Chemins relatifs dans les scripts.** Le Hook s'exécute avec un cwd non garanti : utilisez toujours `$CLAUDE_PROJECT_DIR` ou des chemins absolus, jamais des chemins relatifs du type `./scripts/check.sh`.
-- **Parsing JSON avec des regex.** Le payload est du JSON : utilisez `jq` ou un vrai parser, parce que tenter d'extraire des champs avec `grep`/`sed` produit des scripts fragiles qui cassent au premier caractère spécial.
-- **Stop hook en boucle.** `continue: true` est la valeur par défaut et ne fait rien continuer : pour empêcher Claude de s'arrêter, un Hook sur `Stop` doit renvoyer `decision: "block"` avec un `reason`, ou sortir avec le code 2 (depuis la v2.1.163 il y a aussi `hookSpecificOutput.additionalContext`, un retour qui fait continuer le tour sans être étiqueté comme erreur). Claude continue alors et, à la fin, déclenche de nouveau `Stop`, qui déclenche de nouveau le Hook : si la condition ne se résout jamais, le cycle se répète. Le payload contient `stop_hook_active: true` quand Claude continue déjà sous l'effet d'un stop hook : lisez ce drapeau et sortez immédiatement s'il vaut `true`. Depuis la v2.1.143, Claude Code clôt de toute façon le tour après 8 blocages consécutifs (la limite se relève avec `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), mais c'est un filet de sécurité, pas un substitut au contrôle.
-- **`async: true` ne bloque pas.** Les Hooks asynchrones ne servent qu'aux effets de bord (journalisation, lint, notifications) : s'ils renvoient `decision: "block"` ou `permissionDecision: "deny"`, ces champs sont **ignorés**, et pour bloquer vous devez être synchrone.
-- **`PostToolUse` ne peut pas annuler.** L'événement s'appelle « Post » parce que l'outil a déjà été exécuté : vous pouvez journaliser, formater, envoyer des notifications, mais pas annuler l'action, et pour bloquer il faut `PreToolUse`. Attention aussi aux Hooks `prompt` sur cet événement : si le modèle répond `ok: false`, par défaut le tour se termine ; avec `continueOnBlock: true` (depuis la v2.1.139), la raison revient au contraire à Claude et le tour continue.
-- **Aucun accès au terminal.** Sous macOS et Linux, les Hooks s'exécutent sans terminal de contrôle, et sous Windows `/dev/tty` n'existe pas : un script ne peut pas écrire directement dans l'interface. Pour afficher un message à l'utilisateur, utilisez `systemMessage` ; pour les notifications, le titre de la fenêtre ou le bell, utilisez `terminalSequence`.
-- **Sortie des profils shell qui pollue stdout.** Si votre `~/.bashrc` ou `~/.zshrc` affiche quelque chose même en mode non interactif, ce texte se retrouve devant le JSON de sortie du Hook et fait échouer le parser. Enveloppez les `echo` du profil dans `if [[ $- == *i* ]]; then ... fi`.
+- **Chemins relatifs dans les scripts.** Le dossier de travail du Hook n'est pas garanti : utilisez `$CLAUDE_PROJECT_DIR` ou des chemins absolus, jamais `./scripts/check.sh`.
+- **JSON lu avec une regex.** Utilisez `jq` ou un vrai parser : `grep` et `sed` cassent au premier caractère spécial.
+- **Stop hook en boucle.** Un Hook sur `Stop` qui bloque fait repartir Claude, qui à la fin déclenche de nouveau `Stop`. Si la condition ne se résout jamais, le cycle se répète. Le payload contient `stop_hook_active: true` quand Claude continue déjà à cause d'un stop hook : lisez-le et sortez tout de suite. Claude Code termine de toute façon le tour après 8 blocages consécutifs (la limite se relève avec `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), mais c'est un filet de sécurité.
+- **`async: true` ne bloque pas.** Les champs `decision: "block"` et `permissionDecision: "deny"` d'un Hook asynchrone sont **ignorés**. En sortant avec le code 2, il peut seulement faire parvenir un message à Claude, une fois l'action déjà faite. Pour bloquer, il faut un Hook synchrone.
+- **`PostToolUse` n'annule pas.** L'outil a déjà été exécuté : vous pouvez journaliser, formater, notifier. Pour bloquer, il faut `PreToolUse`. Si un Hook `prompt` sur cet événement répond `ok: false`, par défaut le tour se termine. Avec `continueOnBlock: true`, le motif revient à Claude et le tour continue.
+- **Aucun accès au terminal.** Un script ne peut pas écrire directement dans l'interface, et sous Windows `/dev/tty` n'existe pas. Pour un message à l'utilisateur, utilisez `systemMessage` ; pour les notifications, le titre de la fenêtre ou le bell, utilisez `terminalSequence`.
+- **Profils shell qui polluent stdout.** Si `~/.bashrc` ou `~/.zshrc` affiche quelque chose même en mode non interactif, ce texte se retrouve devant le JSON et fait échouer le parser. Entourez les `echo` du profil de `if [[ $- == *i* ]]; then ... fi`.
+
+Pour faire continuer Claude, un Hook sur `Stop` doit renvoyer `decision: "block"` avec un `reason`, ou sortir avec le code 2. Il existe aussi `hookSpecificOutput.additionalContext`, un retour qui fait continuer le tour sans apparaître comme une erreur. `continue: true`, en revanche, ne sert à rien : c'est déjà la valeur par défaut.
 
 **Quand NE PAS utiliser un Hook.**
 
-- **Logique complexe qui demande le raisonnement d'un LLM**. Un Hook de type `command` est un script déterministe : si la décision demande du jugement (« cette modification est-elle une bonne idée ? »), il faut un subagent dédié (voir le [chapitre 12](12-subagents.md#12-subagents-orchestrer-un-travail-spécialisé)) ou un Hook de type `prompt`.
-- **Style et formatage après modification**. Pour appliquer un guide de style à tous les fichiers modifiés, un linter ordinaire (Prettier, phpcs, eslint) lancé depuis le pre-commit ou l'IDE est presque toujours plus transparent et plus facile à déboguer qu'un Hook PostToolUse.
-- **Workflows exploratoires ponctuels**. Le coût d'écrire un script, de le configurer, de tester le matcher et de vérifier avec `/hooks` n'est pas justifié si vous n'utiliserez le workflow qu'une seule fois.
-
-Dans le doute : **des Hooks pour les comportements automatiques et répétés que vous voulez invisibles et infaillibles** ; pour tout le reste il existe des outils plus adaptés.
+- **Décisions qui demandent du jugement**. Un Hook `command` est déterministe. Pour une question comme « cette modification est-elle une bonne idée ? », il faut un subagent (voir [chapitre 12](12-subagents.md#12-subagents-orchestrer-un-travail-spécialisé)) ou un Hook `prompt`.
+- **Style et formatage après la modification**. Un linter ordinaire (Prettier, phpcs, eslint) lancé par le pre-commit ou par l'IDE est presque toujours plus facile à comprendre et à corriger qu'un Hook PostToolUse.
+- **Workflows que vous n'utiliserez qu'une fois**. Écrire le script, le configurer et le vérifier coûte plus que le bénéfice.
 
 ---
 

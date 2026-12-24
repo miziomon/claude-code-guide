@@ -261,7 +261,7 @@ Le fonti da cui vengono i fatti del libro, utili anche per controllare che cosa 
 - **OpenCode, Claude Agent**: https://opencode.ai/docs/claude-agent
 - **OpenCode, passaggio dalla versione 1**: https://opencode.ai/docs/migrate-v1
 
-**Il resto del panorama (sezione 16.6):**
+**Il resto del panorama (sezione 16.6; DeepSeek Harness e Harness²: vedi 1.6):**
 
 - **Google, transizione da Gemini CLI ad Antigravity CLI**: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/
 - **Gemini CLI, repository**: https://github.com/google-gemini/gemini-cli
@@ -286,7 +286,6 @@ Le fonti da cui vengono i fatti del libro, utili anche per controllare che cosa 
 - **Warp diventa open source (aprile 2026)**: https://www.warp.dev/newsroom/2026/4/28/warp-open-sources-its-agentic-development-environment
 - **Aider, release**: https://github.com/Aider-AI/aider/releases
 - **Roo Code, repository archiviato**: https://github.com/RooCodeInc/Roo-Code
-- **DeepSeek Harness e Harness²**: vedi le fonti della sezione 1.6
 
 ---
 

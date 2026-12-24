@@ -420,7 +420,7 @@ In poco più di un anno Anthropic ha pubblicato oltre una dozzina di modelli. Le
 | 1° set. 2026 | Fable 5.1, Mythos 5.1 | 10 / 50 | Rileggere la cache costa un quarto |
 | 22 set. 2026 | Opus 5.5 | 4 / 20 | Scende il prezzo di Opus |
 | 28 set. 2026 | Sonnet 5.5 | 2 / 10 | Più veloce, con meno token |
-| 7 ott. 2026 | Haiku 5.5 | 0,1 / 0,5 | Il piccolo da 1M token |
+| 7 ott. 2026 | Haiku 5.5 | 0,10 / 0,50 | Il piccolo da 1M token |
 | 9 nov. 2026 | Fable 5.2, Mythos 5.2 | 8 / 40 | Fable costa il 20% in meno |
 | 21 dic. 2026 | Opus 5.6 | 4 / 20 | Il nuovo punto di partenza |
 | 21 dic. 2026 | Sonnet 5.6 | 2 / 10 | Il nuovo Sonnet per eseguire |
@@ -453,7 +453,7 @@ Parti da **Opus 5.6** e cambia solo se hai un motivo:
 - **Haiku 5.5** per i lavori ripetitivi, dove conta il costo di ogni chiamata.
 - **Fable 5.2** per i pochi lavori su cui Opus si è fermato.
 
-Fino all'estate la scala era semplice: più pagavi, più il modello era capace. Adesso non è più così lineare. Nella tabella dell'annuncio Opus 5.6 supera Fable 5.2, che costa il doppio, anche se la guida di Anthropic indica ancora Fable come il più capace. Sali di gradino solo quando una prova sul tuo codice mostra che serve.
+Fino all'estate la scala era semplice: più pagavi, più il modello era capace. Adesso non è più così lineare. Nella tabella dell'annuncio Opus 5.6 supera in quasi tutte le prove Fable 5.2, che costa il doppio, anche se la guida di Anthropic indica ancora Fable come il più capace. Sali di gradino solo quando una prova sul tuo codice mostra che serve.
 
 Anche il listino racconta solo una parte del costo. Contano altre tre cose:
 
@@ -473,7 +473,7 @@ Il **modello** è il cervello: legge il contesto, ragiona, decide il passo succe
 
 Per questo **lo stesso modello può dare risultati molto diversi in harness diversi**. Cambiano le istruzioni di sistema, gli strumenti e le loro descrizioni. Cambiano anche la compattazione del contesto e il punto in cui l'agente si ferma a chiedere.
 
-Anthropic ne ha dato una misura in [Writing effective tools for AI agents](https://www.anthropic.com/engineering/writing-tools-for-agents). Claude Sonnet 3.5 ha raggiunto lo stato dell'arte su SWE-bench Verified dopo alcuni ritocchi precisi alle *descrizioni* dei tool. Il modello era lo stesso. Già nel 2024, in [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), l'azienda consigliava di curare l'interfaccia fra agente e computer (la chiamava ACI) quanto quelle per le persone.
+Anthropic ne ha dato una misura in [Writing effective tools for AI agents](https://www.anthropic.com/research/writing-tools-for-agents). Claude Sonnet 3.5 ha raggiunto lo stato dell'arte su SWE-bench Verified dopo alcuni ritocchi precisi alle *descrizioni* dei tool. Il modello era lo stesso. Già nel 2024, in [Building effective agents](https://www.anthropic.com/research/building-effective-agents), l'azienda consigliava di curare l'interfaccia fra agente e computer (la chiamava ACI) quanto quelle per le persone.
 
 Anche Claude Code adatta l'harness al modello. Prendi gli strumenti per la lista di attività (`TaskCreate`, `TaskList` e simili). Sono attivi di default solo fino a Opus 4.7 e Sonnet 4.6 e su Haiku 4.5. I modelli più recenti, spiega la [tools reference](https://code.claude.com/docs/en/tools-reference), seguono il lavoro in più passi senza una checklist scritta, e quelle definizioni occupano contesto.
 
@@ -597,7 +597,7 @@ Leggile come **strati che si sommano**, non come fasi che si sostituiscono. Il p
 
 A giugno 2025 Tobi Lütke, CEO di Shopify, [scrive su X](https://x.com/tobi/status/1935533422589399127) di preferire «context engineering» a «prompt engineering». Secondo lui descrive meglio l'abilità centrale: fornire tutto il contesto che rende il compito risolvibile. Il 25 giugno Andrej Karpathy [rilancia](https://x.com/karpathy/status/1937902205765607626), e parla dell'arte di riempire la finestra con le informazioni giuste per il passo successivo.
 
-Il 29 settembre 2025 Anthropic formalizza il concetto in [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents). Sono le strategie per mantenere l'insieme ottimale di token durante l'inferenza. Non si cura più un solo messaggio. Si cura l'intera finestra, a ogni turno: system prompt, tool, file letti, cronologia, memoria. Nel libro ne parlano la [sezione 6.4.4](#context-engineering-scegliere-che-cosa-entra-nella-finestra), il [capitolo 7](#memoria-persistente-claude.md-e-auto-memory) su `CLAUDE.md` e Auto Memory e il [capitolo 8](#gestione-del-contesto) sulla gestione del contesto.
+Il 29 settembre 2025 Anthropic formalizza il concetto in [Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents). Sono le strategie per mantenere l'insieme ottimale di token durante l'inferenza. Non si cura più un solo messaggio. Si cura l'intera finestra, a ogni turno: system prompt, tool, file letti, cronologia, memoria. Nel libro ne parlano la [sezione 6.4.4](#context-engineering-scegliere-che-cosa-entra-nella-finestra), il [capitolo 7](#memoria-persistente-claude.md-e-auto-memory) su `CLAUDE.md` e Auto Memory e il [capitolo 8](#gestione-del-contesto) sulla gestione del contesto.
 
 #### Harness engineering
 
@@ -1922,7 +1922,7 @@ Puoi formulare bene la richiesta, ma il modello sa solo quello che gli dai. Non 
 
 Il **context engineering** è la scelta di cosa mettere a disposizione del modello prima della domanda: file, esempi, documentazione, screenshot. Se il contesto è pulito e pertinente, anche un prompt semplice funziona bene.
 
-Il termine si è affermato a metà 2025. Anthropic lo ha definito nell'articolo [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) del 29 settembre 2025. È l'insieme delle strategie per scegliere e mantenere i token migliori durante l'inferenza. Conta tutto ciò che entra nella finestra: istruzioni di sistema, tool, server MCP, dati esterni, cronologia dei messaggi. L'articolo lo presenta come l'evoluzione naturale del prompt engineering. Come le due discipline si collocano tra le altre «ingegnerie» dell'IA è il tema della [sezione 1.7](#dal-prompt-engineering-al-graph-engineering).
+Il termine si è affermato a metà 2025. Anthropic lo ha definito nell'articolo [Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) del 29 settembre 2025. È l'insieme delle strategie per scegliere e mantenere i token migliori durante l'inferenza. Conta tutto ciò che entra nella finestra: istruzioni di sistema, tool, server MCP, dati esterni, cronologia dei messaggi. L'articolo lo presenta come l'evoluzione naturale del prompt engineering. Come le due discipline si collocano tra le altre «ingegnerie» dell'IA è il tema della [sezione 1.7](#dal-prompt-engineering-al-graph-engineering).
 
 Nella chat web significa caricare PDF, allegare immagini e usare i Project per conservare brief e file di riferimento. In Claude Code passa da tre meccanismi:
 
@@ -1989,7 +1989,7 @@ Il modello non scrive subito il prompt, perché gli mancano informazioni. Prima 
 | **Context Engineering** | Il modello non conosce il tuo contesto | Hai materiale di riferimento da caricare |
 | **Meta-prompting** | Non sai bene da dove iniziare | Task nuovo, vago, da formalizzare |
 
-Nel 2026 rendono di più le istruzioni esplicite, il contesto curato e gli esempi, quando il formato li richiede. Un CoT scritto ovunque, un panel su domande chiuse o il meta-prompting su task banali aggiungono token e spesso peggiorano il risultato.
+Nel 2026 rendono di più le istruzioni esplicite, il contesto curato e, quando il formato li richiede, gli esempi. Un CoT scritto ovunque, un panel su domande chiuse o il meta-prompting su task banali aggiungono token e spesso peggiorano il risultato.
 
 ### 6.5 Specificità di Claude Code rispetto alla chat
 
@@ -2838,7 +2838,7 @@ Per decidere fatti tre domande:
 
 La scelta vale per il modello in uso e resta salvata. Finito il lavoro che chiedeva 1M, torna al valore predefinito con `/autocompact auto`.
 
-#### Quando lanciarlo
+#### Quando lanciare `/context`
 
 - **Prima di un task pesante**, come un Plan Mode su un'area grossa o un audit di molti file. Se parti già da 200.000 token, meglio saperlo subito.
 - **Quando il modello rallenta o sbaglia.** Prima di concludere che «Claude oggi è stupido», controlla il contesto.
@@ -2899,7 +2899,7 @@ Claude Code salva la scelta nelle impostazioni utente, sotto `modelSettings`, se
 
 Altre tre variabili regolano la compattazione:
 
-- `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` indica a quale percentuale della finestra di auto-compact compattare, e può solo anticipare lo scatto. Attenzione: sui modelli con 1M nativo riporta a 1M la finestra predefinita. Con 50 compatti a circa 500.000 token, non a 200.000.
+- `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` indica a quale percentuale della finestra di auto-compact compattare. A parità di finestra può solo anticipare lo scatto. Attenzione, però: sui modelli con 1M nativo riporta a 1M anche la finestra predefinita. Con 50 compatti a circa 500.000 token, non a 200.000.
 - `DISABLE_AUTO_COMPACT=1` spegne la compattazione automatica, compresa quella a riposo, e lascia `/compact`.
 - `DISABLE_COMPACT=1` le spegne tutte.
 
@@ -3072,7 +3072,7 @@ Il rischio, con troppe skill, è perdere le descrizioni di quelle che invochi me
 
 Il subagent è un'istanza separata di Claude. Riceve un task preciso, legge i file, costruisce l'analisi e restituisce solo il risultato. I file che ha letto non entrano nel contesto principale.
 
-Usalo quando stai per leggere più di 10-20 file per un output di poche righe. Funziona bene in parallelo. Tre subagent su tre aree del codebase finiscono prima di un solo main agent che le esplora in sequenza, e il contesto principale resta leggero.
+Usalo quando stai per leggere più di 20 file per un output di poche righe. Funziona bene in parallelo. Tre subagent su tre aree del codebase finiscono prima di un solo main agent che le esplora in sequenza, e il contesto principale resta leggero.
 
 Il subagent non vede le analisi e i ragionamenti già fatti dal main agent. Fanno eccezione i fork, che ereditano la conversazione (vedi [capitolo 12](#subagent-orchestrare-lavoro-specializzato)). Se una decisione richiede i dettagli dei file originali, non delegare.
 
@@ -3186,7 +3186,7 @@ Riguarda solo la conversazione principale, non i subagent, e `/clear` la azzera 
 - **Miss frequenti**: il prefisso cambia di continuo. Cerca un cambio di modello o di effort, un server MCP collegato a metà sessione con i tool caricati subito, una compattazione appena avvenuta.
 - **Nessun dato di cache**: la riga termina con `no prompt caching reported by the API`. Controlla gateway e provider, che potrebbero rimuovere i marcatori di cache.
 
-Nelle sessioni lunghe lanciala ogni 15-20 turni. Con un abbonamento vedi anche quanto pesano skill, subagent, plugin e singoli server MCP. La schermata segnala i comportamenti che incidono per almeno il 10%, come il contesto lungo o i miss di cache. Se un turno è molto pesante, lì Claude ha letto qualcosa di voluminoso: la prossima volta delegalo a un subagent (vedi [sezione 8.6](#subagent-la-strategia-strutturale)).
+Nelle sessioni lunghe lancia `/usage` ogni 15-20 turni. Con un abbonamento vedi anche quanto pesano skill, subagent, plugin e singoli server MCP. La schermata segnala i comportamenti che incidono per almeno il 10%, come il contesto lungo o i miss di cache. Se un turno è molto pesante, lì Claude ha letto qualcosa di voluminoso: la prossima volta delegalo a un subagent (vedi [sezione 8.6](#subagent-la-strategia-strutturale)).
 
 #### Env var rilevanti
 
@@ -3251,7 +3251,7 @@ Gli strati sono cinque, dal più vicino al kernel al più vicino all'utente:
 
 1. **Sandbox del sistema operativo** (`/sandbox`, chiavi `sandbox.*` → 9.8): il sistema limita i file e i domini di rete raggiungibili dai comandi shell e dai loro processi figli. È spenta finché non la attivi.
 2. **Permessi dichiarativi** (`settings.json` → 9.2-9.3): le regole `allow`, `ask` e `deny` dicono che cosa parte senza chiedere, che cosa richiede una conferma e che cosa viene rifiutato. Il prompt non le cambia.
-3. **Hook programmatici** (`PreToolUse`, `PostToolUse` → 9.6 e cap. 13): script che ispezionano una tool call prima o dopo l'esecuzione. Un hook `PreToolUse` può bloccarla con un JSON di risposta. Leggono anche gli argomenti della chiamata, quindi sono lo strato più flessibile.
+3. **Hook programmatici** (`PreToolUse`, `PostToolUse` → 9.6 e cap. 13): script che ispezionano una tool call prima o dopo l'esecuzione. Un hook `PreToolUse` può bloccarla con un JSON di risposta o uscendo con il codice 2. Leggono anche gli argomenti della chiamata, quindi sono lo strato più flessibile.
 4. **Modalità di permesso** (→ 9.5): decidono quante conferme servono prima di agire. Al 22 dicembre 2026 sono sei:
     - `default`, etichettata *Manual* nell'interfaccia: chiede conferma per quasi tutto ciò che non è lettura;
     - `acceptEdits`: approva le modifiche ai file e comandi comuni come `mkdir`, `cp` e anche `rm` nella directory di lavoro. `mv` invece chiede conferma (dalla v2.1.340): in un run senza operatore aggiungi una regola `Bash(mv *)`;
@@ -3376,7 +3376,7 @@ Nella pratica servono questi dettagli:
 - **Dove impostarlo**: `"defaultMode": "auto"` funziona da `~/.claude/settings.json` o dalle impostazioni gestite. Viene ignorato in `.claude/settings.json` e `.claude/settings.local.json` del progetto, così un repository clonato non può toglierti i prompt da solo.
 - **Come spegnerlo**: `disableAutoMode` impostato a `"disable"` (accettato anche come `permissions.disableAutoMode`) toglie `auto` dal ciclo di `Shift+Tab`. Le sessioni che partirebbero in auto mode partono in Manual. Funziona da qualunque file di impostazioni, ma solo nelle impostazioni gestite (sezione 9.8) gli utenti non possono aggirarlo.
 
-L'auto mode riduce i prompt, **non garantisce la sicurezza**. La documentazione lo consiglia per i task di cui condividi la direzione generale, non al posto della revisione sulle operazioni delicate. Se vuoi soltanto meno interruzioni, preferiscilo al flag descritto qui sotto. Lo attivi con `Shift+Tab` oppure all'avvio con `claude --permission-mode auto`.
+L'auto mode riduce i prompt, **non garantisce la sicurezza**. La documentazione lo consiglia per i task in cui ti fidi della direzione generale, non al posto della revisione sulle operazioni delicate. Se vuoi soltanto meno interruzioni, preferiscilo al flag descritto qui sotto. Lo attivi con `Shift+Tab` oppure all'avvio con `claude --permission-mode auto`.
 
 **`--dangerously-skip-permissions`** (equivalente a `--permission-mode bypassPermissions`) salta le conferme. È utile per:
 
@@ -3776,7 +3776,7 @@ Sono istruzioni dettagliate, con cui Claude organizza il lavoro usando i suoi to
 
 Tra le più recenti c'è `/ship`: apre la pull request, revisiona le modifiche e poi corregge ciò che emerge da commenti e controlli. Il merge resta a te. `/steward` fa lo stesso su una pull request già aperta, senza la revisione iniziale. `/design` e `/slides` creano bozze di interfacce e presentazioni come artifact.
 
-Se scrivi una tua skill di nome `verify`, personale o di progetto, Claude la lancia prima dei commit (v2.1.286). Lo stesso vale per una skill di nome `simplify`. Fanno eccezione quelli di sola documentazione o di soli test.
+Se scrivi una tua skill di nome `verify`, personale o di progetto, Claude la lancia prima dei commit (v2.1.286). Lo stesso vale per una skill di nome `simplify`. Fanno eccezione i commit di sola documentazione o di soli test.
 
 La seconda famiglia sta nel repository pubblico [`github.com/anthropics/skills`](https://github.com/anthropics/skills): `pdf`, `docx`, `pptx`, `xlsx` e le altre descritte sotto **non fanno parte di Claude Code**. Il repository è anche un marketplace di plugin (vedi la [sezione 10.4](#installare-e-gestire-le-skill)), quindi si installano così:
 
@@ -4362,7 +4362,7 @@ A dicembre 2026 molti fornitori pubblicano **server remoti ufficiali**: li aggiu
 - **DBHub** (`@bytebase/dbhub`): collega Claude a un database relazionale (PostgreSQL e altri) con la stringa di connessione passata in `--dsn`. Così può anche scrivere: per esplorare uno staging senza rischi usa un utente di sola lettura.
 - **Playwright MCP** (`@playwright/mcp`): automazione del browser, con navigazione, screenshot e interazione con le pagine. Si abbina alla skill `webapp-testing` (cap. 10).
 - **Slack** (remoto, `https://mcp.slack.com/mcp`): legge i canali e invia messaggi, utile per notifiche a fine task o report automatici.
-- **Sentry** (remoto, `https://mcp.sentry.dev/mcp`): recupera lo stack trace di un'eccezione recente e lo passa a Claude per il bug fix (cap. 15.2, Bug hunting con TDD).
+- **Sentry** (remoto, `https://mcp.sentry.dev/mcp`): recupera lo stack trace di un'eccezione recente e lo passa a Claude per il bug fix (sezione 15.2, Bug hunting con TDD).
 - **Linear** (`https://mcp.linear.app/mcp`) / **Notion** (`https://mcp.notion.com/mcp`): ticket system e knowledge base, remoti e ufficiali. Claude legge il contesto di un task da Linear e produce la PR collegata.
 
 La regola di scelta è questa. Per un problema locale bastano i tool nativi o una skill. Per un servizio esterno cerca prima un MCP esistente, meglio se pubblicato dal fornitore. Scrivine uno custom solo se non lo trovi.
@@ -5785,7 +5785,7 @@ claude plugin list
 claude plugin uninstall <nome-plugin>@<marketplace>
 ```
 
-Attenzione alla forma del comando. Con `<nome-plugin>@<nome-marketplace>`, digitato nel terminale, il plugin si installa subito a scope user (v2.1.339). Lo stesso vale per l'indirizzo di un repository (v2.1.337). Nessuna conferma: il controllo va fatto prima ([sezione 14.7](#sicurezza-dei-plugin-di-terzi)).
+Attenzione alla forma del comando. Con `<nome-plugin>@<nome-marketplace>`, digitato in una sessione nel terminale, il plugin si installa subito a scope user (v2.1.339). Lo stesso vale per l'indirizzo di un repository (v2.1.337). Nessuna conferma: il controllo va fatto prima ([sezione 14.7](#sicurezza-dei-plugin-di-terzi)).
 
 Per leggere che cosa installi, scrivi solo il nome del plugin oppure sceglilo dal pannello `/plugin`. Il dettaglio mostra la descrizione e, quando disponibile, la voce **Will install** con comandi, agent, skill, hook e server che verranno aggiunti. Per i plugin del marketplace ufficiale trovi anche **Last updated** e **Context cost**. Quest'ultimo stima i token aggiunti a ogni turno e quelli caricati quando skill e agent entrano in gioco. Da lì scegli lo scope:
 
@@ -5958,7 +5958,7 @@ Un mod può intervenire in tre modi:
 - **Ridisegnare ciò che Claude Code disegna già**: i messaggi, la riga di una chiamata a un tool, lo spinner, la finestra in cui Claude pone domande, i suggerimenti e le etichette nel footer.
 - **Intervenire sul comportamento**: sospendere una chiamata a un tool per farti una domanda, rispondere senza eseguirlo, riscrivere un prompt, inviare una richiesta a un modello diverso. Può anche aggiungere un comando `/` che esegue subito il tuo codice, anche mentre Claude sta lavorando.
 
-Due zone sono più protette: la casella in cui scrivi e la richiesta di permesso. Dalla v2.1.333 un mod può disegnare una spiegazione **sopra** la richiesta, ma non cambiare ciò che il dialog ti mostra. Nella casella può cambiare il testo d'esempio e intercettare i tasti, Invio compreso, ma non ridisegnarla.
+Due zone sono più protette: la casella in cui scrivi e la richiesta di permesso. Dalla v2.1.333 un mod può disegnare una spiegazione **sopra** la richiesta, ma non cambiare ciò che il dialog ti mostra. Nella casella può cambiare il testo d'esempio e intercettare i tasti, Enter compreso, ma non ridisegnarla.
 
 #### Un esempio: una banda con i consumi sempre in vista
 
@@ -6153,8 +6153,9 @@ Per leggere i singoli argomenti usa `$ARGUMENTS[0]`, `$ARGUMENTS[1]` e così via
 
 #### Esempio base: audit di sicurezza
 
+Il file è `.claude/commands/security-audit.md`:
+
 ```markdown
-<!-- .claude/commands/security-audit.md -->
 ---
 description: Audit OWASP top-10 per il codice PHP del plugin
 allowed-tools: Read, Grep, Glob
@@ -6172,8 +6173,9 @@ fix suggerito.
 
 #### Ricetta: `/audit-context` — snapshot del consumo prima di un task pesante
 
+Il file è `.claude/commands/audit-context.md`:
+
 ```markdown
-<!-- .claude/commands/audit-context.md -->
 ---
 description: "Snapshot contesto: dimensioni config, server MCP attivi"
 allowed-tools: Bash, Read
@@ -6197,8 +6199,9 @@ Con il tool Skill, invece, Claude può invocare le skill, i custom command e le 
 
 #### Ricetta: `/snapshot` — preservare lo stato prima di compattare
 
+Il file è `.claude/commands/snapshot.md`:
+
 ```markdown
-<!-- .claude/commands/snapshot.md -->
 ---
 description: Salva un brief della sessione in docs/snapshots/ prima di /compact
 allowed-tools: Bash, Write
@@ -6369,7 +6372,7 @@ Ogni sessione in più consuma i limiti dell'abbonamento come una sessione intera
 
 Due sessioni sullo stesso repository possono sovrascriversi le modifiche a vicenda. Per evitarlo c'è `claude -w <nome>` (forma lunga `--worktree`), che avvia Claude in un **git worktree** isolato sotto `.claude/worktrees/<nome>`. È un checkout separato, su un proprio branch; serve almeno un commit nel repository. Due terminali con due nomi diversi danno due sessioni che non si toccano.
 
-Per non tenere aperti dieci terminali c'è l'**agent view** (in research preview), che si apre con `claude agents`. Mostra tutte le sessioni in background, divise fra quelle che lavorano, quelle che aspettano una risposta e quelle concluse. Ogni prompt digitato lì avvia una nuova sessione. Con la barra spaziatrice vedi l'ultimo output e rispondi senza entrare, con `Invio` apri la conversazione completa.
+Per non tenere aperti dieci terminali c'è l'**agent view** (in research preview), che si apre con `claude agents`. Mostra tutte le sessioni in background, divise fra quelle che lavorano, quelle che aspettano una risposta e quelle concluse. Ogni prompt digitato lì avvia una nuova sessione. Con la barra spaziatrice vedi l'ultimo output e rispondi senza entrare, con `Enter` apri la conversazione completa.
 
 Una sessione può andare in background in tre modi:
 
@@ -6595,7 +6598,7 @@ Il comando `/import` porta in Codex istruzioni, impostazioni, skill, hook, subag
 
 **UX.** La CLI ha molti slash command: `/model`, `/permissions`, `/plan`, `/goal`, `/review`, `/compact`, `/resume`, `/fork`, `/mcp`, `/skills`, `/hooks`. Per script e CI c'è la modalità non interattiva `codex exec`. Puoi allegare immagini e passare una sessione all'app desktop con `/app`. Il comando `/review` controlla le modifiche senza toccare i file.
 
-**Contesto e costi.** `/compact` riassume la conversazione, e la compattazione automatica scatta a una soglia configurabile. Sull'API i quattro modelli citati sopra hanno una finestra di 1,05 milioni di token e un output massimo di 128K. In Codex il contesto predefinito è più piccolo: 272.000 token per GPT-6.3 Astra e 500.000 per GPT-6.2 Sol.
+**Contesto e costi.** `/compact` riassume la conversazione, e la compattazione automatica scatta a una soglia configurabile. Sull'API GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra e GPT-6 Luna hanno una finestra di 1,05 milioni di token e un output massimo di 128K. In Codex il contesto predefinito è più piccolo: 272.000 token per GPT-6.3 Astra e 500.000 per GPT-6.2 Sol.
 
 Codex è incluso in tutti i piani ChatGPT, con differenze sostanziali (prezzi al 22 dicembre 2026):
 
@@ -7285,7 +7288,7 @@ Le fonti da cui vengono i fatti del libro, utili anche per controllare che cosa 
 - **OpenCode, Claude Agent**: https://opencode.ai/docs/claude-agent
 - **OpenCode, passaggio dalla versione 1**: https://opencode.ai/docs/migrate-v1
 
-**Il resto del panorama (sezione 16.6):**
+**Il resto del panorama (sezione 16.6; DeepSeek Harness e Harness²: vedi 1.6):**
 
 - **Google, transizione da Gemini CLI ad Antigravity CLI**: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/
 - **Gemini CLI, repository**: https://github.com/google-gemini/gemini-cli
@@ -7310,7 +7313,6 @@ Le fonti da cui vengono i fatti del libro, utili anche per controllare che cosa 
 - **Warp diventa open source (aprile 2026)**: https://www.warp.dev/newsroom/2026/4/28/warp-open-sources-its-agentic-development-environment
 - **Aider, release**: https://github.com/Aider-AI/aider/releases
 - **Roo Code, repository archiviato**: https://github.com/RooCodeInc/Roo-Code
-- **DeepSeek Harness e Harness²**: vedi le fonti della sezione 1.6
 
 ---
 
@@ -7337,8 +7339,8 @@ I numeri di versione di questo libro vengono solo da lì. Se la documentazione n
 | v2.1.59 | Auto Memory si gestisce con `/memory` (sezione 7.8) |
 | v2.1.63 | Hook di tipo `http` (sezione 13.2) |
 | v2.1.105 | Un hook `PreCompact` può bloccare la compattazione (sezione 13.3) |
-| v2.1.111 | Opus 4.7 con il livello di effort `xhigh`; auto mode per gli abbonati Max (Allegato D) |
-| v2.1.117 | Nei build nativi per macOS e Linux i tool `Glob` e `Grep` lasciano il posto a `bfs` e `ugrep` via Bash (sezione 5.3) |
+| v2.1.111 | Opus 4.7 con il livello di effort `xhigh`; auto mode per gli abbonati Max |
+| v2.1.117 | Nei build nativi per macOS e Linux i tool `Glob` e `Grep` lasciano il posto a `bfs` e `ugrep` via Bash (sezione 1.6) |
 | v2.1.118 | Hook di tipo `mcp_tool` (sezione 13.2) |
 | v2.1.120 | Su Windows Git for Windows non è più obbligatorio: in sua assenza la shell è PowerShell (sezione 2.4) |
 | v2.1.139 | `/goal`: condizione di completamento verificata a ogni turno (sezione 15.12) |
@@ -7469,7 +7471,7 @@ Usalo per migrazioni enormi e problemi aperti, dopo aver provato Opus 5.6.
 
 Opus 5.6 costa **4/20**, come Opus 5.5, e lo sostituisce come punto di partenza. Dalla v2.1.354 è il default dei piani Pro, Max, Ultra e Team e dell'API. Sul piano Enterprise il default resta Opus 5.5, e i modelli 5.6 si possono scegliere solo dopo che un amministratore li ha abilitati.
 
-Il guadagno si vede soprattutto a effort `medium`, che è il default. Su FrontierCode 2.0 passa dal 31% di Opus 5.5 al 56%, con un costo per esecuzione più basso. Nella tabella dell'annuncio è anche davanti a Fable 5.2 in quasi tutte le prove, a metà prezzo. Sono numeri di Anthropic: prima di cambiare abitudini fai una prova sul tuo codice.
+Il guadagno si vede soprattutto a effort `medium`, che è il default. Su FrontierCode 2.0, a quel livello, passa dal 31% di Opus 5.5 al 56%, con un costo per esecuzione più basso. Nella tabella dell'annuncio è anche davanti a Fable 5.2 in quasi tutte le prove, a metà prezzo. Sono numeri di Anthropic: prima di cambiare abitudini fai una prova sul tuo codice.
 
 Quando passi da Opus 5.5 controlla quattro cose:
 
@@ -7482,7 +7484,7 @@ Per tornare indietro basta `/model claude-opus-5-5`.
 
 ### Sonnet 5.6 (21 dicembre 2026)
 
-Sonnet 5.6 costa **2/10**, come Sonnet 5.5. È il modello dell'alias `sonnet` dalla v2.1.354 e quello che esegue i piani di `opusplan`. Su FrontierCode 2.0 sale dal 42,2% al 52,1%. Su Terminal-Bench 4.1 invece scende di poco, dal 68,8% al 67,9%.
+Sonnet 5.6 costa **2/10**, come Sonnet 5.5. È il modello dell'alias `sonnet` dalla v2.1.354 e quello che esegue i piani di `opusplan`. Su FrontierCode 2.0, all'effort più alto, sale dal 42,2% al 52,1%. Su Terminal-Bench 4.1 invece scende di poco, dal 68,8% al 67,9%.
 
 Il listino è uguale, il conto no. Con le impostazioni di Claude Code costa circa il 10% in più di Sonnet 5.5, perché carica più tool nel contesto. Se il costo conta, prova l'effort `low`: secondo Anthropic costa meno che a `medium` e dà spesso risultati migliori di Sonnet 5.5.
 

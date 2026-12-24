@@ -1,6 +1,6 @@
 # Practical Guide to Claude Code CLI
 
-> **Version 6.2.2 — October 2026** — verified on Claude Code v2.1.311
+> **Version 6.3.0 — December 2026** — verified on Claude Code v2.1.355
 > License [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [7. Persistent memory: CLAUDE.md and Auto Memory](07-memory.md) | [Index](README.md) | [9. Security, permissions, and guardrails](09-security.md) →
@@ -9,73 +9,98 @@
 
 ## 8. Context management
 
-The context window is Claude Code's most precious resource, and the one most users handle worst. Understanding what fills it, how it degrades when it is too full, and how to intervene before it becomes a problem, is the difference between casual use and professional use of the CLI.
+The context window is Claude Code's most precious resource, and the one many people manage worst. This chapter shows what fills it, how the model's work gets worse when it is too full and how to step in before that happens.
 
 ### 8.1 What context is and why it matters
 
-The **context** is the total amount of information the model sees in a single turn: Claude Code's system prompt, the loaded `CLAUDE.md` files, the conversation history, the output of executed tools, the contents of the files read, the definitions of the active skills and MCP tools. All of this is measured in **tokens**, units of text: one token corresponds roughly to 4 characters in English, slightly fewer in Italian.
+The **context** is everything the model sees in a single turn:
 
-As of October 30, 2026, the window sizes you encounter in Claude Code are two:
+- Claude Code's system prompt
+- the loaded `CLAUDE.md` files
+- the conversation history
+- tool output and the contents of the files read
+- the definitions of the active skills and MCP tools
 
-- **1,000,000 tokens**: the native window of recent models, that is Fable, Sonnet 5 and later, Opus 4.7 and later, and Haiku 5.5, which on the Anthropic API always use it, with no suffixes or configuration (see 8.7).
-- **200,000 tokens**: still the window of Opus 4.6 and Sonnet 4.6 when the `[1m]` variant is not chosen, of Haiku 4.5 and Sonnet 4.5, as well as of deployments that cap the window, such as some gateways or the `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` option.
+It is measured in **tokens**. With current models, from Opus 4.7 onward, a million tokens holds about 555,000 English words, or 2.5 million characters. With earlier models it was about 750,000 words.
 
-Having a large window doesn't mean having constant performance over its entire length. Anthropic has explicitly documented a phenomenon called **context rot**: as the number of tokens grows, the model's accuracy and recall degrade. It's not a bug: it's an architectural consequence of the attention-based structure of transformers (peer relationships between tokens that explode quadratically with size). In practice, a model with its context at 90% occupancy **doesn't work like a fresh one at 10%**, even if the window is the same.
+As of December 22, 2026, there are two window sizes in Claude Code:
 
-Concretely, this means context should be treated as a **scarce resource, not a dump**. Good practice isn't "load everything and see what happens": it's choosing carefully what goes in, what goes out, and when to reset and start over. It's the discipline that today is called *context engineering*: [section 1.7](01-what-is-claude-code.md#17-from-prompt-engineering-to-graph-engineering) traces its history, while [section 6.4.4](06-prompt-engineering.md#644-context-engineering-choosing-what-goes-into-the-window) covers it from the point of view of writing prompts.
+- **1,000,000 tokens**: the native window of Fable, Sonnet 5 and later, Opus 4.7 and later, and Haiku 5.5. They use it without suffixes or configuration, on Bedrock, Google Cloud and Foundry too (see 8.7).
+- **200,000 tokens**: the window of Haiku 4.5, and of Opus 4.6 and Sonnet 4.6 without the `[1m]` variant. It also applies where the window is capped, as in some gateways or with `CLAUDE_CODE_DISABLE_1M_CONTEXT=1`.
+
+Don't confuse the model's window with the **auto-compact window**. That is the threshold beyond which Claude Code summarizes the conversation. On 1M models the default is 400,000 tokens (see 8.5).
+
+A large window does not guarantee constant performance. Anthropic has documented **context rot**: as the tokens grow, the model becomes less accurate and worse at retrieving information. It's not a bug, it comes from the transformer architecture. Every token is related to all the others, and the relationships grow quadratically. In practice, a model with its context at 90% does not work like a fresh one at 10%.
+
+So don't load everything to see what happens. Choose what goes in, what goes out and when to start over. Today this discipline is called *context engineering*. [Section 1.7](01-what-is-claude-code.md#17-from-prompt-engineering-to-graph-engineering) traces its history, [section 6.4.4](06-prompt-engineering.md#644-context-engineering-choosing-what-goes-into-the-window) applies it to writing prompts.
 
 ### 8.2 What weighs in the context
 
-A Claude Code session, before you even write your first prompt, has already loaded a certain number of tokens. Knowing what the categories are helps you understand where to intervene.
+Before your first prompt, a session has already loaded a certain number of tokens. Other items are added while you work.
 
-| Category | Indicative weight | When it loads |
-|---|---|---|
-| **System prompt** | ~4,200 tokens | Always, at startup |
-| **Environment info** (cwd, OS, shell, git status) | ~280 tokens | Always, at startup |
-| **MCP tools (deferred)** | ~120 tokens (names only, schemas on demand) | Always, at startup |
-| **MEMORY.md (Auto Memory index)** | up to ~6,500 tokens (max 200 lines / 25 KB) | Always, if Auto Memory is active |
-| **CLAUDE.md (hierarchical)** | depends on length | Always, **in full**, every session |
-| **Skill descriptions** | overall budget equal to 1% of the window; max 1,536 characters per skill | Always, for the skills the model can invoke |
-| **Rules with `paths:`** | depends on length | Only when Claude reads a matching file |
-| **Tool results** (files read, Bash output, etc.) | highly variable, often the biggest item | Dynamically, during work |
-| **Conversation** (your prompts + responses) | variable | Dynamically |
+**Always present, from startup**
 
-> Values are indicative and derived from the [Explore the context window](https://code.claude.com/docs/en/context-window) page of the Claude Code documentation. They vary by session, model and configuration. To measure your real values, use `/context`.
+| Category | Indicative weight |
+|---------|----------|
+| System prompt | ~4,200 tokens |
+| Environment info (cwd, OS, shell, git status) | ~280 tokens |
+| MCP tools (deferred) | ~120 tokens (names only, schemas on demand) |
+| `MEMORY.md`, the Auto Memory index (if enabled) | up to ~10,000 tokens (max 200 lines / 25 KB) |
+| Hierarchical `CLAUDE.md` files, in full | depends on length |
+| Skill descriptions (only skills the model can invoke) | overall budget equal to 1% of the window; max 1,536 characters per skill |
 
-Three points worth fixing in mind:
+**Added during work**
 
-**1. `CLAUDE.md` files are loaded in full every session.** There are no indexes: all the content enters the context. The prompt cache (see 8.10) cuts their cost in subsequent turns, but not the space they occupy in the window. Instructions that concern only one part of the codebase can become rules in `.claude/rules/` with a `paths:` frontmatter (see [section 7.5](07-memory.md#75-hierarchical-claudemd)), which load only when Claude works on the matching files. Anthropic recommends keeping each `CLAUDE.md` under **200 lines**: beyond that, both because the model has more difficulty following all of its instructions, and because you consume tokens needlessly. If you find yourself with a 400-line `CLAUDE.md`, you're probably putting things in it that should live in skills, project documentation, or `CLAUDE.local.md`.
+| Category | Indicative weight |
+|---------|----------|
+| Rules with `paths:`, only when Claude reads, writes or edits a matching file | depends on length |
+| Tool results (files read, Bash output, etc.) | highly variable, often the biggest item |
+| Conversation (your prompts + responses) | variable |
 
-**2. Installed skills occupy context even when not triggered.** It's the most underestimated point. Every active skill contributes its own **description** to the context (necessary to let the model decide whether to invoke it). The full content of the skill is loaded only when triggered, but the description is always there. The list of descriptions has an overall budget equal to 1% of the context window, and each entry is truncated at 1,536 characters: when there are too many skills, Claude Code removes descriptions starting from the ones you invoke least, leaving only the name, and with the description go the keywords the model needs to pick the right skill. A user with 50 skills installed "just in case" doesn't exhaust the window, but makes automatic activation less reliable than someone with 10 well-chosen ones. **Install only the skills you actually use**: for the others, consider `disable-model-invocation: true` in the frontmatter (which also removes the description from the context) or, without touching the file, the `skillOverrides` setting with the value `"name-only"` (name only) or `"user-invocable-only"` (invocable only by you with `/name`).
+> The values are indicative and come from the [Explore the context window](https://code.claude.com/docs/en/context-window) page of the documentation. They change with the session, the model and the configuration. To measure yours, use `/context`.
 
-**3. Tool results are the category that explodes.** Reading 30 PHP files to look for a pattern can easily mean 50,000+ tokens of tool results. An `npm run build` with verbose output, even more. This is where most of the saturation plays out, and this is where subagents (see 8.6) make the biggest difference.
+Three categories deserve attention.
+
+**1. `CLAUDE.md` files are loaded in full every session.** The prompt cache (see 8.10) cuts their cost in later turns, but not the space they take up. Anthropic recommends keeping each file under **200 lines**: beyond that, you use up tokens and the model gets worse at following the instructions. If yours has 400, move part of it into skills, project documentation or `CLAUDE.local.md`. Instructions that concern only one part of the code can become rules in `.claude/rules/` with `paths:` frontmatter. They load only when Claude works on the matching files (see [section 7.5](07-memory.md#75-hierarchical-claudemd)).
+
+**2. Installed skills take up context even if you don't use them.** The full content comes in only when a skill is invoked, but the description is always there: the model needs it to decide whether to use the skill. The list has a budget equal to 1% of the context window, and each entry is truncated at 1,536 characters. If there are too many skills, Claude Code removes the descriptions of the ones you invoke least and leaves only the name. The keywords needed to pick the right skill go with them.
+
+With 50 skills installed "just in case" the window doesn't run out, but automatic activation is less reliable than with 10 well-chosen ones. Install only the ones you use. For the others you have two options:
+
+- `disable-model-invocation: true` in the frontmatter, which removes the description from the context too;
+- the `skillOverrides` setting, which leaves the file alone. With `"name-only"` only the name remains. With `"user-invocable-only"` only you can invoke the skill, with `/name`.
+
+**3. Tool results are the category that grows the most.** Reading 30 PHP files to look for a pattern can cost more than 50,000 tokens. A verbose `npm run build`, even more. This is where subagents (see 8.6) save the most space.
 
 ### 8.3 Signals of a saturated context
 
-When the context approaches the limit, the model starts behaving in recognizable ways:
+When the context gets close to the limit, the model's behavior changes:
 
-- **It "forgets" things said earlier**: responses that ignore a decision made two turns ago or repeat explanations already given
-- **Slower responses**: more tokens to process means more response time
-- **"Stupid" errors** it didn't make before: it uses the wrong convention, refers to a non-existent file name, proposes code inconsistent with the rest of the project
-- **Warnings in the status line** if you've configured it with a context indicator
+- **It forgets things already said.** It ignores a decision made two turns earlier or repeats explanations it has already given.
+- **It responds more slowly.** It has more tokens to process.
+- **It makes mistakes it didn't make before.** It uses the wrong convention, mentions a file that doesn't exist, proposes code inconsistent with the project.
 
-> **What NOT to do when you see these signals.** Continuing to "explain again" is the instinctive reaction, and it's exactly the wrong one: every new explanation inflates the context further. Likewise, repeating the prompt in a more detailed form doesn't help, it actually makes things worse. The remedy is structural, not linguistic: use `/context`, read what weighs, act with `/compact` or `/clear`. See 8.4 and 8.5.
+If you have set up a status line with a context indicator, you see it there too. The `used_percentage` field refers to the auto-compact window. For the full window, calculate `total_input_tokens * 100 / context_window_size`.
+
+> **What not to do.** The instinctive reaction is to explain again, or to repeat the prompt with more detail. That adds more text to a context that is already full. Run `/context` instead, see what is taking up space and use `/compact` or `/clear`. See 8.4 and 8.5.
 
 ### 8.4 The `/context` command: reading and acting
 
-`/context` is the most direct way to **see how much context you're consuming** before the problem becomes visible in the model's behavior. Launched at any time, it shows:
+`/context` tells you how much context you are using, before the problem shows in the responses. It displays:
 
-- the **percentage of context used** out of the total available
+- the **percentage of context used**, calculated on the auto-compact window and not on the model's
 - the **breakdown by category**: system prompt, CLAUDE.md, skills, conversation, files read, tool output
 
-In the terminal the real output is a **colored grid** in which each cell represents a portion of the window, accompanied by the legend of categories, the list of loaded `CLAUDE.md` and memory files, and optimization suggestions about heavy tools, bloated memory and remaining capacity; if the conversation exceeds the window, a warning appears stating how far over the limit you are and which command frees space. In fullscreen mode the per-item detail is compressed to keep the grid visible, and `/context all` expands it. The skills line reports the size of the list after the budget has been applied, that is, what the model actually receives.
+In the terminal you see a colored grid, where each cell is a portion of the window. Alongside it are the legend, the list of loaded `CLAUDE.md` and memory files and some suggestions: heavy tools, bloated memory, remaining capacity. If the conversation exceeds the window, a warning says by how much and which command frees space.
 
-The example that follows is a **simplified schema**, not a reproduction of the output, and serves only to reason about the categories (1M window, the default on current models):
+In fullscreen mode the per-item detail is collapsed, and `/context all` expands it. The skills line shows the size of the list after the budget cut, which is what the model actually receives.
+
+The example below is a simplified sketch, not the real output. It refers to a 1M model with the default auto-compact window of 400,000 tokens:
 
 ```
 /context
 
-Context usage: 8% (84,000 / 1,000,000 tokens)
+Context usage: 21% (84,000 / 400,000 tokens)
 
   System prompt:           ~4,200 tokens
   Environment + MCP:         ~400 tokens
@@ -88,35 +113,57 @@ Context usage: 8% (84,000 / 1,000,000 tokens)
 
 #### Strategic reading by category
 
-The useful part is understanding **where the weight lies**, because that determines the right cure:
+Look at where the weight is, because the remedy changes:
 
-- **Tool results bloated (>50% of the total)** → you've read many files or run verbose commands. Solution: `/compact` summarizes while keeping decisions and key files, and throws away the noise.
-- **Conversation bloated** → you've mixed too many tasks in the same session, or dragged along old clarifications that are no longer relevant. Solution: consider `/clear` if you're at a task change.
-- **System + CLAUDE.md + Skills high** → the session's "tare" is too heavy and isn't solved with `/compact` or `/clear`, because it's structural: you need to review how many skills you have active, how long your `CLAUDE.md` files are, and whether Auto Memory has accumulated too much in `MEMORY.md`.
+- **Tool results above 50% of the total**: you have read many files or run verbose commands. Use `/compact`, which keeps decisions and key files and discards the rest.
+- **Bloated conversation**: you have mixed too many tasks, or you are carrying old clarifications along. If you are changing task, use `/clear`.
+- **High system prompt, CLAUDE.md and skills**: this is the session's fixed weight, and neither `/compact` nor `/clear` reduces it. Review how many skills you have active, how long your `CLAUDE.md` files are and how much `MEMORY.md` has grown.
 
 #### Indicative thresholds
 
-> **Note on the numbers that follow.** The percentages in this table are empirical: they reflect common practice and the author's experience in real sessions with medium-sized PHP/JS codebases. Anthropic doesn't publish official thresholds beyond the generic notion of "context rot": take these values as a starting point, not as a prescriptive guideline. If you work on 1M+ token monorepos, on synthetic tasks or with a very particular pipeline, your useful thresholds will be different.
+Current models have a 1-million-token window, but filling it is rarely a good idea. Accuracy drops as the number of tokens rises, and every turn resends the whole conversation. So think in tokens, not in percentages: `/context` shows both.
 
-- **Below 50%**: relaxed, work normally.
-- **50-75%**: start considering closing the current task and launching `/compact` before opening a new one.
-- **Above 75%**: it's time to intervene, with `/compact` if you want to keep the thread or with `/clear` if you're completely changing topic. Above 85% also consider switching to a model with a 1M window (see 8.7), if the task justifies it.
+| Tokens in use | What to do |
+|------|-------------|
+| Up to 100,000 | Work normally |
+| 100,000-200,000 | Finish the current task, then `/compact` before opening a related one |
+| Over 200,000 | Step in: `/compact` to keep the thread, `/clear` if you change topic |
+| About 367,000 | Claude Code compacts on its own, with the default window |
 
-#### When to launch it
+With the default window of 400,000 tokens, 100,000 and 200,000 correspond to 25% and 50% in `/context`. With `/autocompact 1M` they become 10% and 20%.
 
-`/context` is particularly useful at three moments:
+> **Where these numbers come from.** The 367,000 tokens come from the documentation. The other thresholds are the author's, from sessions on medium-sized PHP and JS code: Anthropic doesn't publish official ones. Use them as a starting point.
 
-- **Before a heavy task**: if you're about to ask for Plan Mode on a large area or an audit of many files, knowing you're starting at 70% saves you from discovering halfway through that the model is starting to forget.
-- **When you feel the model "slowing down"**: before concluding that "Claude is stupid today", check the context, because often it's just saturated.
-- **In a long session, as a routine**: even without signals, launching it every 30-40 minutes gives you proactive rather than reactive control.
+#### Choosing the window with `/autocompact`
+
+`/autocompact` with no arguments shows the current value. With a value between 100K and 1M you decide when Claude Code compacts on its own:
+
+| Command | When to use it |
+|------|-------------|
+| `/autocompact auto` | The default value, 400,000 tokens. Fine for almost all projects |
+| `/autocompact 200k` | Short, separate tasks, or usage to keep down: requests stay smaller |
+| `/autocompact 1M` | A single job that has to hold many files together (see 8.7). Compacts at around 967,000 tokens |
+| `/autocompact 100k` | Haiku 5.5, which costs five times as much beyond 100,000 prompt tokens |
+
+To decide, ask yourself three questions:
+
+- **Do you need all the material together?** If so, raise the window. If you need one piece at a time, leave it on `auto`.
+- **Do you need the content or only the answer?** If the conclusion of a search is enough, have a subagent do it (see 8.6): the files it reads stay in its context.
+- **Has the task changed?** Then you don't need more space, you need `/clear`.
+
+The choice applies to the model in use and stays saved. When the work that called for 1M is done, go back to the default with `/autocompact auto`.
+
+#### When to launch `/context`
+
+- **Before a heavy task**, such as Plan Mode on a large area or an audit of many files. If you are already starting from 200,000 tokens, it's better to know right away.
+- **When the model slows down or makes mistakes.** Before concluding that "Claude is stupid today", check the context.
+- **Every 30-40 minutes in long sessions**, even without signals.
 
 ### 8.5 Compression: `/compact` and `/clear`
 
-These are the two main compression tools. Important difference:
+- **`/compact`** summarizes the conversation and keeps decisions and key context. You keep working with the thread of the conversation, but with far fewer tokens. Use it mid-session, when you close one phase and open a related one.
 
-- **`/compact`** compresses the conversation into a summary, keeping decisions and key context. **You keep working with the thread of the conversation**, but with far fewer tokens. Ideal mid-session when you've closed one phase and are opening another related one.
-
-  Optional syntax to give the summary a focus:
+  You can tell it what to focus on:
 
   ```
   /compact keeping the architectural decisions
@@ -124,21 +171,21 @@ These are the two main compression tools. Important difference:
            adopted for rate limiting
   ```
 
-  Without instructions, Claude decides what's important; with instructions, you tell it what to focus on and what it can throw away without regret.
+  Without instructions, Claude decides what is important. With Sonnet 5.6, also ask it to keep the file paths, which it can lose in the summary (see [Appendix D](appendix-d-models.md#appendix-d--model-timeline)).
 
-- **`/clear`** completely resets the context. **Fresh session**, but `CLAUDE.md`, skills, system prompt and Auto Memory remain (they're system-level, not part of the conversation). Use it when you change task completely and need nothing from the previous one. The aliases `/reset` and `/new` do the same thing; with `/clear name` you give the previous conversation a label, and it remains recoverable with `/resume`.
+- **`/clear`** opens a new session. `CLAUDE.md`, skills, system prompt and Auto Memory remain, because they are not part of the conversation. Use it when you change task and need nothing from the previous one. The aliases `/reset` and `/new` do the same thing. With `/clear name` you give the previous conversation a label, and you get it back with `/resume`.
 
-Example of a typical flow:
+A typical day:
 
 ```
 [Morning start]
 > Refactor the auth module to use JWT
-[2 hours of work, /context says 78%]
+[2 hours of work, /context says 230,000 tokens]
 
-/compact keeping the decision of JWT with refresh token rotation
+/compact keeping the decision to use JWT with refresh token rotation
 
 [Opening a new phase]
-> Now add unit tests on the new auth module
+> Now add unit tests for the new auth module
 
 [Afternoon, completely different task]
 /clear
@@ -148,76 +195,100 @@ Example of a typical flow:
 
 #### Auto-compact: when compaction starts on its own
 
-If you don't intervene, Claude Code compacts automatically when the conversation approaches the limit, with the same mechanism as `/compact`, so a full window doesn't end the session. The point at which it kicks in depends on model and configuration: as of October 2026, models with a native 1M window compact by default at around 967,000 tokens, the value given on the [Explore the context window](https://code.claude.com/docs/en/context-window) page of the documentation, while Opus 4.6 and Sonnet 4.6 without `[1m]` compact at the 200,000 boundary. The practical problem is that automatic compaction arrives when it pleases, often in the middle of a task, and decides on its own what to keep: that's why it's worth anticipating it with a targeted `/compact` at the end of a phase.
+If you don't step in, Claude Code compacts on its own near the threshold, with the same mechanism as `/compact`. So a full window doesn't end the session. The timing depends on the model:
 
-The threshold can be moved in three ways:
+- **Models with native 1M**: the default value, `auto`, is 400,000 tokens and compaction kicks in at around 367,000. The source is the [model configuration](https://code.claude.com/docs/en/model-config) page.
+- **Opus 4.6 and Sonnet 4.6 without `[1m]`**: they compact at the 200,000 boundary.
 
-- **`/autocompact`** with a value between 100K and 1M, for example `/autocompact 500k`: it applies to the current session and to subsequent ones, because it's saved in the user settings as `autoCompactWindow`; `/autocompact auto` goes back to the default threshold for the model.
+The 400,000 value arrived with v2.1.334, in a gradual rollout. Before that, compaction kicked in at around 967,000 tokens. The exception is a conversation already beyond 400,000 tokens: if you resume it, it uses the whole 1M window until the first compaction.
+
+Automatic compaction often arrives in the middle of a task and decides on its own what to keep. Get ahead of it with a targeted `/compact` at the end of a phase.
+
+You can move the threshold in three ways:
+
+- **`/autocompact`** with a value, as seen in section 8.4. It applies immediately and to later sessions with the same model.
 - **`--autocompact`** at startup, for a single session, without changing the saved setting.
-- **`CLAUDE_CODE_AUTO_COMPACT_WINDOW`**, meant for scripts and cloud environments: it accepts only an integer such as `500000` and takes precedence over command, flag and setting.
+- **`CLAUDE_CODE_AUTO_COMPACT_WINDOW`**, meant for scripts and cloud environments. It accepts a number of tokens such as `500000`, also in the form `500k`, and takes precedence over command, flag and setting.
 
-To compact earlier without changing the window there is `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, a percentage that can only lower the threshold; `DISABLE_AUTO_COMPACT=1` disables automatic compaction while leaving `/compact` available, whereas `DISABLE_COMPACT=1` disables both.
+Claude Code saves the choice in the user settings, under `modelSettings`, separately for each model. So if you move from Opus 5.5 to Opus 5.6 you have to set it again. It's also in `/config`, on the "Auto-compact window" line. For a single threshold across all models, write the `autoCompactWindow` key in the settings file.
+
+Three other variables control compaction:
+
+- `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` sets the percentage of the auto-compact window at which to compact. For the same window it can only make it happen earlier. Careful, though: on models with native 1M it also brings the default window back to 1M. With 50 you compact at about 500,000 tokens, not at 200,000.
+- `DISABLE_AUTO_COMPACT=1` turns off automatic compaction, including idle compaction, and leaves `/compact` available.
+- `DISABLE_COMPACT=1` turns them all off.
+
+**Idle compaction** is on by default. If you leave a conversation above 200,000 tokens idle for almost an hour, Claude Code summarizes it before the cache expires. When you come back you'll find a summary in place of the conversation. It happens only with the one-hour cache, so normally with a subscription within the included usage (see 8.10). To turn it off, use the "Idle compaction" line in `/config` or `"idleCompaction": false` in the settings.
 
 #### What survives compaction
 
-Compaction replaces the history with a summary, but not everything ends up in the summary. The table condenses the [Explore the context window](https://code.claude.com/docs/en/context-window) page as of October 2026:
+Compaction replaces the history with a summary, but not everything ends up in the summary. The two tables condense the [Explore the context window](https://code.claude.com/docs/en/context-window) page as of December 2026.
+
+**Stays or comes back on its own**
 
 | Element | After compaction |
-|---|---|
+|--------|---------|
 | System prompt and output style | Remain unchanged |
 | Root `CLAUDE.md` and rules without `paths:` | Reloaded from disk |
 | Auto Memory | Reloaded from disk |
 | Plan written in Plan Mode | Reloaded from disk |
-| Rules with `paths:` and subfolder `CLAUDE.md` files | Summarized; they come back when Claude re-reads a matching file |
-| Files read or modified | The five most recently modified are re-read; beyond 5,000 tokens only the path remains |
+| List of skill descriptions | Reloaded |
+
+**Shrinks or comes back in part**
+
+| Element | After compaction |
+|--------|---------|
+| Rules with `paths:` and subfolder `CLAUDE.md` files | Summarized; they come back when Claude rereads a matching file |
+| Files read or modified | The paths of at most five files remain, the most recent among the modified ones; Claude rereads them if needed |
 | Invoked skills | Re-injected, up to 5,000 tokens per skill and 25,000 in total |
-| List of skill descriptions | Not re-injected |
 | Context added by hooks | Summarized with the rest |
 
-Two practical consequences: a rule that must survive compaction should be moved to the root `CLAUDE.md` or stripped of its `paths:` frontmatter, and in a long skill the most important instructions should go at the beginning, because truncation keeps the initial part of the file. Those who want finer control can use a `SessionStart` hook with the `compact` matcher to re-inject context after every compaction (see [chapter 13](13-hooks.md#13-hooks-automating-claude-codes-lifecycle)).
+If a rule has to survive compaction, move it to the root `CLAUDE.md` or remove its `paths:` frontmatter. In a long skill, put the most important instructions at the beginning, because truncation keeps the first part of the file. For finer control there is the `SessionStart` hook with the `compact` matcher, which re-injects context after every compaction (see [chapter 13](13-hooks.md#13-hooks-automating-claude-codes-lifecycle)).
 
 #### Compacting only a part and picking up the thread
 
-Between `/compact` and `/clear` there are two intermediate tools. The first is `/rewind`: once a message is selected, the **Summarize from here** and **Summarize up to here** entries summarize respectively the following or the preceding part of the conversation, leaving the rest intact. The second is `/recap` (since v2.1.108), which generates a session recap of at most 400 characters to read in the terminal: it doesn't replace the history and therefore doesn't free context, but it's useful for picking up the thread after a break, and it's the same function Claude Code runs on its own when you come back to the terminal after being away for a few minutes.
+To summarize only part of the conversation, use `/rewind`. Select a message and choose **Summarize from here** for the part that follows, or **Summarize up to here** for the part before it. The rest stays intact.
+
+`/recap` generates a session recap of at most 400 characters, to read in the terminal. It doesn't replace the history, so it doesn't free context. It helps you pick up the thread after a break. Claude Code also shows it on its own, when you come back to the terminal after a few minutes.
+
+If the work has to move to another folder, another tool or a colleague, there is Matt Pocock's `handoff` skill. It summarizes the conversation in a document, saved in the system's temporary folder, from which another agent can pick up. It's in [section 10.3.6](10-skills.md#1036-mattpocockskills).
 
 ### 8.6 Subagents: the structural strategy
 
-`/compact` and `/clear` are **reactive remedies**: you act when the context is already full. Subagents are the **preventive** tool: they work so that the main agent never bloats with things it doesn't need.
+You use `/compact` and `/clear` when the context is already full. Subagents keep it from filling up. According to Anthropic's documentation, they let you *"preserve context by keeping exploration and implementation out of your main conversation"*. [Chapter 12](12-subagents.md#12-subagents-orchestrating-specialized-work) explains them in detail. In short:
 
-Anthropic's documentation states it explicitly: subagents let you *"preserve context by keeping exploration and implementation out of the main conversation"*. The mechanism, already covered in detail in [chapter 12](12-subagents.md#12-subagents-orchestrating-specialized-work), is simple:
+1. The main agent delegates a task to a subagent, either built-in like `Explore` or custom.
+2. The subagent works in a **separate window**, with its own tools and instructions.
+3. At the end it returns only a summary: not the 30 files read, not the 80 KB of build output.
 
-- The main agent **delegates** a specific task to a subagent (built-in like `Explore`, or custom).
-- The subagent runs in its own **separate context window**, with dedicated tools and instructions.
-- When it's done, it returns to the main agent **only a summary** of the result: not the 30 files read, not the 80 KB build output, only the distillate.
+It pays off most in three cases:
 
-Three cases where the pattern pays off the most:
+- **Pattern search across many files.** Take the request *"Find all the PHP functions that lack nonce verification in the plugin"*. The main agent would read ~50 files and keep them in context. With a subagent you get a summary of 7 vulnerable functions, with file and line.
+- **Large-scale audits.** For the code review of a plugin, three parallel subagents (security, performance, style) produce three summaries. The main agent aggregates them without seeing the individual files.
+- **Exploring an unknown area.** Before a refactor, ask `Explore` to *"understand how the notifications module is structured"*. You get a summary of about 1,500 tokens in place of 60,000 tokens of code.
 
-- **Pattern search across many files**. A request like *"Find all the PHP functions that lack nonce verification in the plugin"*, if handled by the main agent, means reading ~50 files and keeping them in context forever; delegated to a subagent, it means receiving a summary of 7 vulnerable functions with line and file, and nothing more.
-- **Massive audits**. Automatic code review on an entire plugin: three parallel subagents (security, performance, style) produce three independent summaries, and the main agent aggregates them without seeing the detail of the individual files read.
-- **Exploring an unknown area**. Before starting a refactor, handing an `Explore` subagent the request *"understand how the notifications module is structured"* returns an architectural summary of about 1,500 tokens, instead of 60,000 tokens of code files in the main context.
-
-A good heuristic: **if you realize you've read 30 files just to produce 200 tokens of output, it was a job for a subagent**.
+If you realize you have read 30 files to produce 200 tokens of output, it was a job for a subagent.
 
 ### 8.7 Models with 1M token window: when to switch
 
-On current models the question "when to switch to 1M" no longer arises: the 1M window is the default on the API and in Claude Code, and the `[1m]` suffix remains necessary only for Opus 4.6 and Sonnet 4.6. It is still useful to know when a million tokens really changes what can be done, because a large context is not free in terms of the model's attention (see context rot in [section 8.1](#81-what-context-is-and-why-it-matters)). The important thing is that on the API, from the 4.6 generation onward, **it doesn't cost more per token**: pricing is identical between 200K and 1M and you pay only for the tokens you use (the one exception is Haiku 5.5, where prompts over 100K tokens double or quintuple the rates).
+On current models the 1M window is already there, on the API and in Claude Code. The `[1m]` suffix is needed only for Opus 4.6 and Sonnet 4.6. Claude Code, however, compacts at around 367,000 tokens: to use the whole window you need `/autocompact 1M`.
 
-#### Models with native 1M (October 2026)
+On the API, from the 4.6 generation onward, the price per token is the same at 200K and at 1M. The only exception is Haiku 5.5, whose rates go up fivefold beyond 100K prompt tokens. You still pay for all the tokens you use, though, and a large context costs you in the model's attention (see context rot in [section 8.1](#81-what-context-is-and-why-it-matters)).
 
-From Opus 4.7 onward the question has almost solved itself: on the Anthropic API all recent models **always** run with the 1M window, with no suffixes or configuration.
+#### Models with native 1M (December 2026)
 
 | Model | Window in Claude Code | Notes |
 |---|---|---|
-| Fable 5.1, Fable 5 | Native 1M | Top tier |
-| Opus 5.5, Opus 5, Opus 4.8, Opus 4.7 | Native 1M | `opus` points to Opus 5.5 |
-| Sonnet 5.5, Sonnet 5 | Native 1M | `sonnet` points to Sonnet 5.5 |
+| Fable 5.2, Fable 5.1, Fable 5 | Native 1M | `fable` points to Fable 5.2 |
+| Opus 5.6, Opus 5.5, Opus 5, Opus 4.8, Opus 4.7 | Native 1M | `opus` points to Opus 5.6 |
+| Sonnet 5.6, Sonnet 5.5, Sonnet 5 | Native 1M | `sonnet` points to Sonnet 5.6 |
 | Haiku 5.5 | Native 1M | `haiku` points to Haiku 5.5; prompts over 100K tokens cost more |
 | Opus 4.6, Sonnet 4.6 | 200K, 1M with `[1m]` | On some plans it requires usage credits |
-| Haiku 4.5, Sonnet 4.5 | 200K | Sonnet 4.5 is deprecated, retirement on November 30, 2026 |
+| Haiku 4.5 | 200K | No 1M variant |
 
 #### Activation syntax for the models that require it
 
-The `[1m]` suffix remains the official syntax, but it's only needed for Opus 4.6 and Sonnet 4.6 (on models with native 1M it has no effect):
+For Opus 4.6 and Sonnet 4.6, add the suffix to the model name:
 
 ```bash
 # During a session
@@ -230,141 +301,127 @@ claude --model "claude-sonnet-4-6[1m]"
 ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-4-6[1m]
 ```
 
-> **Current state (verified October 30, 2026 on the [official documentation](https://platform.claude.com/docs/en/build-with-claude/context-windows) and on the [Claude Code model configuration](https://code.claude.com/docs/en/model-config))**: with `[1m]`, Opus 4.6 is included in the Max, Team and Enterprise plans, while Sonnet 4.6 requires usage credits on all subscription plans; on the pay-as-you-go API both are fully accessible. Behind an LLM gateway, or on Bedrock, Google Cloud and Foundry, the effective window depends on the deployment: if the gateway stops at 200K, `/autocompact 200k` prevents Claude Code from trying to fill a million tokens the gateway won't accept. For the always up-to-date state, refer to the [official models table](https://platform.claude.com/docs/en/models/overview).
+> **Current status (verified December 22, 2026 against the [official documentation](https://platform.claude.com/docs/en/build-with-claude/context-windows) and the [Claude Code model configuration](https://code.claude.com/docs/en/model-config)).** With `[1m]`, Opus 4.6 is included in the Max, Ultra, Team and Enterprise plans and requires usage credits on Pro. Sonnet 4.6 requires them on all subscription plans. On the pay-as-you-go API both are accessible.
+>
+> Behind an LLM gateway the effective window depends on how the gateway is configured. If it stops at 200K, set `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`: that way Claude Code compacts before going over the limit. For the latest status see the [official models table](https://platform.claude.com/docs/en/models/overview).
 
-#### When it makes sense to switch to 1M
+#### When it makes sense to use the whole 1M window
 
-Concrete scenarios:
+Today's choice is between the default 400,000 tokens and `/autocompact 1M`. It's worth raising the threshold in cases like these:
 
-- **Audit of a plugin with over 80 PHP files** where you need to hold much of the code together to reason about cross-cutting patterns (e.g. all the points where the database is accessed, mapped in a single pass).
-- **Structured comparison between two large branches** before a complex merge.
-- **Cross-module migration** where decisions in one area depend on how 5-6 other areas of the codebase work.
-- **Extensive legacy documentation** you want to keep complete in context to generate a new guide coherent with all of it.
+- **Audit of a plugin with over 80 PHP files**, when you have to reason about cross-cutting patterns. One example: all the points where the database is accessed, in a single pass.
+- **Comparison between two large branches** before a complex merge.
+- **Cross-module migration**, when decisions in one area depend on how 5-6 others work.
+- **Extensive legacy documentation**, to keep complete in the context while you write a new guide consistent with all of it.
 
 #### When it's NOT needed
 
-- **Tasks focused on a few files** (3-10): 200K is plenty.
+- **Tasks on a few files** (3-10): the default 400,000 tokens are more than enough.
 - **Targeted debugging** or fixing an isolated bug.
-- **Incremental refactoring** where you work on one function at a time.
-- **Exploratory sessions** where you change direction often: better a `/clear` every now and then than a monstrous window to manage.
-
-Even with 1M, [context rot](#81-what-context-is-and-why-it-matters) remains: the wide window is not an excuse to "throw everything in", but a tool for scenarios where breadth is truly needed, to be used with the same discipline as 200K.
+- **Incremental refactoring**, one function at a time.
+- **Exploratory sessions** where you change direction often: better a `/clear` every now and then.
 
 ### 8.8 Practical rule and mindset
 
 > If you realize you've done three different things in the same session, you probably should have used `/clear` twice.
 
-Focused sessions produce better output and consume fewer tokens. The principle underlying everything: context is **a scarce resource, not a dump**. Everything that enters must earn its place.
+Focused sessions give better results and use fewer tokens. Context is **a scarce resource, not a dump**.
 
 #### Context management tools: where they are in the guide
 
-Context management runs through the whole guide, it doesn't live only here. Here's where to dig deeper:
+- The right model for the task: [section 5.5](05-plan-mode.md#55-opusplan-the-right-model-for-the-right-job) (`opusplan`, model selection)
+- `CLAUDE.md` under 200 lines and `MEMORY.md` as an index, with topic files on demand: [chapter 7](07-memory.md#7-persistent-memory-claudemd-and-auto-memory)
+- Only the skills you need: [chapter 10](10-skills.md#10-skills-the-extension-mechanism)
+- Subagents: [chapter 12](12-subagents.md#12-subagents-orchestrating-specialized-work)
+- Hooks to filter tool output: [chapter 13](13-hooks.md#13-hooks-automating-claude-codes-lifecycle)
 
-- **The right model for the task**: [section 5.5](05-plan-mode.md#55-opusplan-the-right-model-for-the-right-job) (`opusplan`, model selection)
-- **A well-sized `CLAUDE.md`**: [chapter 7](07-memory.md#7-persistent-memory-claudemd-and-auto-memory) (under 200 lines)
-- **Auto Memory that doesn't bloat**: [chapter 7](07-memory.md#7-persistent-memory-claudemd-and-auto-memory) (`MEMORY.md` as an index, topic files on demand)
-- **Only the skills you need**: [chapter 10](10-skills.md#10-skills-the-extension-mechanism)
-- **Subagents as a structural strategy**: [chapter 12](12-subagents.md#12-subagents-orchestrating-specialized-work)
-- **Hooks to reduce noise in the session**: [chapter 13](13-hooks.md#13-hooks-automating-claude-codes-lifecycle) (e.g. filters on tool output)
+### 8.9 The right architecture: how to choose
 
-### 8.9 Choosing the right architecture: decision table
-
-Claude Code's five extension mechanisms (`CLAUDE.md`, Auto Memory, Skills, Subagents, Hooks) overlap in their use cases and easily raise the question *"which one do I use for what?"*. Design decisions intertwine: does a coding convention go in `CLAUDE.md` or in a skill? Does an automation go in a hook or in a custom slash command? Should the exploration of an unknown area be done by the main agent or delegated to a subagent? The following sections are the unified map.
+Claude Code is extended through five mechanisms: `CLAUDE.md`, Auto Memory, skills, subagents and hooks. Their use cases overlap. Does a coding convention go in `CLAUDE.md` or in a skill? Does an automation go in a hook or in a custom slash command? Who explores an unknown area, the main agent or a subagent?
 
 #### 8.9.1 CLAUDE.md
 
-| Key | Value |
-|---|---|
-| **Use case** | Conventions, stack, hard rules that apply to every session of a project (language, framework, folder structure, build commands, anti-patterns to avoid). |
-| **Context cost** | High: loaded in full every session. Keep the file < 200 lines. |
-| **When to use it** | You have stable rules the model must always know before starting to work. |
-| **Limit** | The project file doesn't cover cross-project preferences (for those, `~/.claude/CLAUDE.md` and `~/.claude/rules/`) nor dynamic learnings (for those, Auto Memory). |
+- **Use case**: conventions, stack, hard rules that apply to every session of a project (language, framework, folder structure, build commands, anti-patterns to avoid).
+- **Context cost**: high, loaded in full every session. Keep the file < 200 lines.
+- **When to use it**: you have stable rules the model must always know before starting to work.
+- **Limitation**: the project file doesn't cover cross-project preferences (for those, `~/.claude/CLAUDE.md` and `~/.claude/rules/`) or dynamic learnings (for those, Auto Memory).
 
-**Extended description.** The `CLAUDE.md` file is the first thing Claude reads when opening a session in a project. It contains the rules that apply *always*: programming language and version, framework in use, expected folder structure, build and test commands, anti-patterns that must never enter the code. Every line is an operational constraint that Claude must respect on any task, at any time.
+`CLAUDE.md` is the first thing Claude reads when you open a session in a project. Every line is a rule to follow in any task.
 
-**When to use it.** The practical test is simple: should this rule still apply the next time I open Claude Code on this project? If the answer is yes, it goes in `CLAUDE.md`; if it's valid only for the current session or for a single task, it goes in chat or in Auto Memory.
+To decide, ask yourself one question: should this rule still apply the next time I open Claude Code here? If so, it goes in `CLAUDE.md`. If it applies only to the session or to a single task, write it in chat.
 
-**Limit.** The project `CLAUDE.md` doesn't scale to preferences that span different projects: for those there are the user file `~/.claude/CLAUDE.md` and the personal rules in `~/.claude/rules/`, which apply to every project on the machine. It isn't suited to discursive documentation: it's for terse operational rules, not tutorials. And it doesn't adapt dynamically to what Claude learns over time: it's static by definition.
+The file contains terse operational rules, not discursive documentation or tutorials. It is static: it doesn't adapt to what Claude learns over time.
 
 #### 8.9.2 Auto Memory
 
-| Key | Value |
-|---|---|
-| **Use case** | Learnings that span sessions of the same repository: build commands, corrections to remember, decisions Claude can't derive from the code. |
-| **Context cost** | Low: only `MEMORY.md` (index, max ~6.5K tokens) is loaded; topic files are on demand. |
-| **When to use it** | You want Claude to learn over time from how you work, without repeating the same instructions at every new session. |
-| **Limit** | It's not a documentation repository: only concise rules/preferences. If the `MEMORY.md` index grows beyond 200 lines it must be pruned. |
+- **Use case**: learnings that span sessions of the same repository: build commands, corrections to remember, decisions Claude can't derive from the code.
+- **Context cost**: low, because only `MEMORY.md` is loaded (index, max ~10,000 tokens); topic files are on demand.
+- **When to use it**: you want Claude to learn over time from how you work, without repeating the same instructions at every new session.
+- **Limitation**: it's not a documentation repository: only concise rules/preferences. If the `MEMORY.md` index grows beyond 200 lines it must be pruned.
 
-**Extended description.** Auto memory is organized into a `MEMORY.md` index (~6.5K tokens, always loaded) and topic files loaded on demand (see [section 7.10](07-memory.md#710-anatomy-of-the-memory-folder)). Claude writes to it autonomously when it learns something worth remembering: a way of working of yours, a stylistic preference, a correction you've had to give more than once.
+Claude writes to Auto Memory on its own when it learns something worth remembering: a way you work, a style preference, a repeated correction. The `MEMORY.md` index is always loaded, topic files only when needed (see [section 7.10](07-memory.md#710-anatomy-of-the-memory-folder)).
 
-**When to use it.** When you notice you have to correct Claude on the same thing every three sessions, that's the signal that the learning should be persisted. Unlike `CLAUDE.md`, which you write, Auto Memory collects what Claude learns on its own, but it remains tied to the project and to the local machine (see [section 7.9](07-memory.md#79-where-memories-live)). Preferences you want valid in every project go instead in `~/.claude/CLAUDE.md` or in `~/.claude/rules/`.
+If you are correcting Claude on the same thing for the second time, that correction should be saved to memory. The memory stays tied to the project and to the local machine (see [section 7.9](07-memory.md#79-where-memories-live)). Preferences that apply to every project go in `~/.claude/CLAUDE.md` or in `~/.claude/rules/`.
 
-**Limit.** It's neither a wiki nor a knowledge base: if the `MEMORY.md` index approaches the ceiling of 200 lines (or 25 KB) loaded at startup, the benefit reverses, because the context gets heavier and whatever exceeds the threshold isn't even read. Periodically pruning obsolete entries is part of the maintenance.
+At startup Claude Code reads only the first 200 lines (or 25 KB) of the index. Anything beyond the threshold isn't read, so remove obsolete entries periodically.
 
 #### 8.9.3 Skills
 
-| Key | Value |
-|---|---|
-| **Use case** | A codified, reusable playbook (procedure, analysis framework, writing pattern) invocable from any session. |
-| **Context cost** | Low: the description (max 1,536 characters) enters a list with an overall budget of 1% of the window; full content only if invoked. |
-| **When to use it** | A recurring procedure you want to standardize or distribute (`/security-review`, `/simplify`, company skills). |
-| **Limit** | With many skills the budget runs out and the least-used descriptions are removed: 10 targeted skills > 50 "just in case". |
+- **Use case**: a codified, reusable playbook (procedure, analysis framework, writing pattern) that any session can invoke.
+- **Context cost**: low, the description (max 1,536 characters) enters a list with an overall budget of 1% of the window; full content only if invoked.
+- **When to use it**: a recurring procedure you want to standardize or distribute (`/security-review`, `/simplify`, company skills).
+- **Limitation**: with many skills the budget runs out and the least-used descriptions are removed: better 10 targeted skills than 50 "just in case".
 
-**Extended description.** A skill is a Markdown file that the system injects into the context when invoked via slash command (`/skill-name`). It can contain detailed instructions, checklists, references to patterns or frameworks: in practice a specialized "operating manual" that Claude executes on request. Skills can orchestrate subagents, use tools and produce structured output.
+A skill is a Markdown file that enters the context when you invoke it with `/skill-name` or when Claude chooses it. It contains instructions, checklists and references to patterns or frameworks. It can also orchestrate subagents, use tools and produce structured output.
 
-**When to use it.** You have a procedure you repeat often and want to execute consistently, or that you want to share with the team. The writing cost is one-off; the consistency benefit accumulates with every invocation. The typical case: security reviews, performance analyses, refactoring according to an agreed style.
+Write one for a procedure you repeat often, or that you want to share with the team. Typical cases are security reviews, performance analysis and refactoring in an agreed style. You write it once and get the same procedure at every invocation.
 
-**Limit.** The description of every skill the model can invoke is loaded into the context *always*, with the 1% budget and the 1,536-character truncation described in [section 8.2](#82-what-weighs-in-the-context): the risk isn't saturating the context but losing the descriptions of the skills you invoke least, and with them the keywords to activate them at the right moment. Practical rule: install only the skills you use at least once a week.
+The risk, with too many skills, is losing the descriptions of the ones you invoke least (see [section 8.2](#82-what-weighs-in-the-context)). Practical rule: install only the skills you use at least once a week.
 
 #### 8.9.4 Subagents
 
-| Key | Value |
-|---|---|
-| **Use case** | Read-heavy tasks that would bloat the main context: audits, codebase exploration, pattern search across many files, comparative analyses. |
-| **Context cost** | Almost zero on main: it runs in a separate window and returns only the summary. The real structural saving of tokens. |
-| **When to use it** | You're about to read 20+ files to produce a concise output, or you want to parallelize 3 independent audits. |
-| **Limit** | Higher latency (it's another call), no shared state between subagent and main (except forks, which inherit the conversation), the summary may lose details. |
+- **Use case**: read-heavy tasks that would bloat the main context: audits, codebase exploration, pattern search across many files, comparative analyses.
+- **Context cost**: almost zero on main, because it runs in a separate window and returns only the summary.
+- **When to use it**: you're about to read 20+ files to produce a concise output, or you want to parallelize 3 independent audits.
+- **Limitation**: higher latency (it's another call), no shared state between subagent and main (except forks, which inherit the conversation), the summary may lose details.
 
-**Extended description.** A subagent is a separate instance of Claude operating in an independent context window. The main agent spawns it with a precise task, the subagent executes (reads files, navigates the codebase, builds an analysis), then returns *only the concise result*. The main agent sees none of the files the subagent read, and that is exactly the point: the cost of massive reading doesn't pollute the main context.
+The subagent is a separate instance of Claude. It receives a precise task, reads the files, builds the analysis and returns only the result. The files it read don't enter the main context.
 
-**When to use it.** Every time you're about to stuff more than 10-20 files into the main context in order to produce a few lines of output. Particularly effective in parallel: three subagents exploring three areas of the codebase simultaneously finish in less time and with fewer total tokens than a single main agent exploring them in sequence.
+Use it when you're about to read more than 20 files for a few lines of output. It works well in parallel. Three subagents on three areas of the codebase finish sooner than a single main agent exploring them in sequence, and the main context stays light.
 
-**Limit.** The subagent shares no state with main (forks are the exception, as they inherit the conversation: see [chapter 12](12-subagents.md#12-subagents-orchestrating-specialized-work)): if the main agent has already analyzed something or has reasoning in progress, the subagent doesn't see it. And the returned summary may lose nuances that were in the original files: if the decision requires the details, don't delegate.
+The subagent doesn't see the analysis and reasoning the main agent has already done. Forks are the exception, as they inherit the conversation (see [chapter 12](12-subagents.md#12-subagents-orchestrating-specialized-work)). If a decision requires the details of the original files, don't delegate.
 
 #### 8.9.5 Hooks
 
-| Key | Value |
-|---|---|
-| **Use case** | Deterministic automation on lifecycle events (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, etc.): formatting, validation, logging, security blocks. |
-| **Context cost** | Zero or negative: often a hook *reduces* the context by filtering noisy output before it reaches the model. |
-| **When to use it** | You want something to happen **always** in response to an event, regardless of the model's decision. |
-| **Limit** | It's deterministic, not semantic: it doesn't "understand", it executes. It doesn't replace subagents or skills when the model's judgment is needed. |
+- **Use case**: deterministic automation on lifecycle events (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, etc.): formatting, validation, logging, security blocks.
+- **Context cost**: zero or negative, because a hook often *reduces* the context by filtering noisy output before it reaches the model.
+- **When to use it**: you want something to happen always in response to an event, regardless of the model's decision.
+- **Limitation**: it's deterministic, not semantic: it doesn't "understand", it executes. It doesn't replace subagents or skills when the model's judgment is needed.
 
-**Extended description.** A hook is a shell command (or script) that the system runs automatically when a Claude Code lifecycle event occurs: before Claude uses a tool, after it has used it, when the user sends a message, when the session ends. Unlike a skill (which Claude *chooses* to invoke) or a subagent (which Claude *decides* to spawn), the hook fires *always*: Claude has no say in it.
+A hook is a shell command, or a script, that starts on its own at a Claude Code event. For example before or after a tool is used, when a message is sent, at the end of a session. Claude decides whether to use a skill or a subagent, whereas a hook always fires.
 
-**When to use it.** When the rule is absolute: it must happen always, or never. `prettier` after every `Edit`, a lint check before every `Bash`, blocking dangerous command patterns: these are all hooks. Certainty of execution is the key property: no model "forgets" a hook.
+Use it when something must happen always, or never. Some examples: `prettier` after every `Edit`, a lint check before every `Bash`, blocking dangerous commands.
 
-**Limit.** A hook doesn't understand the context: it runs its script without knowing *why* Claude is using that tool. It's not suited to semantic decisions ("format only if it's a production file"): those require Claude's judgment, hence a skill or an instruction in `CLAUDE.md`.
+The hook doesn't know why Claude is using that tool. A rule like "format only if it's a production file" needs Claude's judgment, so a skill or an instruction in `CLAUDE.md`.
 
-**How to choose the right mechanism.** The point isn't choosing "the best in absolute terms" but the one that sits in the right place in the chain. Three practical principles:
+**How to choose.** Start from the symptom:
 
-- **`CLAUDE.md` is the base**, not an ambition: if the rule doesn't apply to every session of the project, it doesn't go there.
-- **Skills and subagents** work together: often a skill orchestrates a subagent (e.g. `/security-review` delegates to an `Explore` subagent for the massive reading, then composes the report).
-- **Hooks are lateral**: they don't replace any of the other four, they *complement* them at zero cost when automatic, predictable action is needed.
+- You're correcting Claude on the same thing for the second time: put the rule in `CLAUDE.md` or in Auto Memory. Only what applies to every session of the project goes in `CLAUDE.md`.
+- You're reading dozens of files to produce a summary: use a subagent.
+- You're repeating the same procedure for the third time: write a skill. It can delegate in turn: `/security-review`, for example, hands the heavy reading to an `Explore` subagent and then composes the report.
+- You want something to happen no matter what: use a hook. It works alongside the other four, it doesn't replace them.
 
-When you catch yourself repeating the same instruction three sessions in a row, you have a candidate for `CLAUDE.md` or Auto Memory. When you catch yourself reading dozens of files to produce a summary, you have a candidate for a subagent. When you catch yourself wanting to guarantee that something *happens regardless*, you have a candidate for a hook.
+### 8.10 Prompt cache and usage monitoring
 
-### 8.10 Prompt cache and consumption observability
-
-Claude Code automatically applies Anthropic's **prompt cache** to every request: since it resends the entire context at every turn, the part that has stayed identical to the previous request is read back from the cache at reduced cost and only the new part is processed from scratch. Understanding how it works and how to monitor it lets you work in an informed way instead of paying for tokens behind your back.
+At every turn Claude Code resends the entire context. To avoid paying for all of it each time, it applies Anthropic's prompt cache on its own.
 
 #### How the prompt cache works
 
-The **prompt cache** is an Anthropic mechanism that stores the prefix of a request, that is its initial part, to reuse it in subsequent requests without reprocessing it. In practice, the first time Claude processes a long, stable block of text it writes it to the cache; in subsequent turns that block is read back from the cache instead of being retransmitted and computed from scratch.
+The **prompt cache** stores the prefix of a request, that is, its initial part. In the next request the part that has stayed identical is read back from the cache, and only the new part is processed from scratch.
 
-**Why it matters economically:** reading from the cache normally costs **10% of the regular input token price**, a 90% saving on the fixed prefix; on the most recent models the discount is even larger (5% on Opus 5.5 and Sonnet 5.5, 2.5% on Fable 5.1). It also reduces latency: already-processed tokens skip the model's forward pass. In a long session with a sizeable system prompt and many active MCP servers, the difference is felt both in cost and in response speed.
+Reading normally costs **10% of the regular input token price**, a 90% saving. On the most recent models it costs even less: 5% on Opus 5.6, Opus 5.5, Sonnet 5.6 and Sonnet 5.5, 2.5% on Fable 5.2 and Fable 5.1. Responses arrive sooner too. In a long session, with many active MCP servers, you feel the difference.
 
-Matching is exact and by prefix: there is no cache per individual file or segment, and a change at any point recomputes everything that comes after it. To exploit it best, Claude Code orders every request in **three layers**, from the most stable to the most volatile:
+Matching is exact: a change at any point recomputes everything that comes after it. There is no cache for individual files. That is why Claude Code orders every request in **three layers**, from the most stable to the most variable:
 
 | Layer | Content | Changes when |
 |---|---|---|
@@ -372,49 +429,79 @@ Matching is exact and by prefix: there is no cache per individual file or segmen
 | Project context | `CLAUDE.md`, Auto Memory, rules without `paths:` | At startup, after `/clear` or `/compact` |
 | Conversation | Messages, responses, tool results | Every turn |
 
-A change in the conversation leaves the two upper layers in the cache; a change in the system prompt invalidates everything. Model and effort don't appear in the table but they matter: every model has its own cache, and on most models so does every effort level, with the exception, as of October 2026, of Opus 5.5, Sonnet 5.5 and Fable 5.1 with an API key or subscription. For a block to enter the cache it must also exceed a **minimum token threshold**:
+A change in the conversation leaves the two upper layers in the cache. One in the system prompt invalidates everything. Model and effort matter too. Every model has its own cache, and on most models so does every effort level. The exceptions, as of December 2026, are Opus 5.5 and later, Sonnet 5.5 and later, Fable 5.1 and later, and Haiku 5.5.
+
+To enter the cache, a block must exceed a minimum token threshold:
 
 | Model | Minimum tokens |
 |---|---|
-| Fable 5.1, Fable 5, Opus 5.5, Opus 5, Sonnet 5.5 | 512 tokens |
+| Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Opus 5, Sonnet 5.6, Sonnet 5.5, Haiku 5.5 | 512 tokens |
 | Opus 4.8, Sonnet 5, Sonnet 4.6 | 1,024 tokens |
 | Opus 4.7 | 2,048 tokens |
 | Opus 4.6, Opus 4.5 | 4,096 tokens |
 | Haiku 4.5 | 4,096 tokens |
 
-Claude Code's system prompt (~4,200 tokens) exceeds the threshold on all models and is always a cache candidate. Since v2.1.154 Claude Code adopts by default a slimmer *system prompt* (*lean system prompt*) on all models except Haiku, Sonnet and the Opus models up to 4.7 (at the time, therefore, only Opus 4.8); today the exclusion covers only Haiku 4.5, Sonnet 5, Opus 4.7 and earlier models, while Sonnet 5.5, Opus 4.8 and later and the Fable models use the lean prompt, and the `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT` variable (`1` or `0`) forces one of the two choices on any model. The lean prompt further lightens the fixed prefix, so the value given here should be taken as an order of magnitude.
+Claude Code's system prompt (~4,200 tokens) exceeds the threshold on all models. The figure is approximate, because the most recent models use a shorter version. The full one remains on Haiku 4.5, Sonnet 5, Opus 4.7 and earlier models. With `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT` (`1` or `0`) you choose which one to use.
 
-**Cache TTL.** The cache expires after a period of inactivity, and every request that reads it resets the timer. The API offers two durations, 5 minutes and one hour, and the second costs more on writes. As of October 2026 Claude Code requests the hour for the main conversation only with a Claude subscription within the usage included in the plan; with an API key, cloud provider or usage credits the default is 5 minutes, and it always is for subagents, workflows and compaction. The TTL is chosen with the `promptCacheTtl` setting (or `CLAUDE_CODE_PROMPT_CACHE_TTL`) for the main conversation and with `subagentPromptCacheTtl` for the rest, both accepting only the values `5m` and `1h`.
+**Cache TTL.** The cache expires after a period of inactivity, and every request that reads it resets the timer. The API has two durations, 5 minutes and one hour. The second costs more on writes.
 
-**What invalidates the cache.** The next turn is slower and more expensive, then the new prefix goes back into the cache: it happens when you change model (including with `opusplan`, which switches between Opus and Sonnet every time you enter or leave Plan Mode), when you change effort on the models where each level has its own cache, when you enable fast mode, when you connect or remove an MCP server whose tools are loaded immediately rather than deferred, when you enable a plugin that provides MCP servers, when you deny an entire tool with a deny rule without tool search, when you compact the conversation, when many images accumulate, and after a Claude Code update.
+As of December 2026 Claude Code requests the one-hour TTL only for the main conversation, with a Claude subscription within the usage included in the plan. With an API key, cloud provider or usage credits the default is 5 minutes. The same normally goes for subagents, workflows and compaction. You can choose for yourself, with the values `5m` and `1h`:
 
-**What doesn't invalidate it.** Modifying the repository files, changing permission mode or output style, invoking skills and commands, using `/recap` and `/rewind` or launching a subagent don't touch the prefix. The same goes for a change to `CLAUDE.md` during the session, which however **doesn't take effect**: the root file and the user file are read once at startup, and the new version only comes in at the next `/clear`, `/compact` or restart.
+- for the main conversation, the `promptCacheTtl` setting or the `CLAUDE_CODE_PROMPT_CACHE_TTL` variable;
+- for the rest, the `subagentPromptCacheTtl` setting.
 
-**Files read.** The contents read with `Read` and the other tool results enter the conversation layer: from the next turn on they're part of the prefix and are read back from the cache, but the first write is paid in full and they stay in the window until you compact. That's why they remain the live cost that's hardest to amortize.
+**What invalidates the cache.** After one of these actions the next turn is slower and more expensive, then the new prefix goes back into the cache:
+
+- you change model, including with `opusplan`, which switches between Opus and Sonnet every time you enter or leave Plan Mode
+- you change effort on the models where each level has its own cache
+- you enable fast mode
+- you connect or remove an MCP server whose tools are loaded immediately rather than deferred, or enable a plugin that provides one
+- you deny an entire tool with a deny rule, without tool search
+- you compact the conversation
+- you accumulate many images
+- you update Claude Code
+
+**What doesn't invalidate it.** You can modify the repository files, change permission mode or output style, invoke skills and commands, use `/recap` and `/rewind` or launch a subagent. A change to `CLAUDE.md` during the session also leaves the cache intact, but it **doesn't take effect right away**. Claude Code reads the root file and the user file at startup. The new version comes in at the next `/clear`, `/compact` or restart.
+
+**Files read.** The contents read with `Read` and the other tool results enter the conversation layer. From the next turn on they are read back from the cache, but the first write is paid in full. They stay in the window until you compact.
 
 #### Monitoring with `/cost` and `/usage`
 
-`/usage` (of which `/cost` and `/stats` are aliases; `/stats` opens the statistics tab directly) shows the current session's consumption, the plan limits and the activity statistics. The Session block reports the session's tokens per model, with a dollar estimate computed locally at list price: it's meant for those using the API, while with a Pro or Max subscription the figure has no billing value and what matters instead are the plan usage bars shown on the same screen. This is the example published in the [documentation on costs](https://code.claude.com/docs/en/costs):
+`/usage` shows the session's consumption, the plan limits and the activity statistics. `/cost` and `/stats` are aliases, and `/stats` opens the statistics tab directly.
+
+The Session block reports the tokens per model and an estimate in dollars, computed locally at list price. It is meant for those who use the API. With a Pro, Max or Ultra subscription the figure is not what you pay: look at the plan usage bars on the same screen. This is the example from the [documentation on costs](https://code.claude.com/docs/en/costs):
 
 ```
-Total cost:            $0.55
+Estimated cost:        $0.55
 Total duration (API):  6m 20s
 Total duration (wall): 6h 33m 10s
 Total code changes:    0 lines added, 0 lines removed
 Usage by model:
    claude-sonnet-4-6:  1.2k input, 5.3k output,
                        940.0k cache read, 50.0k cache write ($0.55)
+```
+
+After the first API response the block has one more line, `Prompt cache (main)`. The documentation shows it in a separate example, with numbers unrelated to the ones above:
+
+```
 Prompt cache (main):   14 requests · 91% of input tokens
                        from cache · 2 misses · warm (1h TTL)
 ```
 
-The `Prompt cache (main)` line (since v2.1.251; shortened here) is the most useful one for understanding whether the cache is working: it reports the number of requests, the share of input tokens served from the cache, the *misses* with the time of the last one and the tokens rewritten, the expected rebuilds due to a compaction, and the state of the cache, warm or cold, with the TTL in force. Since v2.1.260 it also indicates the probable cause of the last miss, such as a change in the tool definitions. It covers only the main conversation, not the subagents, and `/clear` resets it along with the rest of the block. The useful reading remains the ratio between reads and writes:
+The line, shortened here, tells you whether the cache is working. It reports:
 
-- **High share of tokens from the cache, few misses** → great: the fixed "tare" is amortized over many turns.
-- **Frequent misses** → the prefix keeps getting invalidated: look for a change of model or effort, an MCP server connecting mid-session with its tools loaded immediately, a compaction that just happened.
-- **No cache data** → the line ends with `no prompt caching reported by the API`: check gateway and provider, which might strip the cache markers.
+- the number of requests and the share of input tokens served from the cache
+- the *misses*, with the time of the last one, the tokens rewritten and the probable cause, such as a change in the tool definitions
+- the rebuilds expected after a compaction
+- the state of the cache, warm or cold, with the TTL in force
 
-Launch it every 15-20 turns in long sessions. With a subscription the same screen also shows how much of the recent consumption is due to skills, subagents, plugins and individual MCP servers, and flags the behaviors, such as long context or cache misses, that weigh at least 10%. If you see a particularly heavy turn, you've found where something very voluminous was read: a candidate for delegation to a subagent (see [§8.6](#86-subagents-the-structural-strategy)).
+It covers only the main conversation, not the subagents, and `/clear` resets it along with the rest of the block. Read it like this:
+
+- **High share from the cache, few misses**: all is well, the fixed weight is spread over many turns.
+- **Frequent misses**: the prefix keeps changing. Look for a change of model or effort, an MCP server connected mid-session with its tools loaded immediately, a compaction that just happened.
+- **No cache data**: the line ends with `no prompt caching reported by the API`. Check the gateway and the provider, which might be stripping the cache markers.
+
+In long sessions, run `/usage` every 15-20 turns. With a subscription you also see how much skills, subagents, plugins and individual MCP servers weigh. The screen flags the behaviors that account for at least 10%, such as long context or cache misses. If one turn is very heavy, Claude read something bulky there: next time, delegate it to a subagent (see [section 8.6](#86-subagents-the-structural-strategy)).
 
 #### Relevant env vars
 
@@ -430,7 +517,7 @@ CLAUDE_CODE_PROMPT_CACHE_TTL=1h
 MAX_THINKING_TOKENS=8000
 ```
 
-The `--exclude-dynamic-system-prompt-sections` flag instead serves automated workloads with multiple users:
+The `--exclude-dynamic-system-prompt-sections` flag, by contrast, is for automated workloads with multiple users:
 
 ```bash
 # With -p it moves per-user context (for example the
@@ -439,9 +526,11 @@ The `--exclude-dynamic-system-prompt-sections` flag instead serves automated wor
 claude -p --exclude-dynamic-system-prompt-sections "query"
 ```
 
-`MAX_THINKING_TOKENS` is no longer the main lever for containing output tokens: Fable, Sonnet 5 and later, and Opus 4.7 and later always use adaptive reasoning and ignore values other than zero, and on Opus 5.5, Sonnet 5.5 and Fable not even `0` turns thinking off. On these models the knob is the effort level, adjusted with `/effort` or from the `/model` picker. For debugging purposes, `DISABLE_PROMPT_CACHING=1` disables the cache on all models.
+`MAX_THINKING_TOKENS` hardly matters anymore. Fable, Sonnet 5 and later, Haiku 5.5, and Opus 4.7 and later always use adaptive reasoning and ignore non-zero values. On Opus 5.5 and later, Sonnet 5.5 and later, Haiku 5.5 and Fable, not even `0` turns thinking off. To contain output tokens, adjust the effort, with `/effort` or from the `/model` picker.
 
-> For disabling Auto Memory (another item that enters the prefix) see [chapter 7](07-memory.md#7-persistent-memory-claudemd-and-auto-memory). For monitoring the weight of MCP servers and how to disable unused ones, see [section 11.7](11-mcp.md#117-managing-the-cost-of-mcp-servers-on-context).
+For debugging, `DISABLE_PROMPT_CACHING=1` disables the cache on all models.
+
+> To disable Auto Memory, another item that enters the prefix, see [chapter 7](07-memory.md#7-persistent-memory-claudemd-and-auto-memory). To measure the weight of MCP servers and disable unused ones, see [section 11.7](11-mcp.md#117-managing-the-cost-of-mcp-servers-on-context).
 
 ---
 

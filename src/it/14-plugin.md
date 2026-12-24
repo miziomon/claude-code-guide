@@ -145,7 +145,7 @@ claude plugin list
 claude plugin uninstall <nome-plugin>@<marketplace>
 ```
 
-Attenzione alla forma del comando. Con `<nome-plugin>@<nome-marketplace>`, digitato nel terminale, il plugin si installa subito a scope user (v2.1.339). Lo stesso vale per l'indirizzo di un repository (v2.1.337). Nessuna conferma: il controllo va fatto prima ([sezione 14.7](#147-sicurezza-dei-plugin-di-terzi)).
+Attenzione alla forma del comando. Con `<nome-plugin>@<nome-marketplace>`, digitato in una sessione nel terminale, il plugin si installa subito a scope user (v2.1.339). Lo stesso vale per l'indirizzo di un repository (v2.1.337). Nessuna conferma: il controllo va fatto prima ([sezione 14.7](#147-sicurezza-dei-plugin-di-terzi)).
 
 Per leggere che cosa installi, scrivi solo il nome del plugin oppure sceglilo dal pannello `/plugin`. Il dettaglio mostra la descrizione e, quando disponibile, la voce **Will install** con comandi, agent, skill, hook e server che verranno aggiunti. Per i plugin del marketplace ufficiale trovi anche **Last updated** e **Context cost**. Quest'ultimo stima i token aggiunti a ogni turno e quelli caricati quando skill e agent entrano in gioco. Da lì scegli lo scope:
 
@@ -318,7 +318,7 @@ Un mod può intervenire in tre modi:
 - **Ridisegnare ciò che Claude Code disegna già**: i messaggi, la riga di una chiamata a un tool, lo spinner, la finestra in cui Claude pone domande, i suggerimenti e le etichette nel footer.
 - **Intervenire sul comportamento**: sospendere una chiamata a un tool per farti una domanda, rispondere senza eseguirlo, riscrivere un prompt, inviare una richiesta a un modello diverso. Può anche aggiungere un comando `/` che esegue subito il tuo codice, anche mentre Claude sta lavorando.
 
-Due zone sono più protette: la casella in cui scrivi e la richiesta di permesso. Dalla v2.1.333 un mod può disegnare una spiegazione **sopra** la richiesta, ma non cambiare ciò che il dialog ti mostra. Nella casella può cambiare il testo d'esempio e intercettare i tasti, Invio compreso, ma non ridisegnarla.
+Due zone sono più protette: la casella in cui scrivi e la richiesta di permesso. Dalla v2.1.333 un mod può disegnare una spiegazione **sopra** la richiesta, ma non cambiare ciò che il dialog ti mostra. Nella casella può cambiare il testo d'esempio e intercettare i tasti, Enter compreso, ma non ridisegnarla.
 
 #### Un esempio: una banda con i consumi sempre in vista
 

@@ -29,8 +29,8 @@ I numeri di versione di questo libro vengono solo da lì. Se la documentazione n
 | v2.1.59 | Auto Memory si gestisce con `/memory` (sezione 7.8) |
 | v2.1.63 | Hook di tipo `http` (sezione 13.2) |
 | v2.1.105 | Un hook `PreCompact` può bloccare la compattazione (sezione 13.3) |
-| v2.1.111 | Opus 4.7 con il livello di effort `xhigh`; auto mode per gli abbonati Max (Allegato D) |
-| v2.1.117 | Nei build nativi per macOS e Linux i tool `Glob` e `Grep` lasciano il posto a `bfs` e `ugrep` via Bash (sezione 5.3) |
+| v2.1.111 | Opus 4.7 con il livello di effort `xhigh`; auto mode per gli abbonati Max |
+| v2.1.117 | Nei build nativi per macOS e Linux i tool `Glob` e `Grep` lasciano il posto a `bfs` e `ugrep` via Bash (sezione 1.6) |
 | v2.1.118 | Hook di tipo `mcp_tool` (sezione 13.2) |
 | v2.1.120 | Su Windows Git for Windows non è più obbligatorio: in sua assenza la shell è PowerShell (sezione 2.4) |
 | v2.1.139 | `/goal`: condizione di completamento verificata a ogni turno (sezione 15.12) |

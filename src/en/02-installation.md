@@ -1,6 +1,6 @@
 # Practical Guide to Claude Code CLI
 
-> **Version 6.2.2 — October 2026** — verified on Claude Code v2.1.311
+> **Version 6.3.0 — December 2026** — verified on Claude Code v2.1.355
 > License [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [1. What is Claude Code](01-what-is-claude-code.md) | [Index](README.md) | [3. The first end-to-end project](03-first-project.md) →
@@ -11,22 +11,26 @@
 
 ### 2.1 Compatible plans
 
-Claude Code is **not included in the free plan**: you need a Pro, Max, Ultra, Team or Enterprise subscription, or a Claude Console account with usage-based billing. As an alternative to an Anthropic account, an organization can route Claude Code through a cloud provider: Amazon Bedrock, Google Cloud's Agent Platform, Microsoft Foundry or Claude Platform on AWS. In that case no browser login is needed: you set the provider's environment variables and billing follows the cloud contract.
+Claude Code is **not included in the free plan**. You need a Pro, Max, Ultra, Team or Enterprise subscription, or a Claude Console account with usage-based billing.
 
-The table summarizes the plans, with prices in dollars as listed on claude.com/pricing on October 30, 2026 (taxes excluded; in parentheses the monthly price with annual billing):
+An organization can also use Claude Code through a cloud provider: Amazon Bedrock, Google Cloud's Agent Platform, Microsoft Foundry or Claude Platform on AWS. Instead of logging in from the browser you set the provider's environment variables, and you pay through the cloud contract.
+
+Prices are in dollars, excluding taxes, as listed on claude.com/pricing on December 22, 2026. In parentheses is the monthly price with annual billing.
+
+<!-- verified on December 22, 2026 on claude.com/pricing (plan and API prices) -->
 
 | Plan | Cost (indicative) | Suited for |
 |-------|-------------------|--------------|
 | **Claude Pro** | $20/month ($17) | Moderate individual use, freelance developers |
-| **Claude Max** | $100/month | Intensive use (5x Pro usage every 5 hours and every week), extended access to Opus |
-| **Claude Ultra** | $200/month | Near-autonomous workflows, multi-agent sessions (10x Pro usage every week, no 5-hour limit) |
+| **Claude Max** | $100/month | Intensive use (5x Pro every 5 hours and every week), Fable included up to half of the weekly limit |
+| **Claude Ultra** | $200/month | Near-autonomous workflows, multi-agent sessions (10x Pro per week, without the 5-hour limit for verified accounts) |
 | **Team** | Standard seat $25 ($20), Premium $125 ($100) | Teams of 2 to 150 people, centralized administration |
-| **Enterprise** | $20/seat (annual) plus usage at API rates | Organizations with compliance needs |
+| **Enterprise** | $20/seat (annual, minimum 20 seats) plus usage at API rates | Organizations with compliance needs |
 | **API (Claude Console)** | Pay-per-token | CI/CD, automations, sporadic use |
 
-> **Included API credits**: since October 7, 2026 Max includes $100 per month of API credits, Ultra $200 and Team up to $500 pooled across seats; they are spent on the API and the Agent SDK with a Console key linked to the plan, while usage with the subscription login keeps drawing on the plan limits.
+> **Included API credits**: every month Max includes $100 of API credits, Ultra $200 and Team up to $500 shared across seats. You activate them from the claude.ai billing settings, by linking a Console organization. They apply to the API and the Agent SDK, with a key from that organization, not to interactive Claude Code sessions. Unused credits expire at the end of each billing cycle.
 
-> **Note**: API pay-per-token pricing depends on the model. As of October 30, 2026 it ranges from $0.10/$0.50 per million tokens (input/output) for Haiku 5.5 (up to 100K prompt tokens) to $2/$10 for Sonnet 5.5, $4/$20 for Opus 5.5, up to $10/$50 for Fable 5.1; the timeline with each model's prices is in [section 1.5](01-what-is-claude-code.md#15-the-claude-model-timeline) and the detailed model sheets are in [Appendix D](appendix-d-models.md#appendix-d--model-timeline) (indicative figures, always verify on the Anthropic website).
+> **Note**: with usage-based billing the price depends on the model. You'll find the price list in [section 1.5](01-what-is-claude-code.md#15-the-claude-model-timeline) and the model cards in [Appendix D](appendix-d-models.md#appendix-d--model-timeline).
 
 ### 2.2 System requirements
 
@@ -37,15 +41,20 @@ The table summarizes the plans, with prices in dollars as listed on claude.com/p
 - **Shell**: Bash, Zsh, PowerShell or CMD
 - **Internet connection**: always required (the model runs on Anthropic's servers)
 
-The recommended method is the **native installer**, which has three advantages:
+The recommended method is the **native installer**, for three reasons:
 
-1. No Node.js dependency
-2. Automatic background auto-update
-3. None of the permission issues typical of `npm install -g`
+1. It doesn't depend on Node.js
+2. It updates itself in the background
+3. It avoids the permission problems typical of `npm install -g`
 
-It is not the only way: Claude Code can also be installed with Homebrew (`brew install --cask claude-code`), with WinGet (`winget install Anthropic.ClaudeCode`), with the signed apt, dnf and apk repositories for Debian, Fedora, RHEL and Alpine, or via npm (section 2.6). With these methods, however, updating stays manual: Homebrew, WinGet and the Linux package managers do not use the native installer's auto-update.
+If you prefer a package manager, you have these alternatives:
 
-The sections below cover installation on each platform.
+- **Homebrew**: `brew install --cask claude-code` follows the `stable` channel, about a week behind. To get new features right away, install `claude-code@latest`
+- **WinGet**: `winget install Anthropic.ClaudeCode`
+- **apt, dnf and apk**: signed repositories for Debian, Fedora, RHEL and Alpine
+- **npm**: see section 2.6
+
+Homebrew, WinGet and the Linux package managers don't update on their own. For Homebrew and WinGet you can turn on automatic updates with the variable `CLAUDE_CODE_PACKAGE_MANAGER_AUTO_UPDATE=1`.
 
 ### 2.3 Installation on macOS and Linux
 
@@ -60,23 +69,23 @@ curl -fsSL https://claude.ai/install.sh | bash
 
 1. `curl` downloads the script from Anthropic's URL
 2. `-fsSL` is four flags combined:
-   - `-f` makes curl fail on HTTP errors (avoids executing error pages)
-   - `-s` silent mode (no progress bar)
+   - `-f` makes curl fail on an HTTP error (avoids executing error pages)
+   - `-s` turns on silent mode (no progress bar)
    - `-S` still shows errors if something goes wrong
    - `-L` follows HTTP redirects
-3. The pipe `|` passes the downloaded script directly to `bash` for execution
-4. The script downloads the right binary for your platform, places it in `~/.local/bin` and configures auto-update
+3. The pipe `|` passes the script to `bash`, which executes it
+4. The script downloads the binary for your platform, puts it in `~/.local/bin` and configures auto-update
 
-> **Security note**: executing scripts downloaded from the internet via pipe is a practice that should be evaluated. If you work in enterprise contexts, download the script first, inspect it, and then execute it separately.
+> **Security note**: before executing a script downloaded from the internet, it's a good idea to know what it contains. In an enterprise context, download it, read it and then execute it separately.
 
-By default the installer follows the `latest` channel, which receives every release as soon as it is published. If you prefer more caution you can choose the `stable` channel, which distributes a version from about a week earlier and skips releases with major regressions:
+The installer follows the `latest` channel, which receives every release as soon as it is published. If you prefer more caution, choose `stable`: it distributes a version from about a week earlier and skips releases with major regressions.
 
 ```bash
 # Install from the stable channel instead of latest
 curl -fsSL https://claude.ai/install.sh | bash -s stable
 ```
 
-The channel chosen at installation becomes the one used for automatic updates; you can change it later from `/config` or with the `autoUpdatesChannel` setting (`"latest"` or `"stable"`) in `settings.json`.
+The channel you choose also applies to automatic updates. You change it from `/config` or with the `autoUpdatesChannel` setting (`"latest"` or `"stable"`) in `settings.json`. A newly released model may require a version that `stable` doesn't distribute yet: to use it right away you need `latest`.
 
 ### 2.4 Installation on Windows
 
@@ -89,18 +98,20 @@ irm https://claude.ai/install.ps1 | iex
 
 **How it works:**
 
-- `irm` is the alias for `Invoke-RestMethod`: it downloads the URL content
+- `irm` is the alias for `Invoke-RestMethod`: it downloads the content of the URL
 - `iex` is the alias for `Invoke-Expression`: it executes the downloaded content as a PowerShell script
 
-If you work in the classic command prompt (CMD) there is a dedicated installer:
+For the classic command prompt (CMD) there is a dedicated installer:
 
 ```batch
 curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd
 ```
 
-> **If you see the error** `'irm' is not recognized`, you are in CMD instead of PowerShell; if instead you get `The token '&&' is not a valid statement separator`, you ran the CMD command inside PowerShell. The PowerShell prompt shows `PS C:\>`, while CMD shows only `C:\>`.
+> **If you see an error**, check which shell you're in: the PowerShell prompt shows `PS C:\>`, the CMD one only `C:\>`. With `'irm' is not recognized` you're in CMD and you used the PowerShell command. With `The token '&&' is not a valid statement separator` it's the other way around.
 
-**Git for Windows is optional since v2.1.120.** If it is installed, Claude Code uses Git Bash for the Bash tool and also has the PowerShell tool available; if it is missing, it runs shell commands with the PowerShell tool. Installing it is still advisable, because many examples in this guide and many project scripts assume a bash shell. If Claude Code cannot find Git Bash, point to its path in `settings.json`:
+**Git for Windows is optional as of v2.1.120.** If it is installed, Claude Code uses Git Bash for the Bash tool and also has the PowerShell tool available. If it is missing, it runs commands with PowerShell only. I recommend installing it anyway: many examples in this guide and many project scripts assume a bash shell.
+
+If Claude Code can't find Git Bash, give it the path in `settings.json`:
 
 ```json
 {
@@ -112,7 +123,13 @@ curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del in
 
 ### 2.5 Installation via WSL2 (recommended for Windows)
 
-For Unix-like projects, WSL2 offers a cleaner and more compatible environment, and that is why I recommend it over the native installation of section 2.4: you get a real bash shell, the same tooling (git, make, compilers, version managers) that will later run in CI, and all the documentation written for Linux works without translation. If you develop PHP, Node or Python destined for Linux servers, working in WSL2 eliminates at the root an entire class of platform-difference surprises (path separators, line endings, permissions, bash scripts that do not exist on PowerShell). There is also a security argument: the built-in sandbox of the Bash tool, which isolates the commands Claude runs ([section 9.8](09-security.md#98-sandbox-and-managed-settings)), works on WSL2 but not on native Windows nor on WSL1.
+WSL2 is a Linux environment inside Windows. I recommend it over the native installation of section 2.4 for three reasons:
+
+- You get a real bash shell and the same tools (git, make, compilers) that run in CI. Guides written for Linux also work as they are.
+- If you develop PHP, Node or Python for Linux servers, you avoid platform differences: path separators, line endings, permissions, bash scripts that don't exist in PowerShell.
+- The Bash tool's built-in sandbox, which isolates the commands Claude runs ([section 9.8](09-security.md#98-sandbox-and-managed-settings)), works on WSL2 but not on native Windows or WSL1.
+
+Open PowerShell and install WSL2:
 
 ```powershell
 # Install WSL2 (requires reboot)
@@ -125,26 +142,37 @@ After the reboot, open Ubuntu (installed by default) and use the Linux command:
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-Installing and launching `claude` happens inside the WSL terminal, not from PowerShell or CMD. On first login the Windows browser may fail to reach Claude Code's local callback server: in that case the page shows a code, which you paste into the terminal at the `Paste code here if prompted` prompt.
+From here on, always launch `claude` from the WSL terminal, not from PowerShell or CMD. On first login the browser may not open, or it may show a connection error to `localhost`. In that case:
 
-Two practical precautions so you don't throw away the advantage. The first concerns **where the repositories live**: clone them inside the Linux filesystem (`~/projects/`), not under `/mnt/c/`, because I/O across the bridge between the two worlds is much slower and Claude Code sessions, which read and write quite a few files, would suffer noticeably. The second concerns the **editor**: with the Remote-WSL extension for VS Code you open projects directly in the Linux environment and the integrated terminal is already the right shell to launch `claude`. The honest downside of WSL2 is the upfront cost of a second environment to maintain (updates, dotfiles, duplicated Git credentials): if your work is entirely Windows-native, the PowerShell installation of section 2.4 remains the simplest choice.
+1. Press `c` to copy the login URL
+2. Open it in the browser and log in
+3. Paste the code that appears at the `Paste code here if prompted` prompt
+
+Two tips for working well in WSL2:
+
+- **Repositories**: clone them inside the Linux filesystem (`~/projects/`), not under `/mnt/c/`. Access to Windows drives is much slower, and Claude Code reads and writes a lot of files.
+- **Editor**: with the Remote-WSL extension for VS Code you open projects directly in the Linux environment. The integrated terminal is already the right shell to launch `claude`.
+
+WSL2 is, however, a second environment to maintain, with its own updates, dotfiles and duplicated Git credentials. If you work only with Windows tools, the installation of section 2.4 is simpler.
 
 ### 2.6 Alternative installation via npm
 
-If you have specific reasons to use npm (example: environments where npm is the standard):
+Use npm only if you have a specific reason, for example an environment where it's the standard:
 
 ```bash
-# The package requires Node.js 22 or higher
+# The package requires Node.js 18 or higher
 npm install -g @anthropic-ai/claude-code
 ```
 
-The npm package installs the same native binary as the installer, and the `claude` command does not use Node.js at runtime: with an older Node version npm prints an `EBADENGINE` warning, but the installation completes. To update use `npm install -g @anthropic-ai/claude-code@latest` and avoid `npm update -g`, which respects the version range of the original installation and might not take you to the latest release. To pin a precise version you don't need npm: the native installer also accepts it as an argument (`bash -s 2.1.89`, for example).
+The npm package installs the same native binary as the installer, and the `claude` command doesn't use Node.js at runtime. With an older Node version npm prints an `EBADENGINE` warning, but the installation completes.
 
-> **Don't use `sudo`**. If you get permission errors, the correct solution is to use `nvm` (Node Version Manager), which installs Node in your home directory, avoiding the problem at the root.
+To update, use `npm install -g @anthropic-ai/claude-code@latest`. Avoid `npm update -g`, which might not take you to the latest release. You don't need npm to pin a specific version: the native installer also accepts one as an argument (`bash -s 2.1.89`, for example).
+
+> **Don't use `sudo`**. If you get permission errors, use `nvm` (Node Version Manager): it installs Node in your home directory and the problem doesn't come up.
 
 ### 2.7 Verifying the installation
 
-After installation, verify that everything works:
+After the installation, open a new terminal window and check that everything works:
 
 ```bash
 # Check the installed version
@@ -154,40 +182,68 @@ claude --version
 claude doctor
 ```
 
-The `claude doctor` command is your best friend when something goes wrong: without opening a session it prints the state of the installation, the validation errors of the settings files and the warnings with the suggested fix, plus the outcome of the last automatic update. Don't confuse it with `/doctor`, which you run inside a session: it is a skill that performs a broader check (duplicate installations, `PATH`, skills, unused MCP servers and plugins, slow hooks) and, after asking for confirmation, can also apply the fixes. Since v2.1.283 `/doctor prompt-audit` instead examines your `CLAUDE.md` files, skills and other instructions looking for outdated or conflicting guidance.
+If the `claude` command isn't found, the installation folder is not in your `PATH` yet. The [troubleshooting guide](https://code.claude.com/docs/en/troubleshoot-install#command-not-found-claude-after-installation) explains how to add it.
 
-To update right away, without waiting for the background check, use `claude update`. If you installed with Homebrew or WinGet (section 2.2), use the package manager's update command instead: `brew upgrade --cask claude-code` or `winget upgrade Anthropic.ClaudeCode`.
+When something goes wrong, start with `claude doctor`. Without opening a session, it prints the state of the installation, the errors in the settings files, the warnings with the suggested fix and the outcome of the last automatic update.
+
+Inside a session there is `/doctor` instead, a skill that runs a broader check: duplicate installations, `PATH`, unused skills, MCP servers and plugins, slow hooks. If you confirm, it also applies the fixes. As of v2.1.283 `/doctor prompt-audit` looks for outdated or conflicting guidance in your `CLAUDE.md` files, skills and other instructions; as of v2.1.354 it also checks saved memories.
+
+To update right away, without waiting for the background check, use `claude update`. If you installed with Homebrew or WinGet, use the package manager's command: `brew upgrade --cask claude-code` or `winget upgrade Anthropic.ClaudeCode`.
 
 ### 2.8 Authentication
 
-On first launch, `claude` opens the browser for OAuth:
+Go into a project folder and start Claude Code. On first launch, `claude` opens the browser for the login:
 
 ```bash
 cd ~/my-project
 claude
 ```
 
-Log in with your Anthropic account (the one with the Pro, Max, Ultra, Team or Enterprise plan): the session is saved and persists across terminal restarts. If the browser does not open, press `c` to copy the login URL; if after signing in the browser shows a code instead of returning to the terminal, paste it at the `Paste code here if prompted` prompt. The same login is also available outside the session, with three subcommands:
+Log in with your Anthropic account, the one with the Pro, Max, Ultra, Team or Enterprise plan. The session is saved and stays valid even if you restart the terminal. If the browser doesn't open, press `c` to copy the login URL. If the browser shows a code, paste it at the `Paste code here if prompted` prompt.
 
-- `claude auth login` to sign in (with `--console` you use the Claude Console and usage-based billing instead of the subscription)
-- `claude auth status` to check the status, which exits with code 0 if you are authenticated and 1 otherwise
-- `claude auth logout` to sign out
+You can also manage the login from outside a session, with three subcommands:
 
-**For headless environments** (CI/CD, servers) you have two options. With a subscription you can generate an OAuth token valid for one year with `claude setup-token` and set it in the `CLAUDE_CODE_OAUTH_TOKEN` variable: the command prints it to the terminal without saving it, and the token can only make requests to the model. With usage-based billing you use an API key from the Claude Console instead:
+- `claude auth login` to log in (with `--console` you use the Claude Console and usage-based billing instead of the subscription)
+- `claude auth status` to check the status: it exits with code 0 if you are authenticated and 1 otherwise
+- `claude auth logout` to log out
+
+#### Environments without a browser
+
+For CI/CD and servers you have two options. With a subscription, you generate an OAuth token valid for one year with `claude setup-token` and set it in the `CLAUDE_CODE_OAUTH_TOKEN` variable. The command prints the token to the terminal without saving it, and the token can only make requests to the model.
+
+With usage-based billing you use an API key from the Claude Console instead:
 
 ```bash
 # Add to ~/.zshrc, ~/.bashrc or ~/.profile
 export ANTHROPIC_API_KEY="sk-ant-api03-..."
 ```
 
-> **Beware of the forgotten API key**: if `ANTHROPIC_API_KEY` is set, in interactive mode Claude Code asks once whether to use it and, once approved, uses it instead of the subscription, with usage-based charges; in non-interactive mode (`-p`) it always uses it. If you want to go back to the subscription, remove the variable (`unset ANTHROPIC_API_KEY`) and check with `/status` which credential is active.
+> **Beware of the forgotten API key**: if `ANTHROPIC_API_KEY` is set, Claude Code asks once whether to use it. If you approve, it uses the key instead of the subscription, with usage-based charges. In non-interactive mode (`-p`) it always uses it, without asking. To go back to the subscription, remove the variable (`unset ANTHROPIC_API_KEY`) and check with `/status` which credential is active.
 
-If you use several accounts, for example a work one and a personal one, give each its own configuration directory with the `CLAUDE_CONFIG_DIR` variable: each directory has separate settings, session history and login. An alias makes switching immediate, for example:
+#### Two accounts on the same machine
+
+If you use more than one account, for example a work one and a personal one, give each its own configuration directory with the `CLAUDE_CONFIG_DIR` variable. Each directory has separate settings, session history and login. On macOS, Linux and WSL it takes three steps.
+
+1. Add an alias to `~/.zshrc` or `~/.bashrc` and open a new terminal:
 
 ```bash
 # claude-work uses the work account, claude stays the personal one
 alias claude-work='CLAUDE_CONFIG_DIR=~/.claude-work claude'
 ```
+
+2. Launch `claude-work` and log in with the work account. You're asked to log in only the first time.
+
+3. If you want your personal instructions in that profile too, link them. As of v2.1.347, when `CLAUDE_CONFIG_DIR` is set, Claude Code no longer loads the `CLAUDE.md` and the rules in `~/.claude`:
+
+```bash
+# Import the personal CLAUDE.md into the work profile
+echo '@~/.claude/CLAUDE.md' >> ~/.claude-work/CLAUDE.md
+
+# Link the rules folder too, if you use it
+ln -s ~/.claude/rules ~/.claude-work/rules
+```
+
+Skip the third step if you prefer to keep the instructions separate as well. In the alias the tilde works because the shell expands it. If you set the variable in the `env` block of your `settings.json` instead, write the absolute path: there `~` is not expanded.
 
 ---
 

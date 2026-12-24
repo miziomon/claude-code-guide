@@ -1,6 +1,6 @@
 # Practical Guide to Claude Code CLI
 
-> **Version 6.2.2 — October 2026** — verified on Claude Code v2.1.311
+> **Version 6.3.0 — December 2026** — verified on Claude Code v2.1.355
 > License [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [15. Advanced workflows and tips](15-advanced-workflows.md) | [Index](README.md) | [17. Conclusions: why CLI and not just chat](17-conclusions.md) →
@@ -9,212 +9,288 @@
 
 ## 16. Harnesses: Claude Code and the other coding agents
 
-In [section 1.6](01-what-is-claude-code.md#16-model-and-harness-what-turns-a-model-into-an-agent) we separated two things that in everyday language often end up under the same label: the **model**, which reasons and produces text, and the **harness**, that is, the program that gives it access to files, the shell and the web, and that manages the agentic loop, the context and the permissions. This chapter starts from there and takes one more step: it places Claude Code next to other coding harnesses and compares them with the same yardstick.
+In [section 1.6](01-what-is-claude-code.md#16-model-and-harness-what-turns-a-model-into-an-agent) we separated the **model**, which reasons and produces text, from the **harness**. The harness is the program that gives the model access to files, the shell and the web, and manages the agentic loop, context and permissions. Here we put Claude Code next to other coding harnesses and measure them with the same yardstick.
 
-Why a comparison in a book dedicated to Claude Code? For three practical reasons. The first is that the same model, placed in different harnesses, produces different results: the available tools change, as do the way the context is compacted, the confirmations requested and the system instructions. Understanding what the harness does helps you understand what you are really evaluating when you judge "the AI". The second is that Claude Code is not the only sensible choice, and there are cases (non-Anthropic models, open source requirements, corporate constraints on vendors) where another tool is the better fit. The third is that many concepts in this book (persistent instructions, skills, MCP, hooks, subagents) now exist, with different names and details, in the other harnesses too: knowing how to recognize them makes your work more portable.
+Why a comparison in a book about Claude Code? For three practical reasons:
 
-A word of caution about method. This is the most volatile chapter in the book: products, model names, prices and features change within weeks. Every fact reported here was verified against the official documentation of the respective vendors **as of October 2026**, and where an official confirmation was missing we say so explicitly. Before making purchasing decisions, recheck the sources listed in [Appendix B](appendix-b-sources.md#appendix-b--sources).
+- **The same model performs differently in different harnesses.** The tools, the compaction, the confirmations and the system instructions change. It helps to know this when you judge "the AI".
+- **Claude Code is not the only sensible choice.** With other models, open source requirements or vendor constraints, something else may suit you better.
+- **Many concepts in this book apply elsewhere too.** Persistent instructions, skills, MCP, hooks and subagents now exist in the other harnesses as well, with different names and details.
+
+This is the chapter that ages fastest: products, models, prices and features change within weeks. Before you buy anything, recheck the official sources, listed in [Appendix B](appendix-b-sources.md#appendix-b--sources).
 
 >
-> **Facts verified on October 30, 2026.** At the closing of this edition, the following were rechecked against the official documentation: the names of the cloud providers through which Claude Code can be used and, for Codex, the available OpenAI models, the retirement of GPT-5.5, the context window and the ChatGPT plans with their prices. Where the text gives no date, this is the reference.
+> **Facts verified on December 22, 2026.** We reread the documentation of Claude Code, Codex and OpenCode, their prices and the official pages of the tools in section 16.6. Where the text gives another date, that one applies.
 >
 
-### 16.1 Comparison criteria: the common scheme
+### 16.1 Comparison criteria: the common template
 
-To keep the comparison readable, each harness is described with the same ten-item scheme.
+Each harness is described with the same ten-item template.
 
-1. **Supported models**: only the vendor's own, or third-party ones too, including local models.
-2. **Architecture**: open or closed source, license, implementation language, installation method.
-3. **Agentic loop, permissions and sandbox**: how the harness decides what it can do without asking, and whether there is isolation at the operating system level.
-4. **Native tools**: the tools the model finds ready to use, without extensions.
-5. **Extensibility**: persistent instructions (`CLAUDE.md`, `AGENTS.md`), skills, plugins, hooks, MCP, subagents or their equivalents.
+1. **Supported models**: only the vendor's own or third-party ones too, including local models.
+2. **Architecture**: open or closed source, license, language, installation.
+3. **Agentic loop, permissions and sandbox**: what it can do without asking, and whether the operating system isolates it.
+4. **Native tools**: the tools the model finds ready to use.
+5. **Extensibility**: persistent instructions (`CLAUDE.md`, `AGENTS.md`), skills, plugins, hooks, MCP, subagents or equivalents.
 6. **UX**: terminal, IDE extensions, desktop app, web.
 7. **Context and costs**: compaction, access modes (subscription, API key, credits).
 8. **Strengths**.
 9. **Limitations**.
 10. **Who it is for**.
 
-Two clarifications. First: the scheme compares harnesses, not models. Saying "Codex is better than Claude Code" or the reverse mixes the two things up, because a substantial part of the result depends on the chosen model and on the reasoning level that was set. Second: security has two distinct levels, which are best kept separate. **Permission rules** decide when the harness asks for confirmation; the **sandbox** is a fence imposed by the operating system, which holds even when the model runs a command the rules had not anticipated (a Python script that opens files on its own, for example). A harness can have excellent rules and no sandbox, and the difference matters when you let the agent work autonomously.
+Two clarifications. The first: the template compares harnesses, not models. A substantial part of the result depends on the model and on the reasoning level.
+
+The second: security has two levels. Permission rules decide when the harness asks for confirmation. The sandbox is a fence imposed by the operating system. It holds even when a command does something the rules had not anticipated, for example a Python script that opens files on its own. The difference matters when you let the agent work alone.
 
 ### 16.2 Claude Code (Anthropic)
 
-This book has been talking about Claude Code for fifteen chapters, so here the scheme mainly serves to pin down the points of comparison, with references to the chapters where each aspect is covered in depth.
+This book has been talking about Claude Code for fifteen chapters. Here we set out the points of comparison and refer to those chapters for the rest.
 
-**Supported models.** Claude models only. Access goes through a subscription (Pro, Max, Ultra, Team, Enterprise), a Console account with an API key, or cloud providers: Amazon Bedrock, Claude Platform on AWS, Google Cloud's Agent Platform (formerly Vertex AI; Google's full name for it is Gemini Enterprise Agent Platform) and Microsoft Foundry. The documentation on LLM gateways is explicit: Anthropic does not support routing Claude Code to non-Claude models through a gateway. The free claude.ai plan does not include Claude Code. Choosing the model and the effort level is covered in [section 1.5](01-what-is-claude-code.md#15-the-claude-model-timeline) and in [chapter 5](05-plan-mode.md#5-plan-mode-think-before-you-write) (`opusplan`).
+**Supported models.** Claude models only. You can get access in three ways:
 
-**Architecture.** Proprietary, closed-source software. The license file of the public repository `anthropics/claude-code` reads: "© Anthropic PBC. All rights reserved. Use is subject to Anthropic's Commercial Terms of Service". The repository contains the README, the changelog, examples and plugins, not the product's code. It installs as a native binary (official installer, Homebrew, WinGet, apt/dnf/apk repositories, or npm, which installs the same binary anyway); the implementation language is not stated in the official documentation. The details are in [chapter 2](02-installation.md#2-installation-and-setup).
+- with a Pro, Max, Ultra, Team or Enterprise subscription;
+- with a Console account and an API key;
+- through a cloud provider: Amazon Bedrock, Claude Platform on AWS, Google Cloud's Agent Platform (formerly Vertex AI) or Microsoft Foundry.
 
-**Agentic loop, permissions and sandbox.** Six permission modes (`default`, `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions`) and `allow`/`ask`/`deny` rules per tool and pattern; `deny` rules hold in every mode, including `bypassPermissions`. Since v2.1.284, auto mode (a classifier that evaluates every action in the background) is the initial mode of interactive sessions in the terminal and in VS Code, on every plan and provider, when nothing sets another mode. There is also an operating-system-level sandbox for shell commands and their child processes: Seatbelt on macOS, bubblewrap on Linux and WSL2, with the network filtered by an external proxy and no preauthorized domains; native Windows and WSL1 are not supported by the sandbox. The whole topic is in [chapter 9](09-security.md#9-security-permissions-and-guardrails).
+The free claude.ai plan does not include Claude Code. Anthropic does not support routing to non-Claude models through a gateway. Choosing the model and the effort is covered in [section 1.5](01-what-is-claude-code.md#15-the-claude-model-timeline) and, for `opusplan`, in [chapter 5](05-plan-mode.md#5-plan-mode-think-before-you-write).
 
-**Native tools.** The official list is long and covers reading and editing files (Read, Edit, Write, NotebookEdit), search, shell (Bash, PowerShell, Monitor for long-running processes), web (WebFetch, WebSearch), subagents, task list, plan mode and worktrees, scheduling, skills and MCP, structured questions to the user. A detail that shows how much the harness works "under the hood": on macOS, Linux and WSL, with the native binary (since v2.1.117; the npm installation is unchanged), the Glob and Grep tools are not active by default and search goes through `find` and `grep` via the shell, run on bundled versions of `bfs` and `ugrep`; if the Bash tool is denied by the permissions, Glob and Grep become available again.
+**Architecture.** Proprietary, closed-source software. The public repository `anthropics/claude-code` contains the README, changelog, examples and plugins, not the product's code. The license reads: "© Anthropic PBC. All rights reserved. Use is subject to Anthropic's Commercial Terms of Service". It installs as a native binary, with the official installer, Homebrew, WinGet, apt, dnf, apk or npm. The details are in [chapter 2](02-installation.md#2-installation-and-setup).
 
-**Extensibility.** This is the area where Claude Code is most articulated: hierarchical `CLAUDE.md` files and Auto Memory ([chapter 7](07-memory.md#7-persistent-memory-claudemd-and-auto-memory)), skills ([chapter 10](10-skills.md#10-skills-the-extension-mechanism)), MCP ([chapter 11](11-mcp.md#11-mcp-integrating-external-services)), subagents ([chapter 12](12-subagents.md#12-subagents-orchestrating-specialized-work)), hooks ([chapter 13](13-hooks.md#13-hooks-automating-claude-codes-lifecycle)), plugins with marketplaces ([chapter 14](14-plugins.md#14-plugins-distributable-packages)) and, since v2.1.287, mods: plugins with a JavaScript or TypeScript module that runs inside Claude Code and can redesign its interface and intercept tool calls and prompts ([section 14.8](14-plugins.md#148-mods-plugins-that-change-claude-code-from-the-inside)). The overall map is in [section 14.1](14-plugins.md#141-claude-codes-extension-mechanisms-a-map). One piece of news that directly concerns this chapter: since v2.1.277 Claude Code reads `AGENTS.md` natively, but by default **only if it finds no `CLAUDE.md`** in the working directory or above it. We discuss this in section 16.7.
+**Agentic loop, permissions and sandbox.** There are six permission modes: `default`, `acceptEdits`, `plan`, `auto`, `dontAsk` and `bypassPermissions`. On top of these come the `allow`, `ask` and `deny` rules per tool and pattern. `deny` rules always apply, even in `bypassPermissions`. As of v2.1.284, interactive sessions in the terminal and in VS Code start in auto mode, unless you have set something else. A classifier evaluates the actions in your place.
 
-**UX.** The CLI is the complete surface; around it there are the VS Code extension (also installable in Cursor), the JetBrains plugin (in beta), the desktop app (macOS and Windows; Linux in beta), Claude Code on the web and from the Claude mobile app, plus integrations with Slack, GitHub Actions and GitLab CI/CD. The documentation specifies that all surfaces rely on the same engine. To build your own agents there is the Agent SDK (Python and TypeScript), which exposes the same loop and the same tools.
+The operating system sandbox covers shell commands and their child processes. It is off until you enable it with `/sandbox`. It uses Seatbelt on macOS and bubblewrap on Linux and WSL2, and routes the network through a proxy with no preauthorized domains. Native Windows and WSL1 are not supported. The documentation warns that it is not a security boundary: anyone who manages to choose the commands, for example with a malicious repository, can get around it. The details are in [chapter 9](09-security.md#9-security-permissions-and-guardrails).
 
-**Context and costs.** Manual and automatic compaction, `/context` to read where the token budget goes, 1M-token windows on the models that support them: that is [chapter 8](08-context.md#8-context-management). On the financial side, as of October 30, 2026 Pro costs 20 dollars a month, Max 100 dollars a month (5x Pro usage, every five hours and every week), Ultra 200 dollars a month (10x Pro usage per week, with no five-hour window), and API usage is pay-as-you-go; the full table is in [section 2.1](02-installation.md#21-compatible-plans).
+**Native tools.** The tools cover reading and editing files, search, shell, web, subagents, task list, plan mode, worktrees, scheduling, skills, MCP and questions to the user. On macOS, Linux and WSL search goes through `find` and `grep` via the shell, in bundled versions of `bfs` and `ugrep`. There the Glob and Grep tools are not active by default, but they come back if you deny the Bash tool in the permissions.
 
-**Strengths.** The most complete and best integrated extension system of the three (hooks with many events, plugins and mods, subagents with model routing, Auto Memory); an operating system sandbox with network control; a granular and documented permission model; many surfaces with a single engine; the ability to use it through the major cloud providers, which matters in companies with existing contracts.
+As of v2.1.323 there is also Code Mode, experimental and off by default. Claude writes JavaScript code that calls several tools in a single step, instead of requesting them one at a time. Limits and activation are in the [documentation](https://code.claude.com/docs/en/code-mode).
 
-**Limitations.** It is tied to Claude models: if your task works better with another model, or if your company has chosen another vendor, Claude Code is not the right option. The code is closed, so you cannot inspect the system prompt or modify the agentic loop, and the behavior can change with an update without you being able to see why. The abundance of mechanisms has a real learning cost (the length of this book proves it). Finally, the sandbox does not cover native Windows.
+**Extensibility.** This is the area where Claude Code offers the most:
 
-**Who it is for.** Those who have already chosen Claude models and want the tool Anthropic invests in first; teams that want to standardize permissions, hooks and plugins; those who need to move from the terminal to the IDE to the web without changing logic.
+- hierarchical `CLAUDE.md` files and Auto Memory ([chapter 7](07-memory.md#7-persistent-memory-claudemd-and-auto-memory));
+- skills ([chapter 10](10-skills.md#10-skills-the-extension-mechanism));
+- MCP ([chapter 11](11-mcp.md#11-mcp-integrating-external-services));
+- subagents ([chapter 12](12-subagents.md#12-subagents-orchestrating-specialized-work));
+- hooks ([chapter 13](13-hooks.md#13-hooks-automating-claude-codes-lifecycle));
+- plugins with marketplaces ([chapter 14](14-plugins.md#14-plugins-distributable-packages));
+- as of v2.1.287, mods: JavaScript or TypeScript plugins that run inside Claude Code, redraw its interface and intercept tools and prompts ([section 14.8](14-plugins.md#148-mods-plugins-that-change-claude-code-from-the-inside)).
+
+The overall map is in [section 14.1](14-plugins.md#141-claude-codes-extension-mechanisms-a-map). Claude Code also reads `AGENTS.md`, under certain conditions: you will find them in section 16.7.
+
+**UX.** The CLI is the complete surface. Around it there are the VS Code extension, the JetBrains plugin (in beta), the desktop app (macOS and Windows, Linux in beta), the web and the Claude mobile app. It integrates with GitHub Actions and GitLab CI/CD. In Slack there is Claude Tag, available on the Team and Enterprise plans. All surfaces use the same engine. To build your own agents there is the Agent SDK, in Python and TypeScript, with the same loop and the same tools.
+
+**Context and costs.** Compaction is manual or automatic, `/context` shows where the tokens go, and the models that support it have a 1M window. This is covered in [chapter 8](08-context.md#8-context-management). As of December 22, 2026 there are three individual plans:
+
+- Pro: $20 a month;
+- Max: $100 a month, with 5x Pro usage every five hours and every week;
+- Ultra: $200 a month, with 10x Pro usage per week and no five-hour window for verified accounts.
+
+API usage is pay-as-you-go. The full table is in [section 2.1](02-installation.md#21-compatible-plans).
+
+**Strengths.** The extension system is the broadest of the three: hooks with many events, plugins and mods, subagents with a choice of model, Auto Memory. There are many surfaces and a single engine. You can also use it through the major cloud providers, where your company may already have a contract.
+
+**Limitations.** It is tied to Claude models. The code is closed: you cannot modify the agentic loop, and an update can change the behavior without you seeing why. There are many mechanisms, and they take time to learn. Finally, the sandbox has to be enabled by hand and does not cover native Windows.
+
+**Who it is for.** Those who have already chosen Claude models, and teams that want common rules for permissions, hooks and plugins. Those who move from the terminal to the IDE to the web with the same configuration.
 
 ### 16.3 OpenAI Codex
 
-**What "Codex" means today.** The name refers to a family of OpenAI products: the **Codex CLI** (the terminal coding agent, open source), the **IDE extension** (VS Code and Cursor, Windsurf, while Xcode and JetBrains offer their own integrations in which Codex is chosen as the agent), **Codex Cloud** (tasks run in cloud containers starting from a GitHub repository, reachable from `chatgpt.com/codex`) and the Codex experience inside the **ChatGPT desktop app**: according to the official release notes, the Codex app merged into the ChatGPT desktop app in July 2026. Added to these are code review on GitHub (`@codex review`), a GitHub Action and an SDK for TypeScript and Python. The documentation has moved too: the `developers.openai.com/codex` addresses now redirect to `learn.chatgpt.com`. In this section we focus on the CLI, which is the direct equivalent of Claude Code.
+**What "Codex" means today.** The name refers to a family of OpenAI products:
 
-**Supported models.** With access through ChatGPT, Codex uses OpenAI models. The documentation lists GPT-6 Astra as the most capable model for complex work across code, apps and research, GPT-6.1 Sol for complex, repeated, long-running work at a lower cost, GPT-6.1 Terra for writing, visual understanding and computer use, and GPT-6 Luna for focused, high-volume tasks; GPT-5.5 was retired from Codex for ChatGPT sign-ins on October 14, 2026 (API key sessions are not affected). Unlike Claude Code, Codex allows **third-party providers** via configuration (`model_provider` in `config.toml`): the built-in providers include Ollama, LM Studio and Amazon Bedrock, and the `--oss` flag runs the agent on a local model. The stated constraint is that a custom provider must expose an endpoint compatible with OpenAI's Responses API: Chat Completions-only endpoints are not supported.
+- the Codex CLI, the terminal agent, open source;
+- the IDE extension, for VS Code, Grok Build (formerly Cursor) and Devin Desktop (formerly Windsurf); Xcode and JetBrains have integrations of their own;
+- Codex Cloud, which runs tasks in cloud environments, with or without a GitHub or GitLab repository;
+- the Codex experience inside the ChatGPT desktop app, which absorbed the Codex app in July 2026.
 
-**Architecture.** The CLI is open source under the **Apache-2.0** license in the `openai/codex` repository, written almost entirely in **Rust**. The SDK and the app server live in the same repository; the documentation instead declares the IDE extension and Codex Cloud **not open source**. It installs with the official script, with npm (`@openai/codex`), with Homebrew or by downloading the binaries from the GitHub releases.
+There are also code review on GitHub (`@codex review`), a GitHub Action and an SDK. The documentation is at `learn.chatgpt.com`. Here we focus on the CLI, the direct equivalent of Claude Code.
 
-**Agentic loop, permissions and sandbox.** The security model combines two axes: the **sandbox mode** (`read-only`, `workspace-write`, `danger-full-access`) and the **approval policy** (`on-request`, `never`, or a granular configuration). In folders under version control the default is `workspace-write` with `on-request` approvals: the agent reads, edits files and runs commands inside the workspace, and asks for confirmation to leave it; in folders without version control it starts read-only. The network is **disabled by default** in the local sandbox (it is enabled in the configuration), while Codex Cloud has Internet access on by default, configurable per domain. The sandbox is at the operating system level on all three platforms: Seatbelt on macOS, bubblewrap on Linux and WSL2, a dedicated native sandbox on Windows. The `.git`, `.agents` and `.codex` directories stay read-only even inside writable roots. The `--yolo` flag, an alias of `--dangerously-bypass-approvals-and-sandbox`, removes both the sandbox and the confirmations: it is the conceptual equivalent of `bypassPermissions`, with the same warnings as in [section 9.5](09-security.md#95-dangerous-modes). There is also an automatic reviewer of approval requests (`auto_review`), conceptually close to Claude Code's auto mode.
+**Supported models.** With ChatGPT access, Codex uses OpenAI models. The documentation recommends two: **GPT-6.3 Astra** for complex work and **GPT-6.2 Sol** for everyday tasks. GPT-6.1 Terra, fast and efficient, and GPT-6 Luna, for focused, high-volume tasks, are still available. Old models are retired quickly: GPT-5.5 was retired on October 14, 2026 for those who sign in with ChatGPT. As of December 23, conversations on GPT-5.6 Sol and Terra move to their successors automatically.
 
-**Native tools.** The documentation does not offer a single list of tools; from the configuration and hook references we find the shell, `apply_patch` for file edits, `view_image`, `update_plan` for the plan, `spawn_agent` for subagents, web search (by default on a cached index maintained by OpenAI, in live mode with `--search`) and the tools of MCP servers. The choice to edit files through patches rather than string replacement is one of the most visible design differences compared with Claude Code.
+Unlike Claude Code, Codex allows third-party providers (`model_provider` in `config.toml`). The built-in ones include Ollama, LM Studio and Amazon Bedrock. The `--oss` flag runs the agent on a local model. There is one constraint: a custom provider must expose an endpoint compatible with OpenAI's Responses API. Chat Completions-only endpoints do not work.
 
-**Extensibility.** Codex today has a set of mechanisms very similar to Claude Code's, in some cases with identical names.
+**Architecture.** The CLI is open source under the **Apache-2.0** license in the `openai/codex` repository, written almost entirely in Rust. The SDK and the app server are there too. The IDE extension and Codex Cloud are not open source. It installs with the official script, npm (`@openai/codex`), Homebrew or the binaries from the GitHub releases.
 
-- **`AGENTS.md`** is the persistent instructions file: a global one in `~/.codex/`, then one for each level from the repository root to the current directory, concatenated so that the closest instructions prevail. There is an `AGENTS.override.md` that takes precedence, the total is limited to 32 KiB by default and `/init` generates the skeleton.
-- **Configuration** in `~/.codex/config.toml` and, for trusted projects, in `.codex/config.toml`; the same file applies to CLI, IDE and desktop app.
-- **MCP** as a client, with STDIO and Streamable HTTP servers (`codex mcp add`). The command that exposed Codex as an MCP server was removed in September 2026 in favor of the app server.
-- **Skills** in the `SKILL.md` format, explicitly based on the open Agent Skills standard, looked up in `.agents/skills` (from the repository down to the current directory) and in `$HOME/.agents/skills`; they are invoked with the `$` prefix.
-- **Hooks** with events that anyone who has read [chapter 13](13-hooks.md#13-hooks-automating-claude-codes-lifecycle) recognizes at once: `PreToolUse`, `PostToolUse`, `PermissionRequest`, `UserPromptSubmit`, `Stop`, `PreCompact`, `SessionStart` and others.
-- **Subagents** active by default, with custom agents defined in TOML files (`~/.codex/agents/`, `.codex/agents/`) and three built-in agents (`default`, `worker`, `explorer`).
+**Agentic loop, permissions and sandbox.** Security combines two choices. The sandbox mode can be `read-only`, `workspace-write` or `danger-full-access`. The approval policy can be `on-request`, `never` or a granular configuration. In folders under version control Codex proposes `workspace-write` with `on-request`: it reads, edits and runs commands in the workspace, and asks for confirmation to leave it. In other folders it starts read-only.
+
+The sandbox is **on by default**, with the network closed. It works at the operating system level on all three platforms: Seatbelt on macOS, bubblewrap on Linux and WSL2, a native sandbox on Windows. The `.git`, `.agents`, `.codex` and `.aws` directories stay read-only even in the workspace. In Codex Cloud, Internet access is configured per environment, including with a list of domains.
+
+The `--yolo` flag, an alias of `--dangerously-bypass-approvals-and-sandbox`, removes the sandbox and the confirmations. The same warnings apply as for `bypassPermissions`, in [section 9.5](09-security.md#95-dangerous-modes). An automatic reviewer (`auto_review`) can evaluate approval requests in your place, a bit like Claude Code's auto mode.
+
+**Native tools.** The documentation has no single list: the various references mention the shell, `apply_patch` to edit files, `view_image`, `update_plan` for the plan and `spawn_agent` for subagents. Then there are web search and the tools of MCP servers. Web search uses a cached index; with `--search` it goes live. Codex edits files with a patch, while Claude Code replaces strings. Codex also has a Code Mode of its own, still under development and off by default.
+
+**Extensibility.** The mechanisms are very similar to Claude Code's, sometimes with the same names.
+
+- **`AGENTS.md`** is the persistent instruction file: a global one in `~/.codex/`, then one for each level from the repository root to the current directory. Codex concatenates them, and the closest instructions prevail. `AGENTS.override.md` takes precedence. The total is limited to 32 KiB by default and `/init` generates the skeleton.
+- **Configuration** in `~/.codex/config.toml` and, for trusted projects, in `.codex/config.toml`. The same file applies to the CLI, IDE and desktop app.
+- **MCP** as a client, with STDIO and Streamable HTTP servers (`codex mcp add`). The command that exposed Codex as an MCP server has been removed: the app server takes its place.
+- **Skills** in the `SKILL.md` format, based on the open Agent Skills standard. Codex looks for them in `.agents/skills` and in `$HOME/.agents/skills`, and you invoke them with the `$` prefix.
+- **Hooks** with events you know from [chapter 13](13-hooks.md#13-hooks-automating-claude-codes-lifecycle): `PreToolUse`, `PostToolUse`, `PermissionRequest`, `UserPromptSubmit`, `Stop`, `PreCompact`, `SessionStart` and others.
+- **Subagents** on by default, with three built-in agents (`default`, `worker`, `explorer`) and your own agents in TOML files (`~/.codex/agents/`, `.codex/agents/`).
 - **Plugins** that bundle skills, MCP servers and hooks, with a marketplace.
 
-There is even an `/import` command which, according to the documentation, brings the configuration, projects and chats of Claude Code or Cursor into Codex. The reverse path also exists in Claude Code, where `/import codex` ([section 3.2](03-first-project.md#32-step-2-initialize-the-project)) brings into the session the instruction files, MCP servers, commands, subagents and skills configured for Codex (and does the same with Gemini CLI and Cursor), with `--dry-run` to preview what would be imported without writing anything: a clear sign of how closely the two products are chasing each other, and of how little it now costs to switch from one to the other.
+The `/import` command brings instructions, settings, skills, hooks, subagents and recent chats from Claude Code or Cursor into Codex. The reverse path exists: in Claude Code, `/import codex` ([section 3.2](03-first-project.md#32-step-2-initialize-the-project)) brings in instruction files, MCP servers, commands, subagents and skills. It also works with Gemini CLI and Cursor, and with `--dry-run` you see a preview without writing anything.
 
-**UX.** The CLI has a TUI with a wide set of slash commands (`/model`, `/permissions`, `/plan`, `/goal`, `/review`, `/compact`, `/resume`, `/fork`, `/mcp`, `/skills`, `/hooks`, `/agent`), the non-interactive `codex exec` mode for scripts and CI, the ability to attach images and to hand a session over to the desktop app with `/app`. The `/review` command runs a code review on uncommitted changes, on a commit or against a base branch, without touching the working tree.
+**UX.** The CLI has many slash commands: `/model`, `/permissions`, `/plan`, `/goal`, `/review`, `/compact`, `/resume`, `/fork`, `/mcp`, `/skills`, `/hooks`. For scripts and CI there is the non-interactive mode `codex exec`. You can attach images and hand a session over to the desktop app with `/app`. The `/review` command checks the changes without touching the files.
 
-**Context and costs.** `/compact` summarizes the conversation to free up tokens and automatic compaction kicks in according to configurable thresholds. The API models page lists a 1.05 million token context window and a 128K maximum output for GPT-6 Astra, GPT-6.1 Sol, GPT-6.1 Terra and GPT-6 Luna. On the financial side, Codex is included in all ChatGPT plans, with substantial differences: in the Free (0 dollars) and Go (8 dollars a month) plans it is limited to GPT-6 Luna in the desktop app; Plus (20 dollars a month) opens up web, CLI, IDE and iOS; Pro starts at 100 dollars a month (with 200 and 500 tiers) and currently has no five-hour window, although the plan's weekly limits still apply; Business costs 20 dollars per user per month with annual billing. Plus limits are expressed as estimated messages per five-hour window, highly variable depending on the model, and additional credits can be purchased. With an API key you pay as you go, but you lose the cloud features (code review on GitHub, Slack and the like). A detail not to be overlooked: ChatGPT Work and Codex share the same usage budget.
+**Context and costs.** `/compact` summarizes the conversation, and automatic compaction starts at a configurable threshold. On the API, GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna have a window of 1.05 million tokens and a maximum output of 128K. In Codex the default context is smaller: 272,000 tokens for GPT-6.3 Astra and 500,000 for GPT-6.2 Sol.
 
-**Strengths.** Open source CLI, readable and modifiable; operating system sandbox even on native Windows, with the network closed by default; openness to third-party providers and local models; an extension ecosystem now comparable to Claude Code's and aligned on shared standards (`AGENTS.md`, Agent Skills, MCP); integration with the ChatGPT subscription many people already have.
+Codex is included in all ChatGPT plans, with substantial differences (prices as of December 22, 2026):
 
-**Limitations.** The best experience remains tied to OpenAI models and the ChatGPT login; external providers must speak the Responses API. The non-open-source parts (IDE extension, cloud) and the merger with the ChatGPT app make the product's perimeter less clear-cut than the repository suggests. The pace of change is extremely high: in September 2026 alone the documentation records the retirement of a model, the removal of the MCP server mode and an app server declared experimental and unsupported in production. The usage limits of the plans are estimates, not fixed quotas.
+- Free ($0) and Go ($8 a month): GPT-6 Luna only, in the desktop app;
+- Plus ($20 a month): web, CLI, IDE, iOS and desktop, with GPT-6.3 Astra and GPT-6.2 Sol;
+- Pro (from $100 a month, with $200 and $500 tiers): for now without the five-hour window;
+- Business: $20 per user per month with annual billing, $25 with monthly billing.
 
-**Who it is for.** Those who already have a ChatGPT subscription or work with OpenAI models; those who want an open source harness with a serious sandbox; teams on Windows who want isolation without going through WSL; those who want to keep the door open to local models.
+The Plus limits are estimates of messages every five hours and vary a lot from one model to another. Some plans also have weekly limits. Once the quota runs out, on Plus and Pro you can buy credits. Local messages and cloud chats draw on the same quota. With an API key you pay as you go, but you lose the cloud features, such as code review on GitHub and Slack.
+
+**Strengths.** The CLI is open source and the sandbox is on by default, even on native Windows. Codex accepts third-party providers and local models. Its extensions are now comparable to Claude Code's and follow shared standards (`AGENTS.md`, Agent Skills, MCP). It uses the ChatGPT subscription, which many people already have.
+
+**Limitations.** The best experience remains tied to OpenAI models and the ChatGPT login, and external providers must speak the Responses API. The pace of change is extremely high: less than four weeks passed between GPT-6.2 Astra (November 17, 2026) and GPT-6.3 Astra (December 11).
+
+**Who it is for.** Those who have a ChatGPT subscription or work with OpenAI models, and those who want an open source harness with a sandbox that is on from the start. Also teams on Windows that want isolation without going through WSL.
 
 ### 16.4 OpenCode
 
-**Who develops it.** OpenCode presents itself as "the open source coding agent". The official repository, indicated by the `opencode.ai` documentation, is `anomalyco/opencode`; the site attributes the project to **Anomaly** (in the terms of service the company is Anomaly Innovations, Inc., based in San Francisco), and the old `sst/opencode` address redirects to the current repository. Beware of the name clash: the `opencode-ai/opencode` repository, a distinct project written in Go, is archived and its README explains that development continued under the name **Crush**, by the original author and the Charm team. When looking for documentation, it is therefore best to always start from `opencode.ai`.
+**Who develops it.** OpenCode is an open source coding agent by **Anomaly** (in the terms of service, Anomaly Innovations, Inc.). The official repository is `anomalyco/opencode`, and the old `sst/opencode` address redirects there. Beware of the name clash: `opencode-ai/opencode` is another project, archived and continued under the name Crush. Always start from `opencode.ai`.
 
-**Supported models.** This is where OpenCode stands out the most: it is **provider-agnostic**. It uses the AI SDK and the Models.dev catalog to support over 75 providers, plus local models through Ollama, LM Studio and llama.cpp. You can sign in with a ChatGPT Plus/Pro subscription and with GitHub Copilot. With Claude the situation is different: the documentation explains that plugins exist to use a Claude Pro/Max subscription inside OpenCode, that **Anthropic explicitly forbids it** and that those plugins were removed in version 1.3.0; to use Claude in OpenCode you therefore need an API key. The team also offers two optional services: **OpenCode Zen**, a curated selection of tested models with pay-as-you-go pricing, and **OpenCode Go**, a low-cost subscription for open coding models (as of October 2026, 10 dollars a month, or 40 for the Go Plus tier, with limits expressed in dollars per model).
+This profile describes OpenCode 2, released in September 2026. Many guides online still talk about version 1, which has different tool names, permission format and plugins.
 
-**Architecture.** **MIT** license, main language **TypeScript**. The architecture is client/server: launching `opencode` starts a TUI and a server, and the TUI is only one of the possible clients. `opencode serve` starts a headless HTTP server with an OpenAPI 3.1 specification, from which an SDK is generated. It installs with the official script, with the Node package managers (npm, Bun, pnpm, Yarn), Homebrew, Scoop, Chocolatey, Docker and others.
+**Supported models.** This is where OpenCode stands out the most, because it does not depend on one vendor. It uses the Models.dev catalog, which in December 2026 lists over 300 providers, and it recognizes local models from Ollama, LM Studio and vLLM on its own. You can also sign in with a ChatGPT Plus or Pro subscription, or with GitHub Copilot.
 
-**Agentic loop, permissions and sandbox.** OpenCode organizes work into **primary agents**, switched with Tab: **Build** (all tools active, the default) and **Plan** (designed for analysis and planning, with file edits and the shell set to "ask"). Permissions are configured per tool with three values, `allow`, `ask` and `deny`, with patterns for shell commands (for example `"git *": "allow"` and `"rm *": "deny"`) and different rules for each agent. The thing to know is the default: by the documentation's own admission, **most permissions are `allow`**. The exceptions are access to directories outside the project and the `doom_loop` (the same tool call repeated three times with identical input), which ask for confirmation, and `.env` files, blocked by default. The permissions page does not describe any operating-system-level sandbox: we did not find in the official documentation a mechanism equivalent to Seatbelt or bubblewrap. In practice OpenCode relies on permission rules, and those who want isolation have to provide it themselves (container, VM, dedicated user).
+With Claude you have two routes. The first is an API key. The second is the Claude Agent provider, which according to the OpenCode documentation uses your Claude plan through Claude Code, installed on the same machine. Claude Code calls the model, while tools, permissions, compaction and subagents are OpenCode's. Your `CLAUDE.md` files, hooks and MCP servers from Claude Code are not loaded. According to Anthropic's help center, use from third-party apps draws on the plan's limits.
 
-**Native tools.** `bash`, `read`, `write`, `edit` (exact string replacement), `apply_patch`, `grep`, `glob`, `todowrite`, `webfetch`, `websearch` (available with the OpenCode team's providers or by enabling an external search service via environment variables), `skill`, `question` to ask the user questions, and an experimental `lsp` tool to query language servers. The built-in subagents are **General** (full access, for multi-step tasks and parallel work), **Explore** (read-only, for exploring the code) and **Scout** (read-only, for external documentation and dependencies); they can also be invoked by hand with `@`.
+The team also sells two optional services. OpenCode Console gives access to selected models, pay-as-you-go. OpenCode Go is a subscription to open coding models: $10 a month, $40 for Go Plus, $20 per person for Go Teams. The limits are in dollars, for each model.
+
+**Architecture.** The license is **MIT**; the code is in Rust and TypeScript. The architecture is client/server: `opencode` starts a server in the background, and the TUI is only one of the possible clients. `opencode serve` launches the server on its own, with an HTTP API described in OpenAPI 3.1. There is also an SDK. It installs with the official script, with npm, Bun, pnpm or Yarn, with Homebrew or with Docker. Windows package managers are not supported: there, use npm or download the binary.
+
+**Agentic loop, permissions and sandbox.** There are two primary agents. Build is the default and can use all the tools. Plan explores and plans, and cannot edit the project's files. Permissions are an ordered list of rules with an action, a resource and an effect (`allow`, `ask` or `deny`). The last matching rule wins. For example, this one asks for confirmation before every push:
+
+```json
+{ "action": "shell", "resource": "git push *", "effect": "ask" }
+```
+
+The thing to know is the default: **almost everything is `allow`**, including access to folders outside the project. The exception is reading `.env` files, which asks for confirmation. The shell runs with the same privileges as your user, and we found no operating system sandbox in the documentation. If you want isolation you have to provide it yourself, with a container, a VM or a dedicated user.
+
+**Native tools.** The main ones are `read`, `write`, `edit`, `patch` (for GPT models, in place of `edit` and `write`), `glob`, `grep`, `shell`, `webfetch`, `websearch`, `skill`, `question` and `subagent`. For web search you choose an external service, such as Exa or Tavily. The `execute` tool is OpenCode's Code Mode: the agent writes JavaScript to combine several tools, and by default MCP servers go through it too. The built-in subagents are General, for multi-step work, and Explore, which searches and reads without editing. They always run in the background.
 
 **Extensibility.**
 
-- **`AGENTS.md`** is the instructions file, in the project root and in `~/.config/opencode/AGENTS.md`; `/init` generates it. For **compatibility with Claude Code**, if `AGENTS.md` is missing OpenCode reads `CLAUDE.md`, and it also consults `~/.claude/CLAUDE.md`; the behavior is disabled with the `OPENCODE_DISABLE_CLAUDE_CODE` variable. The `instructions` field of `opencode.json` adds further files, including via globs or URLs.
-- **Configuration** in `opencode.json` (or `.jsonc`), with several levels that merge: global, project, managed by the organization.
-- **Skills** in the `SKILL.md` format, looked up in `.opencode/skills`, but also in `.claude/skills` and `.agents/skills` (and in the corresponding global directories): skills written for Claude Code work without conversion, at least as far as the format is concerned.
+- **`AGENTS.md`** is the instruction file, in the root, in subfolders and in `~/.config/opencode/AGENTS.md`. In folders where it is missing, OpenCode reads `CLAUDE.md`; for global instructions it falls back to `~/.claude/CLAUDE.md`. The `OPENCODE_DISABLE_CLAUDE_CODE` variable turns this compatibility off. The `instructions` field of `opencode.json` adds other files, including via globs or URLs.
+- **Configuration** in `opencode.json` (or `.jsonc`), on several levels: system, global and project. *Policies* let an organization forbid providers or commands.
+- **Skills** in the `SKILL.md` format, looked up in `.opencode/skills`, `.claude/skills` and `.agents/skills`, and in the corresponding global directories. Skills written for Claude Code load without conversion.
 - **Custom agents** as Markdown files in `.opencode/agents/` or in the JSON configuration.
-- **MCP** local and remote, with OAuth handled automatically; the documentation warns that MCP servers weigh on the context, citing the GitHub one as an example.
-- **Plugins** as JavaScript/TypeScript modules that hook into events (tool execution, file changes, permissions, sessions) and can add custom tools. It is the equivalent of Claude Code's hooks, but in the form of code rather than configured commands.
+- **MCP** servers, local and remote, with OAuth. Their tools use up context: add only the servers you need.
+- **Plugins** in JavaScript or TypeScript, which add tools, hooks, commands, agents and parts of the interface. Those written for version 1 have to be adapted.
 
-**UX.** Terminal TUI as the main surface (on Windows the documentation recommends WSL), desktop app in beta for macOS, Windows and Linux, a local web interface (`opencode web`), an extension for VS Code, Cursor, Windsurf and VSCodium (in practice it opens `opencode` in a split terminal and passes it the current selection), non-interactive mode with `opencode run`. Sessions can be shared with a public link, and the conversation is synchronized to OpenCode's servers: for this reason sharing is manual by default and can be disabled. `/undo` and `/redo` also revert file changes, but only inside a Git repository.
+**UX.** The main surface is the TUI. Then there are the desktop app for macOS, Windows and Linux, the web interface and a phone app, which connect with `opencode pair`. Editors that speak the Agent Client Protocol, such as Zed, use it with `opencode acp`. For scripts and CI there is `opencode run`. The `/undo` and `/redo` commands also act on files, but only inside a Git repository.
 
-**Context and costs.** Automatic compaction on by default when the context fills up, with an option to prune old tool outputs. The cost depends entirely on the chosen provider: OpenCode itself is free, you pay for the model (API key, compatible subscription, Zen or Go).
+**Context and costs.** Automatic compaction is on by default. It summarizes the conversation near the limit and keeps roughly the last 15,000 tokens. OpenCode is free: you pay for the model, with an API key, a compatible subscription, Console or Go.
 
-**Strengths.** Freedom to choose the model, including local and open ones; MIT license and client/server architecture that lends itself to programmatic integration; declared compatibility with Claude Code's conventions (`CLAUDE.md`, `.claude/skills`), which lowers the cost of a trial; plugins written in TypeScript with access to many events.
+**Strengths.** You choose the model you want, including a local or open one. The MIT license and the client/server architecture help those who integrate it into a product. It reads `CLAUDE.md` and `.claude/skills`, so trying it on a project already set up for Claude Code costs little.
 
-**Limitations.** Permissive defaults and the absence of a documented sandbox: to work autonomously on important code it must be configured carefully or confined to an isolated environment. The quality of the result depends heavily on the chosen model, and the freedom of choice shifts onto you the evaluation work that elsewhere the vendor does. No access with the Claude subscription. Some useful features are off by default (LSP and formatter integration) or experimental (the `lsp` tool), and web search depends on the provider; the desktop app is still in beta. Finally, the documentation contains some inconsistencies between pages (for example on the behavior of the Plan agent), a sign of a project that moves fast.
+**Limitations.** The defaults are permissive. Before letting it work alone on important code, configure the permissions or use an isolated environment. The quality depends on the model you choose. Version 2 dropped a few things: the integration with language servers is gone and the todo list is off by default. The project moves fast, with several releases a week.
 
-**Who it is for.** Those who want an open source, vendor-independent harness; those who use open or local models for reasons of cost, privacy or data sovereignty; those who want to compare several models on the same task with the same tool; those who need to integrate an agent into their own product via HTTP.
+**Who it is for.** Those who use open or local models for cost, privacy or data sovereignty, and those who want to compare several models on the same task. Also those who need to integrate an agent into their own product via HTTP.
 
 ### 16.5 Comparison table
 
-The table summarizes the previous sections. Cells are short by necessity: the details, and the exceptions, are in the text.
+The two tables summarize the previous sections. The exceptions are in the text.
 
-| Criterion | Claude Code | OpenAI Codex (CLI) | OpenCode |
-|---|---|---|---|
-| **Vendor** | Anthropic | OpenAI | Anomaly |
-| **Models** | Claude only (also via Bedrock, Google Cloud, Foundry) | OpenAI; third-party providers with Responses API; local with `--oss` | 75+ providers, local; Claude only with API key |
-| **Code** | Closed, proprietary | Apache-2.0, Rust (IDE and cloud closed) | MIT, TypeScript |
-| **Permissions** | 6 modes, allow/ask/deny rules, auto mode | Sandbox + approval policy, auto review | allow/ask/deny per tool and agent; default almost all allow |
-| **OS sandbox** | macOS, Linux/WSL2; not native Windows | macOS, Linux/WSL2, native Windows | Not documented |
-| **Native tools** | Files, search, shell, web, subagents, task list, scheduling, skills, MCP | Shell, `apply_patch`, `update_plan`, `spawn_agent`, web search, MCP | `bash`, `read`/`write`/`edit`, `grep`/`glob`, web, `skill`, experimental `lsp` |
-| **Instructions** | `CLAUDE.md`, or `AGENTS.md` in its absence | Hierarchical `AGENTS.md` | `AGENTS.md`; `CLAUDE.md` as fallback |
+**The product**
+
+| Criterion | Claude Code (Anthropic) | Codex CLI (OpenAI) | OpenCode (Anomaly) |
+|---|-----|-----|-----|
+| **Code** | Closed, proprietary | Apache-2.0, Rust (IDE and cloud closed) | MIT, Rust and TypeScript |
+| **Models** | Claude only (also via Bedrock, Google Cloud, Foundry) | OpenAI; third-party via Responses API; local | Almost all providers; local |
+| **Access** | Paid plans, API | ChatGPT plans, API key | Free; you pay the provider |
+| **Surfaces** | CLI, VS Code, JetBrains, desktop, web, mobile | CLI, IDE, ChatGPT app, cloud | TUI, desktop, web, mobile, editors via ACP, HTTP server |
+| **Ideal for** | Those who use Claude models | Those who have ChatGPT or want the sandbox | Those who want a free choice of model |
+
+**The agent**
+
+| Criterion | Claude Code | Codex CLI | OpenCode |
+|---|-----|-----|-----|
+| **Permissions** | 6 modes, allow/ask/deny rules, auto mode | Sandbox + approval policy, auto review | allow/ask/deny rules; almost everything allow |
+| **OS sandbox** | Has to be enabled; not native Windows | On by default, also on Windows | Not documented |
+| **Native tools** | Files, search, shell, web, subagents, task list, scheduling, skills, MCP | Shell, patch, plan, subagents, web search, MCP | Files, search, shell, web, skills, subagents, `execute` |
+| **Instructions** | `CLAUDE.md` or `AGENTS.md` | Hierarchical `AGENTS.md` | `AGENTS.md` or `CLAUDE.md` |
 | **Extensions** | Skills, MCP, hooks, subagents, plugins, mods | Skills, MCP, hooks, subagents, plugins | Skills, MCP, TS plugins, custom agents |
-| **Surfaces** | CLI, VS Code, JetBrains, desktop, web, mobile | CLI, IDE, ChatGPT app, cloud | TUI, desktop, IDE via terminal, HTTP server |
-| **Context/compaction** | Manual and automatic, `/context`, 1M-token windows | `/compact`, automatic with configurable thresholds | Automatic by default, pruning of tool outputs |
-| **Access** | Pro, Max, Ultra, Team, Enterprise, API | ChatGPT plans, API key | Free; you pay the provider |
-| **Ideal for** | Those who use Claude and want the most complete ecosystem | Those who use ChatGPT or want open source with a sandbox | Those who want freedom of model |
+| **Compaction** | Manual and automatic, 1M windows | `/compact`, automatic at a configurable threshold | Automatic by default, keeps the latest exchanges |
 
 ### 16.6 The rest of the landscape
 
-Claude Code, Codex and OpenCode are not alone: around them moves a crowded market, in which every month someone is born, changes name, gets acquired or shuts down. What follows is not a ranking, but a reasoned map of the harnesses that carry real weight as of October 2026, with a line on what they do, how they are distributed and who they may be useful to.
+Around these three there is a crowded market, where every month a product launches, changes its name, gets acquired or shuts down. This is a map, not a ranking, of the harnesses that carry real weight in December 2026.
 
 **The big cloud vendors.**
 
-- **Antigravity CLI and Gemini CLI (Google)**: on May 19, 2026 Google announced the transition from Gemini CLI, open source under the Apache 2.0 license, to Antigravity CLI (command `agy`), written in Go, oriented toward multi-agent workflows and not open source. Since June 18, 2026 Gemini CLI no longer serves consumer accounts (free, Google AI Pro and Ultra), while it remains updated for Gemini Code Assist Standard and Enterprise customers, for Google Cloud projects and for those using paid API keys; the repository remains available under the Apache 2.0 license. It is the textbook case of how an open harness can become, for many users, a closed product.
+- **Antigravity CLI and Gemini CLI (Google)**: Gemini CLI is open source, under the Apache 2.0 license. On May 19, 2026 Google announced its transition to Antigravity CLI (command `agy`). The new CLI is written in Go, coordinates several agents and is not open source. As of June 18, 2026 Gemini CLI no longer serves free, Google AI Pro and Ultra accounts. It remains for Gemini Code Assist Standard and Enterprise customers and for those with paid API keys. The README warns, however, that it is not optimized for Gemini 4 models.
 
-- **GitHub Copilot CLI**: available to all Copilot subscribers (Pro, Pro+, Business, Enterprise) since February 25, 2026, under a proprietary license. It offers plan mode, autopilot, specialized subagents, MCP, plugins and skills in Markdown, and lets you choose among models from several vendors (at launch Claude, GPT and Gemini). With the `&` prefix it delegates work to the Copilot coding agent in the cloud, which shares the same harness. It makes sense above all for those who already live inside GitHub.
+- **GitHub Copilot CLI**: included in all Copilot plans, from the free one to Max ($100 a month), under a proprietary license. It has plan mode, autopilot, subagents, MCP, hooks, plugins and skills, and a local sandbox you enable with `/sandbox enable`. You can choose among models from several vendors, including Claude, GPT and Gemini. With `/delegate` you hand the work to Copilot in the cloud. It suits those who already work inside GitHub.
 
-- **Kiro CLI (AWS)**: the evolution of the Amazon Q Developer CLI, launched on November 17, 2025 together with the Kiro IDE, built around spec-driven development. It supports custom agents, MCP and, since version 2.0, headless mode for CI/CD and native Windows. Commercial subscription product, at launch based on Claude models with automatic selection (Auto). A natural fit for teams already on AWS.
+- **Kiro CLI (AWS)**: the successor to the Amazon Q Developer CLI. It was released on November 17, 2025 together with the Kiro IDE, which focuses on spec-driven development. As of version 3.0 it uses the same harness as the IDE and the web version. It has custom agents, hooks, skills, MCP and headless mode for CI/CD, also on Windows. By default an automatic selector (Auto) picks the model, but you can specify one from Anthropic, OpenAI, xAI or an open-weight one. There is a free plan; paid ones start at $20 a month. It is the natural choice for teams on AWS.
 
 **IDE-first.**
 
-- **Cursor CLI (Anysphere, now SpaceX)**: brings the Cursor editor's agent to the terminal, with Plan and Ask modes, hooks, MCP and the handoff of a local session to a Cloud Agent with the `&` prefix. Closed product; since August 2026 Cursor is part of SpaceX, and the first declared result is the Grok model line: one to watch to understand how the model policy will change.
+- **Grok Build (formerly Cursor)**: in August 2026 SpaceX bought Cursor, and in the fall it merged it with its own agent, Grok Build. Cursor became the desktop app. The old Cursor CLI was folded into the `grok` TUI, which uses its harness. It has plan mode, hooks, MCP and subagents that exchange messages, and with the `&` prefix it hands the session to a cloud agent. It also accepts third-party models, including Claude, but not on the lower plans. The public repository of the old Grok CLI (Apache 2.0) has been idle since September 29, 2026.
 
-- **Amp (Amp Inc.)**: born inside Sourcegraph and spun out as an independent company in December 2025. In 2026 it dropped its editor extensions to focus solely on the CLI, then rebuilt from scratch. A clear-cut choice that says a lot about where some vendors see the future of agents.
+- **Amp (Amp Inc.)**: started inside Sourcegraph, it has been an independent company since December 2025. It uses models from several labs and has a CLI, a web interface and apps for desktop and phone. It focuses on *orbs*, cloud machines created for each conversation, in which the agent keeps working with your computer off. The basic plan is free and accepts your own API keys.
 
-- **Cline**: an extension for VS Code and JetBrains, a CLI (version 2.0 since February 2026) and a Kanban app to orchestrate several agents, all open source under the Apache 2.0 license. Since May 2026 the core of the harness is a reusable SDK (`@cline/sdk`). BYOK model with over 200 supported models: it is the choice of those who want to pay the model vendor and not the harness.
+- **Cline**: an extension for VS Code and JetBrains, a CLI, a desktop app and a reusable SDK (`@cline/sdk`). The code is Apache 2.0, except for the JetBrains plugin. On December 16, 2026 Replit announced that it had acquired it. Sign-ups for the service are closed, and credits already purchased can be used until January 15, 2027. The code stays on GitHub, but before adopting it, wait to see who will maintain it.
 
-- **Kilo Code (Anaconda)**: VS Code and JetBrains extensions and a CLI under the MIT license, a gateway to more than 500 models. In July 2026 it was acquired by Anaconda, which promised to keep open what is open today.
+- **Kilo Code (Anaconda)**: VS Code and JetBrains extensions and a CLI, under the MIT license, with access to more than 500 models at the vendor's price. Anaconda acquired it in July 2026.
 
 **Open source from the community.**
 
-- **goose**: a general-purpose agent with a CLI and a desktop app, born at Block and donated to the Linux Foundation's Agentic AI Foundation, the same one that stewards MCP and AGENTS.md (repository transferred in April 2026). Open source, multi-model; interesting for those looking for neutral governance more than a product.
+- **goose**: a general-purpose agent with a CLI and a desktop app, open source (Apache 2.0) and multi-model. It started at Block and belongs to the Linux Foundation's Agentic AI Foundation, the same one that stewards MCP and AGENTS.md. It is of interest to those looking for neutral governance.
 
-- **Crush (Charm)**: a terminal agent with a very polished TUI, multiple sessions, LSP and MCP integration, dozens of providers including local models via Ollama and llama.cpp. The license is FSL-1.1-MIT, that is, source-available code that becomes MIT after a period of time: it is not open source in the strict sense. Still at version 0.x.
+- **Pi (Earendil)**: a terminal agent created by Mario Zechner, under the MIT license, which reached version 1.11 on December 21, 2026. The core is minimal, without subagents or plan mode. You add them with TypeScript extensions and packages, or you ask Pi to write them. It works with more than 40 providers and with local models. It has no permission system and does not ask for confirmation before each command: to isolate it you need a container or a VM.
 
-- **Warp**: a terminal turned "agentic development environment". In April 2026 the client was made open source (AGPL v3, with the UI framework under MIT). It can also host third-party agents such as Claude Code and Codex.
+- **Crush (Charm)**: a terminal agent with a very polished TUI, multiple sessions, LSP and MCP. It works with the main providers and with local models. It reached version 1.0 on December 10, 2026. The FSL-1.1-MIT license is not open source in the strict sense: each version becomes MIT after two years.
 
-- **Aider**: the pioneer of terminal pair programming, Apache 2.0, with a repository map and automatic Git commits. The repository still receives commits, but the last published release dates back to August 2025 (v0.86.0): it remains valid, but it no longer keeps pace with the others.
+- **Warp**: a terminal turned "agentic development environment". The client has been open source since April 2026 (AGPL v3, with the UI framework under MIT). It can host third-party agents such as Claude Code and Codex. Since August 2026 its agent also exists as a separate CLI, which runs in any terminal.
+
+- **Aider**: the pioneer of terminal pair programming, Apache 2.0, with a repository map and automatic Git commits. The latest version on PyPI is from February 2026 (0.86.2) and the latest commit from May 2026: the project seems to have stalled.
 
 **Research labs and model makers.**
 
-- **Qwen Code (Alibaba)**: born as a fork of Gemini CLI and developed independently, Apache 2.0 license. Designed for Qwen models but compatible with OpenAI, Anthropic and Gemini APIs and local models. Useful for those working with open-weight models.
+- **Qwen Code (Alibaba)**: started as a fork of Gemini CLI and then developed independently, Apache 2.0 license. It is designed for Qwen models, but accepts the OpenAI, Anthropic and Gemini APIs and local models. Version 1.0 is in testing.
 
-- **Mistral Vibe**: Mistral's open source CLI (Apache 2.0), released in December 2025 together with the Devstral 2 model: among the tools in this map it is the only one from a European vendor.
+- **Mistral Vibe**: open source CLI (Apache 2.0) from the French company Mistral, released in December 2025 together with the Devstral 2 model.
 
-- **DeepSeek Harness (`dsh`)**: DeepSeek's open source harness, MIT license, in TypeScript, with an architecture in which every part, agentic loop included, is a plugin replaceable from the configuration (we used it as an example in [section 1.6](01-what-is-claude-code.md#16-model-and-harness-what-turns-a-model-into-an-agent)). It starts with `npx @deepseek-ai/dsh web`, which opens a local web interface, and works with DeepSeek models but also with those of other vendors. It is explicitly in *developer preview*, with breaking changes announced, and its security note is explicit: no audit, use recommended in a disposable virtual machine or in a container. More than a tool for daily work, it is an excellent harness to study and extend.
+- **DeepSeek Harness (`dsh`)**: DeepSeek's harness, MIT license, in TypeScript. Every part, agentic loop included, is a replaceable plugin (we used it as an example in [section 1.6](01-what-is-claude-code.md#16-model-and-harness-what-turns-a-model-into-an-agent)). It starts with `npx @deepseek-ai/dsh web`, which opens a local web interface. It is in *developer preview*, with breaking changes announced. The security note says it has not been audited and recommends a disposable virtual machine or a container. It is better suited to study than to daily use.
 
-Alongside the tools there is also research. **Harness²** from Google Research (Apache 2.0, Python) is not an agent to use, but a framework that automatically improves an agent's harness, working on eight components such as system prompt, skills and plugins without modifying the model's weights, and that uses OpenCode or Codex as executors; the README specifies that it is not an official Google product. We mention it because it points to a direction: if the harness matters as much as the model, optimizing it in turn becomes a task to entrust to agents.
+Alongside the tools there is research. **Harness²** from Google Research (Apache 2.0, Python) is a framework that automatically improves an agent's harness. It works on eight components, such as system prompt, skills and plugins, without modifying the model's weights, and uses OpenCode or Codex as executors. The README specifies that it is not an official Google product.
 
-One piece of news deserves to be remembered even though it concerns an absence: **Roo Code**, a fork of Cline that reached three million installations, shut down its extension, cloud and router on May 15, 2026, archiving the repository; the team points to Cline and Zoo Code, a fork born from the community, as alternatives. It is a concrete reminder of the risk you run by tying your workflow to a single harness.
+Some have also shut down. **Roo Code**, a fork of Cline, was discontinued on May 15, 2026, with the repository archived. As alternatives the team pointed to Cline, now owned by Replit, and Zoo Code, a community fork. This is the risk of tying yourself to a single harness.
 
-This picture is current as of October 2026 and will age quickly: before adopting one of these tools it is worth checking its license, supported models and project status on the vendor's site.
+Before adopting one of these tools, check its license, supported models and project status on the vendor's site.
 
 ### 16.7 How to choose
 
-After three profiles and a landscape, the temptation is to look for the winner. There is none, and the reason is the one in [section 1.6](01-what-is-claude-code.md#16-model-and-harness-what-turns-a-model-into-an-agent): a good part of the result comes from the model, and the three harnesses in this chapter are converging so rapidly (same standards, same event names, mutual import commands) that today's functional differences may vanish with the next release. Structural differences, on the other hand, tend to remain. It is worth reasoning about those.
+There is no winner, partly because a good share of the result comes from the model ([section 1.6](01-what-is-claude-code.md#16-model-and-harness-what-turns-a-model-into-an-agent)). The three harnesses look more and more alike: same standards, same event names, commands to import from one another. Differences in features may vanish with the next release: focus on the structural ones.
 
 **When another harness is a better fit than Claude Code.**
 
-- **You want or need to use non-Anthropic models.** This is the clearest case: Claude Code does not support them and Anthropic does not support routing to non-Claude models. If your work goes better with an OpenAI model, Codex is the natural choice; if you want to be able to switch models freely, or use open models, OpenCode.
-- **You need an open source harness.** To be able to inspect it, modify it, audit it or distribute it inside a product, Claude Code is ruled out from the start; Codex CLI and OpenCode are not.
-- **Data or network constraints.** If the code must not leave the corporate network, the combination of an open harness with a local model (OpenCode, or Codex with `--oss`) is the only one of the three configurations that can work without a cloud vendor. But assess honestly the quality gap between a local model and a frontier model on your specific task.
-- **Vendor constraints.** If the company already has a contract with OpenAI, or has standardized on ChatGPT, the marginal cost of Codex can be zero. The reverse also applies: if the contract is with AWS, Google Cloud or Azure, Claude Code via Bedrock, Google Cloud or Foundry avoids one more vendor.
-- **Native Windows with isolation.** Today Codex documents a sandbox on native Windows, Claude Code does not.
+- **You want or need to use non-Anthropic models.** Claude Code does not support them. For an OpenAI model choose Codex. If you want to switch models freely, or use open models, choose OpenCode.
+- **You need an open source harness.** If you have to inspect it, modify it or distribute it inside a product, Claude Code is ruled out from the start. Codex CLI and OpenCode are not.
+- **Data or network constraints.** If the code must not leave the corporate network, you need an open harness with a local model: OpenCode, or Codex with `--oss`. But assess on your own task how much a local model loses compared with a frontier one.
+- **Vendor constraints.** If the company already uses ChatGPT, the extra cost of Codex can be zero. The reverse is also true: with an AWS, Google Cloud or Azure contract, Claude Code via Bedrock, Google Cloud or Foundry avoids one more vendor.
+- **Sandbox already on, or native Windows.** Codex turns it on by itself, even on Windows. In Claude Code you enable it yourself, and on Windows you need WSL2.
 
-**When Claude Code remains the most solid choice.** If you already use Claude models, if you need mature and well-documented hooks, plugins and subagents, if you want a sandbox with network control without assembling it yourself, if you work on several surfaces (terminal, IDE, web) with the same configuration. And it is, of course, the tool this book has prepared you for.
+**When Claude Code remains the most solid choice.** When you already use Claude models and need mature, well-documented hooks, plugins and subagents. Or when you work across terminal, IDE and web with the same configuration. And it is the tool this book has prepared you for.
 
-**Using more than one is normal.** Nothing prevents you from keeping two harnesses installed: a main one for daily work and a second one for the cases where a different model is needed, for a second opinion in code review, or simply to check whether a problem depends on the model or on the harness. The real cost is not the installation: it is maintaining two configurations. And this is where portable instructions come into play.
+**Using more than one is normal.** You can keep one for daily work and a second one for a code review with another model. The second also helps you understand whether a problem depends on the model or on the harness. The real cost is maintaining two configurations.
 
-**Portable instructions: `AGENTS.md` and `CLAUDE.md`.** `AGENTS.md` is the instructions file read natively by Codex and OpenCode, and as of October 2026 by Claude Code too (since v2.1.277). The rules are not identical, though, and it is worth knowing them before reorganizing a repository. To sum up:
+**Portable instructions: `AGENTS.md` and `CLAUDE.md`.** `AGENTS.md` is the instruction file of Codex and OpenCode. As of v2.1.277 Claude Code reads it too, but with different rules:
 
-- Claude Code, by default, reads `AGENTS.md` **only when it finds no `CLAUDE.md`**; a setting allows reading both. It does not read `AGENTS.override.md` or the `.agents/` folder. When both files exist, the documentation recommends importing `@AGENTS.md` inside `CLAUDE.md` (the import syntax is in [section 7.5](07-memory.md#importing-files-with-the-path-syntax)) and advises against the symbolic link shortcut between the two files on Windows.
-- Codex concatenates the `AGENTS.md` files from the repository root to the current directory, gives precedence to `AGENTS.override.md` and truncates the total at 32 KiB by default.
-- OpenCode reads `AGENTS.md` and falls back to `CLAUDE.md` if the former is missing.
+- Claude Code, by default, reads `AGENTS.md` **only when it finds no `CLAUDE.md`** in the working directory or above it. A setting lets it read both. It does not read `AGENTS.override.md` or the `.agents/` folder. If you have both files, the documentation recommends importing `@AGENTS.md` inside `CLAUDE.md` ([section 7.5](07-memory.md#importing-files-with-the-path-syntax)). On Windows it advises against a symbolic link between the two.
+- Codex concatenates the `AGENTS.md` files from the repository root to the current directory, as seen in 16.3.
+- OpenCode reads `AGENTS.md` and, in folders where it is missing, falls back to `CLAUDE.md`.
 
-A reasonable strategy for a repository used with several harnesses: the shared instructions (stack, commands, conventions, inviolable rules) in `AGENTS.md`; a short `CLAUDE.md` that imports `@AGENTS.md` and adds only what is specific to Claude Code (for example the reference to the project's skills, hooks or subagents). The same reasoning applies to skills: Codex declares that it is based on the open Agent Skills standard, OpenCode uses the same `SKILL.md` format and also reads `.claude/skills`, so a well-written skill has a good chance of traveling. The hedging is necessary, because the frontmatter fields and the invocation mechanisms do not fully coincide, and a skill that calls on tools specific to one harness will not work in the others.
+With several harnesses on the same repository, put the shared instructions in `AGENTS.md`: stack, commands, conventions, rules that must never be broken. Then write a short `CLAUDE.md` that imports `@AGENTS.md`. Add only what concerns Claude Code, for example the project's skills, hooks or subagents.
 
-**The operational lesson.** Choose the harness as you would choose an editor or a build system: based on constraints (models, license, data, platform, contracts), not on the latest announcement. Try the tool on your real tasks, with the model you will actually use, before drawing conclusions; be wary of comparisons that do not say which model and which reasoning level were used. And invest in the things that survive a change of tool: clear, versioned instructions, tests that act as guardrails ([section 9.7](09-security.md#97-tests-as-correctness-guardrails)), MCP servers that any harness can use. These, more than the choice of agent, determine the quality of the work you get.
+The same goes for skills. Codex follows the open Agent Skills standard; OpenCode uses the same `SKILL.md` format and also reads `.claude/skills`. So a well-written skill has a good chance of working elsewhere. It is not guaranteed: the frontmatter fields and the ways of invoking it do not fully match. And a skill that calls tools specific to one harness does not work in the others.
+
+**The practical lesson.** Choose the harness as you would choose a build system: based on models, license, data, platform and contracts. Try it on your real tasks, with the model you will actually use. Be wary of comparisons that don't say which model and which reasoning level they used. And invest in what survives a change of tool: versioned instructions, tests that act as guardrails ([section 9.7](09-security.md#97-tests-as-correctness-guardrails)), MCP servers that any harness can use.
 
 ---
 

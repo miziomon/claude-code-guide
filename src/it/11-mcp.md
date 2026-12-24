@@ -186,7 +186,7 @@ A dicembre 2026 molti fornitori pubblicano **server remoti ufficiali**: li aggiu
 - **DBHub** (`@bytebase/dbhub`): collega Claude a un database relazionale (PostgreSQL e altri) con la stringa di connessione passata in `--dsn`. Così può anche scrivere: per esplorare uno staging senza rischi usa un utente di sola lettura.
 - **Playwright MCP** (`@playwright/mcp`): automazione del browser, con navigazione, screenshot e interazione con le pagine. Si abbina alla skill `webapp-testing` (cap. 10).
 - **Slack** (remoto, `https://mcp.slack.com/mcp`): legge i canali e invia messaggi, utile per notifiche a fine task o report automatici.
-- **Sentry** (remoto, `https://mcp.sentry.dev/mcp`): recupera lo stack trace di un'eccezione recente e lo passa a Claude per il bug fix (cap. 15.2, Bug hunting con TDD).
+- **Sentry** (remoto, `https://mcp.sentry.dev/mcp`): recupera lo stack trace di un'eccezione recente e lo passa a Claude per il bug fix (sezione 15.2, Bug hunting con TDD).
 - **Linear** (`https://mcp.linear.app/mcp`) / **Notion** (`https://mcp.notion.com/mcp`): ticket system e knowledge base, remoti e ufficiali. Claude legge il contesto di un task da Linear e produce la PR collegata.
 
 La regola di scelta è questa. Per un problema locale bastano i tool nativi o una skill. Per un servizio esterno cerca prima un MCP esistente, meglio se pubblicato dal fornitore. Scrivine uno custom solo se non lo trovi.

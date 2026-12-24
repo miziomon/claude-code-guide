@@ -271,7 +271,7 @@ Puoi formulare bene la richiesta, ma il modello sa solo quello che gli dai. Non 
 
 Il **context engineering** è la scelta di cosa mettere a disposizione del modello prima della domanda: file, esempi, documentazione, screenshot. Se il contesto è pulito e pertinente, anche un prompt semplice funziona bene.
 
-Il termine si è affermato a metà 2025. Anthropic lo ha definito nell'articolo [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) del 29 settembre 2025. È l'insieme delle strategie per scegliere e mantenere i token migliori durante l'inferenza. Conta tutto ciò che entra nella finestra: istruzioni di sistema, tool, server MCP, dati esterni, cronologia dei messaggi. L'articolo lo presenta come l'evoluzione naturale del prompt engineering. Come le due discipline si collocano tra le altre «ingegnerie» dell'IA è il tema della [sezione 1.7](01-cosè-claude-code.md#17-dal-prompt-engineering-al-graph-engineering).
+Il termine si è affermato a metà 2025. Anthropic lo ha definito nell'articolo [Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) del 29 settembre 2025. È l'insieme delle strategie per scegliere e mantenere i token migliori durante l'inferenza. Conta tutto ciò che entra nella finestra: istruzioni di sistema, tool, server MCP, dati esterni, cronologia dei messaggi. L'articolo lo presenta come l'evoluzione naturale del prompt engineering. Come le due discipline si collocano tra le altre «ingegnerie» dell'IA è il tema della [sezione 1.7](01-cosè-claude-code.md#17-dal-prompt-engineering-al-graph-engineering).
 
 Nella chat web significa caricare PDF, allegare immagini e usare i Project per conservare brief e file di riferimento. In Claude Code passa da tre meccanismi:
 
@@ -334,7 +334,7 @@ Il modello non scrive subito il prompt, perché gli mancano informazioni. Prima 
 | **Context Engineering** | Il modello non conosce il tuo contesto | Hai materiale di riferimento da caricare |
 | **Meta-prompting** | Non sai bene da dove iniziare | Task nuovo, vago, da formalizzare |
 
-Nel 2026 rendono di più le istruzioni esplicite, il contesto curato e gli esempi, quando il formato li richiede. Un CoT scritto ovunque, un panel su domande chiuse o il meta-prompting su task banali aggiungono token e spesso peggiorano il risultato.
+Nel 2026 rendono di più le istruzioni esplicite, il contesto curato e, quando il formato li richiede, gli esempi. Un CoT scritto ovunque, un panel su domande chiuse o il meta-prompting su task banali aggiungono token e spesso peggiorano il risultato.
 
 ### 6.5 Specificità di Claude Code rispetto alla chat
 

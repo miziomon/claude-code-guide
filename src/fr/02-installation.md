@@ -1,6 +1,6 @@
 # Guide pratique de Claude Code CLI
 
-> **Version 6.2.2 — octobre 2026** — vérifiée sur Claude Code v2.1.311
+> **Version 6.3.0 — décembre 2026** — vérifiée sur Claude Code v2.1.355
 > Licence [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [1. Qu'est-ce que Claude Code](01-claude-code.md) | [Sommaire](README.md) | [3. Le premier projet de bout en bout](03-premier-projet.md) →
@@ -11,22 +11,26 @@
 
 ### 2.1 Abonnements compatibles
 
-Claude Code **n'est pas inclus dans l'offre gratuite** : il faut un abonnement Pro, Max, Ultra, Team ou Enterprise, ou bien un compte Claude Console avec facturation à l'usage. À la place d'un compte Anthropic, une organisation peut faire passer Claude Code par un fournisseur cloud : Amazon Bedrock, Agent Platform de Google Cloud, Microsoft Foundry ou Claude Platform on AWS. Dans ce cas, pas de connexion depuis le navigateur : on définit les variables d'environnement du fournisseur et la facturation suit le contrat cloud.
+Claude Code **n'est pas inclus dans l'offre gratuite**. Il faut un abonnement Pro, Max, Ultra, Team ou Enterprise, ou bien un compte de la Claude Console avec facturation à l'usage.
 
-Le tableau résume les abonnements, avec les prix en dollars relevés sur claude.com/pricing au 30 octobre 2026 (hors taxes ; entre parenthèses, le prix mensuel avec facturation annuelle) :
+Une organisation peut aussi utiliser Claude Code par l'intermédiaire d'un fournisseur cloud : Amazon Bedrock, Agent Platform de Google Cloud, Microsoft Foundry ou Claude Platform on AWS. Au lieu de se connecter depuis le navigateur, on définit les variables d'environnement du fournisseur, et l'on paie avec le contrat cloud.
 
-| Abonnement | Coût (indicatif) | Indiqué pour |
+Les prix sont en dollars, hors taxes, relevés sur claude.com/pricing au 22 décembre 2026. Entre parenthèses figure le prix mensuel avec facturation annuelle.
+
+<!-- vérifié le 22 décembre 2026 sur claude.com/pricing (prix des forfaits et de l'API) -->
+
+| Forfait | Coût (indicatif) | Indiqué pour |
 |-------|-------------------|--------------|
 | **Claude Pro** | 20 $/mois (17 $) | Usage individuel modéré, développeurs freelance |
-| **Claude Max** | 100 $/mois | Usage intensif (5x Pro toutes les 5 heures et chaque semaine), accès étendu à Opus |
-| **Claude Ultra** | 200 $/mois | Workflows quasi autonomes, sessions multi-agents (10x Pro par semaine, sans la limite des 5 heures) |
+| **Claude Max** | 100 $/mois | Usage intensif (5x Pro toutes les 5 heures et chaque semaine), Fable inclus jusqu'à la moitié de la limite hebdomadaire |
+| **Claude Ultra** | 200 $/mois | Workflows quasi autonomes, sessions multi-agents (10x Pro par semaine, sans la limite des 5 heures pour les comptes vérifiés) |
 | **Team** | Siège Standard 25 $ (20 $), Premium 125 $ (100 $) | Équipes de 2 à 150 personnes, administration centralisée |
-| **Enterprise** | 20 $/siège (annuel) plus l'usage aux tarifs API | Organisations avec des exigences de conformité |
+| **Enterprise** | 20 $/siège (annuel, minimum 20 sièges) plus l'usage aux tarifs API | Organisations avec des exigences de conformité |
 | **API (Claude Console)** | Paiement au token | CI/CD, automatisations, usage occasionnel |
 
-> **Crédits API inclus** : depuis le 7 octobre 2026, Max inclut 100 dollars par mois de crédits API, Ultra 200 et Team jusqu'à 500 partagés entre les sièges ; ils se dépensent sur l'API et l'Agent SDK avec une clé de la Console reliée à l'abonnement, tandis que l'usage avec la connexion de l'abonnement continue d'être décompté des limites de celui-ci.
+> **Crédits API inclus** : chaque mois, Max inclut 100 dollars de crédits API, Ultra 200 et Team jusqu'à 500 partagés entre les sièges. Ils s'activent depuis les paramètres de facturation de claude.ai, en reliant une organisation de la Console. Ils valent pour l'API et l'Agent SDK, avec une clé de cette organisation, pas pour les sessions interactives de Claude Code. Les crédits non utilisés expirent à la fin de chaque cycle de facturation.
 
-> **Remarque** : le prix au token de l'API dépend du modèle. Au 30 octobre 2026, on va de 0,10 $/0,50 $ par million de tokens (entrée/sortie) pour Haiku 5.5 (jusqu'à 100K tokens de prompt) à 2 $/10 $ pour Sonnet 5.5, 4 $/20 $ pour Opus 5.5, et jusqu'à 10 $/50 $ pour Fable 5.1 ; la chronologie avec les prix de chaque modèle se trouve dans la [section 1.5](01-claude-code.md#15-la-chronologie-des-modèles-claude) et les fiches détaillées dans l'[Annexe D](annexe-d-modeles.md#annexe-d--chronologie-des-modèles) (données indicatives, à vérifier systématiquement sur le site d'Anthropic).
+> **Remarque** : avec la facturation à l'usage, le prix dépend du modèle. Vous trouverez les tarifs dans la [section 1.5](01-claude-code.md#15-la-chronologie-des-modèles-claude) et les fiches dans l'[Annexe D](annexe-d-modeles.md#annexe-d--chronologie-des-modèles).
 
 ### 2.2 Configuration requise
 
@@ -37,15 +41,20 @@ Le tableau résume les abonnements, avec les prix en dollars relevés sur claude
 - **Shell** : Bash, Zsh, PowerShell ou CMD
 - **Connexion internet** : toujours nécessaire (le modèle tourne sur les serveurs d'Anthropic)
 
-La méthode recommandée est le **native installer**, qui a trois avantages :
+La méthode recommandée est le **native installer**, pour trois raisons :
 
-1. Aucune dépendance à Node.js
-2. Mise à jour automatique en arrière-plan
-3. Aucun des problèmes de permissions typiques de `npm install -g`
+1. Il ne dépend pas de Node.js
+2. Il se met à jour tout seul en arrière-plan
+3. Il évite les problèmes de permissions typiques de `npm install -g`
 
-Ce n'est pas la seule voie : Claude Code s'installe aussi avec Homebrew (`brew install --cask claude-code`), avec WinGet (`winget install Anthropic.ClaudeCode`), avec les dépôts signés apt, dnf et apk pour Debian, Fedora, RHEL et Alpine, ou encore via npm (section 2.6). Avec ces méthodes, cependant, la mise à jour reste manuelle : Homebrew, WinGet et les gestionnaires de paquets Linux n'utilisent pas la mise à jour automatique du native installer.
+Si vous préférez un gestionnaire de paquets, vous avez ces alternatives :
 
-Les sections qui suivent couvrent l'installation sur chaque plateforme.
+- **Homebrew** : `brew install --cask claude-code` suit le canal `stable`, avec environ une semaine de retard. Pour avoir tout de suite les nouveautés, installez `claude-code@latest`
+- **WinGet** : `winget install Anthropic.ClaudeCode`
+- **apt, dnf et apk** : dépôts signés pour Debian, Fedora, RHEL et Alpine
+- **npm** : voir la section 2.6
+
+Homebrew, WinGet et les gestionnaires de paquets Linux ne se mettent pas à jour tout seuls. Pour Homebrew et WinGet, vous pouvez activer la mise à jour automatique avec la variable `CLAUDE_CODE_PACKAGE_MANAGER_AUTO_UPDATE=1`.
 
 ### 2.3 Installation sur macOS et Linux
 
@@ -61,22 +70,22 @@ curl -fsSL https://claude.ai/install.sh | bash
 1. `curl` télécharge le script depuis l'URL d'Anthropic
 2. `-fsSL` combine quatre options :
    - `-f` fait échouer curl en cas d'erreur HTTP (évite d'exécuter des pages d'erreur)
-   - `-s` mode silencieux (pas de barre de progression)
+   - `-s` active le mode silencieux (pas de barre de progression)
    - `-S` affiche quand même les erreurs si quelque chose tourne mal
    - `-L` suit les redirections HTTP
-3. Le pipe `|` passe le script téléchargé directement à `bash` pour exécution
+3. Le pipe `|` passe le script à `bash`, qui l'exécute
 4. Le script télécharge le binaire adapté à votre plateforme, le place dans `~/.local/bin` et configure la mise à jour automatique
 
-> **Note de sécurité** : exécuter via un pipe des scripts téléchargés depuis internet est une pratique à évaluer. Si vous travaillez dans un contexte enterprise, téléchargez d'abord le script, inspectez-le, puis exécutez-le séparément.
+> **Note de sécurité** : avant d'exécuter un script téléchargé depuis internet, il vaut mieux savoir ce qu'il contient. En entreprise, téléchargez-le, lisez-le, puis exécutez-le séparément.
 
-Par défaut, l'installeur suit le canal `latest`, qui reçoit chaque release dès sa publication. Si vous préférez plus de prudence, choisissez le canal `stable`, qui distribue une version datant d'environ une semaine et saute les releases avec des régressions importantes :
+L'installeur suit le canal `latest`, qui reçoit chaque release dès sa publication. Si vous préférez plus de prudence, choisissez `stable` : il distribue une version datant d'environ une semaine et saute les releases avec des régressions importantes.
 
 ```bash
 # Installe depuis le canal stable au lieu de latest
 curl -fsSL https://claude.ai/install.sh | bash -s stable
 ```
 
-Le canal choisi à l'installation devient celui des mises à jour automatiques ; on le change ensuite depuis `/config` ou avec le réglage `autoUpdatesChannel` (`"latest"` ou `"stable"`) dans `settings.json`.
+Le canal choisi vaut aussi pour les mises à jour automatiques. Vous le changez depuis `/config` ou avec le paramètre `autoUpdatesChannel` (`"latest"` ou `"stable"`) dans `settings.json`. Un modèle qui vient de sortir peut demander une version que `stable` ne distribue pas encore : pour l'utiliser tout de suite, il faut `latest`.
 
 ### 2.4 Installation sur Windows
 
@@ -92,15 +101,17 @@ irm https://claude.ai/install.ps1 | iex
 - `irm` est l'alias de `Invoke-RestMethod` : il télécharge le contenu de l'URL
 - `iex` est l'alias de `Invoke-Expression` : il exécute le contenu téléchargé comme script PowerShell
 
-Si vous travaillez dans l'invite de commandes classique (CMD), il existe un installeur dédié :
+Pour l'invite de commandes classique (CMD), il existe un installeur dédié :
 
 ```batch
 curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd
 ```
 
-> **Si vous voyez l'erreur** `'irm' is not recognized`, vous êtes dans CMD et non dans PowerShell ; si c'est `The token '&&' is not a valid statement separator` qui apparaît, vous avez lancé la commande pour CMD dans PowerShell. L'invite de PowerShell affiche `PS C:\>`, celle de CMD seulement `C:\>`.
+> **Si vous voyez une erreur**, vérifiez dans quel shell vous êtes : l'invite de PowerShell affiche `PS C:\>`, celle de CMD seulement `C:\>`. Avec `'irm' is not recognized`, vous êtes dans CMD et vous avez utilisé la commande pour PowerShell. Avec `The token '&&' is not a valid statement separator`, c'est l'inverse.
 
-**Git for Windows est facultatif depuis la v2.1.120.** S'il est installé, Claude Code utilise Git Bash pour l'outil Bash et dispose aussi de l'outil PowerShell ; s'il manque, il exécute les commandes shell avec l'outil PowerShell. L'installer reste quand même conseillé, parce que beaucoup d'exemples de ce guide et beaucoup de scripts de projets supposent un shell bash. Si Claude Code ne trouve pas Git Bash, indiquez-lui le chemin dans `settings.json` :
+**Git for Windows est facultatif depuis la v2.1.120.** S'il est installé, Claude Code utilise Git Bash pour l'outil Bash et dispose aussi de l'outil PowerShell. S'il manque, il exécute les commandes uniquement avec PowerShell. Je vous conseille de l'installer quand même : beaucoup d'exemples du guide et beaucoup de scripts de projets supposent un shell bash.
+
+Si Claude Code ne trouve pas Git Bash, indiquez-en le chemin dans `settings.json` :
 
 ```json
 {
@@ -112,7 +123,13 @@ curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del in
 
 ### 2.5 Installation via WSL2 (recommandée sous Windows)
 
-Pour les projets de type Unix, WSL2 offre un environnement plus propre et plus compatible, et c'est pour cela que je le recommande plutôt que l'installation native de la section 2.4 : vous avez un vrai shell bash, le même outillage (git, make, compilateurs, gestionnaires de versions) qui tournera ensuite en CI, et toute la documentation écrite pour Linux fonctionne sans adaptation. Si vous développez du PHP, du Node ou du Python destinés à des serveurs Linux, travailler dans WSL2 élimine à la racine toute une classe de surprises dues aux différences de plateforme (séparateurs de chemins, fins de ligne, permissions, scripts bash qui n'existent pas sous PowerShell). Il y a aussi un argument de sécurité : la sandbox intégrée de l'outil Bash, qui isole les commandes exécutées par Claude ([section 9.8](09-securite.md#98-sandbox-et-managed-settings)), fonctionne sous WSL2 mais pas sous Windows natif ni sous WSL1.
+WSL2 est un environnement Linux à l'intérieur de Windows. Je le conseille à la place de l'installation native de la section 2.4 pour trois raisons :
+
+- Vous avez un vrai shell bash et les mêmes outils (git, make, compilateurs) qu'en CI. Les guides écrits pour Linux valent aussi tels quels.
+- Si vous développez en PHP, Node ou Python pour des serveurs Linux, vous évitez les différences de plateforme : séparateurs de chemins, fins de ligne, permissions, scripts bash qui n'existent pas sous PowerShell.
+- La sandbox intégrée de l'outil Bash, qui isole les commandes exécutées par Claude ([section 9.8](09-securite.md#98-sandbox-et-managed-settings)), fonctionne sous WSL2 mais pas sous Windows natif ni sous WSL1.
+
+Ouvrez PowerShell et installez WSL2 :
 
 ```powershell
 # Installe WSL2 (redémarrage requis)
@@ -125,69 +142,108 @@ Après le redémarrage, ouvrez Ubuntu (installé par défaut) et utilisez la com
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-L'installation et le lancement de `claude` se font dans le terminal WSL, pas depuis PowerShell ni CMD. À la première connexion, il peut arriver que le navigateur Windows n'arrive pas à joindre le serveur de callback local de Claude Code : dans ce cas la page affiche un code, à coller dans le terminal à l'invite `Paste code here if prompted`.
+À partir de là, lancez toujours `claude` depuis le terminal WSL, pas depuis PowerShell ni CMD. À la première connexion, il peut arriver que le navigateur ne s'ouvre pas, ou qu'il affiche une erreur de connexion vers `localhost`. Dans ce cas :
 
-Deux précautions pratiques pour ne pas perdre le bénéfice. La première concerne **l'emplacement des dépôts** : clonez-les dans le système de fichiers Linux (`~/projets/`), pas sous `/mnt/c/`, parce que les E/S à travers le pont entre les deux mondes sont beaucoup plus lentes et que les sessions de Claude Code, qui lisent et écrivent pas mal de fichiers, s'en ressentiraient de façon tangible. La seconde concerne **l'éditeur** : avec l'extension Remote-WSL de VS Code, vous ouvrez les projets directement dans l'environnement Linux et le terminal intégré est déjà le bon shell pour lancer `claude`. Pour être honnête, l'inconvénient de WSL2 est le coût initial d'un second environnement à maintenir (mises à jour, dotfiles, identifiants Git en double) : si votre travail est entièrement natif Windows, l'installation PowerShell de la section 2.4 reste le choix le plus simple.
+1. Appuyez sur `c` pour copier l'URL de connexion
+2. Ouvrez-la dans le navigateur et connectez-vous
+3. Collez le code affiché à l'invite `Paste code here if prompted`
+
+Deux précautions pour bien travailler dans WSL2 :
+
+- **Dépôts** : clonez-les dans le système de fichiers Linux (`~/projets/`), pas sous `/mnt/c/`. L'accès aux disques de Windows est beaucoup plus lent, et Claude Code lit et écrit pas mal de fichiers.
+- **Éditeur** : avec l'extension Remote-WSL de VS Code, vous ouvrez les projets directement dans l'environnement Linux. Le terminal intégré est déjà le bon shell pour lancer `claude`.
+
+WSL2 est cependant un second environnement à maintenir, avec des mises à jour, des dotfiles et des identifiants Git en double. Si vous ne travaillez qu'avec des outils Windows, l'installation de la section 2.4 est plus simple.
 
 ### 2.6 Installation alternative via npm
 
-Si vous avez des raisons précises d'utiliser npm (par exemple des environnements où npm est le standard) :
+N'utilisez npm que si vous avez une raison précise, par exemple un environnement où c'est le standard :
 
 ```bash
-# Le paquet requiert Node.js 22 ou supérieur
+# Le paquet requiert Node.js 18 ou supérieur
 npm install -g @anthropic-ai/claude-code
 ```
 
-Le paquet npm installe le même binaire natif que l'installeur, et la commande `claude` n'utilise pas Node.js à l'exécution : avec une version de Node plus ancienne, npm affiche un avertissement `EBADENGINE`, mais l'installation se termine. Pour mettre à jour, utilisez `npm install -g @anthropic-ai/claude-code@latest` et évitez `npm update -g`, qui respecte la plage de versions de l'installation d'origine et pourrait ne pas vous amener à la dernière release. Pour fixer une version précise, npm n'est pas nécessaire : le native installer l'accepte aussi en argument (`bash -s 2.1.89`, par exemple).
+Le paquet npm installe le même binaire natif que l'installeur, et la commande `claude` n'utilise pas Node.js à l'exécution. Avec une version de Node plus ancienne, npm affiche un avertissement `EBADENGINE`, mais l'installation se termine.
 
-> **N'utilisez pas `sudo`**. Si vous obtenez des erreurs de permissions, la bonne solution est d'utiliser `nvm` (Node Version Manager), qui installe Node dans votre répertoire personnel et évite le problème à la racine.
+Pour mettre à jour, utilisez `npm install -g @anthropic-ai/claude-code@latest`. Évitez `npm update -g`, qui pourrait ne pas vous amener à la dernière release. Pour fixer une version précise, npm n'est pas nécessaire : le native installer l'accepte aussi en argument (`bash -s 2.1.89`, par exemple).
+
+> **N'utilisez pas `sudo`**. Si vous obtenez des erreurs de permissions, utilisez `nvm` (Node Version Manager) : il installe Node dans votre répertoire personnel et le problème ne se présente pas.
 
 ### 2.7 Vérifier l'installation
 
-Après l'installation, vérifiez que tout fonctionne :
+Après l'installation, ouvrez une nouvelle fenêtre du terminal et vérifiez que tout fonctionne :
 
 ```bash
 # Vérifie la version installée
 claude --version
 
-# Diagnostic de l'installation et des réglages, en lecture seule
+# Diagnostic de l'installation et des paramètres, en lecture seule
 claude doctor
 ```
 
-La commande `claude doctor` est votre meilleure amie quand quelque chose ne va pas : sans ouvrir de session, elle affiche l'état de l'installation, les erreurs de validation des fichiers de réglages et les avertissements avec la correction suggérée, ainsi que le résultat de la dernière mise à jour automatique. À ne pas confondre avec `/doctor`, qui se lance dans une session : c'est une skill qui fait un contrôle plus large (installations en double, `PATH`, skills, serveurs MCP et plugins inutilisés, hooks lents) et qui, après confirmation, peut aussi appliquer les corrections. Depuis la v2.1.283, `/doctor prompt-audit` examine quant à lui vos `CLAUDE.md`, vos skills et vos autres instructions à la recherche de consignes dépassées ou contradictoires.
+Si la commande `claude` est introuvable, c'est que le dossier d'installation n'est pas encore dans le `PATH`. Le [guide de résolution des problèmes](https://code.claude.com/docs/en/troubleshoot-install#command-not-found-claude-after-installation) explique comment l'ajouter.
 
-Pour mettre à jour tout de suite, sans attendre le contrôle en arrière-plan, utilisez `claude update`. Si vous avez installé avec Homebrew ou WinGet (section 2.2), utilisez plutôt la commande de mise à jour du gestionnaire de paquets : `brew upgrade --cask claude-code` ou `winget upgrade Anthropic.ClaudeCode`.
+Quand quelque chose ne va pas, partez de `claude doctor`. Sans ouvrir de session, il affiche l'état de l'installation, les erreurs dans les fichiers de paramètres, les avertissements avec la correction suggérée et le résultat de la dernière mise à jour automatique.
+
+Dans une session, il y a en revanche `/doctor`, une skill qui fait un contrôle plus large : installations en double, `PATH`, skills, serveurs MCP et plugins inutilisés, hooks lents. Si vous confirmez, elle applique aussi les corrections. Depuis la v2.1.283, `/doctor prompt-audit` cherche des consignes dépassées ou contradictoires dans vos `CLAUDE.md`, dans les skills et dans les autres instructions ; depuis la v2.1.354, il contrôle aussi les mémoires enregistrées.
+
+Pour mettre à jour tout de suite, sans attendre le contrôle en arrière-plan, utilisez `claude update`. Si vous avez installé avec Homebrew ou WinGet, utilisez la commande du gestionnaire de paquets : `brew upgrade --cask claude-code` ou `winget upgrade Anthropic.ClaudeCode`.
 
 ### 2.8 Authentification
 
-Au premier lancement, `claude` ouvre le navigateur pour l'OAuth :
+Entrez dans le dossier d'un projet et démarrez Claude Code. Au premier lancement, `claude` ouvre le navigateur pour la connexion :
 
 ```bash
 cd ~/mon-projet
 claude
 ```
 
-Connectez-vous avec votre compte Anthropic (celui de l'abonnement Pro, Max, Ultra, Team ou Enterprise) : la session est enregistrée et persiste entre les redémarrages du terminal. Si le navigateur ne s'ouvre pas, appuyez sur `c` pour copier l'URL de connexion ; si, après la connexion, le navigateur affiche un code au lieu de revenir au terminal, collez-le à l'invite `Paste code here if prompted`. La même connexion est aussi disponible hors session, avec trois sous-commandes :
+Connectez-vous avec votre compte Anthropic, celui du forfait Pro, Max, Ultra, Team ou Enterprise. La session est enregistrée et reste valide même si vous redémarrez le terminal. Si le navigateur ne s'ouvre pas, appuyez sur `c` pour copier l'URL de connexion. Si le navigateur affiche un code, collez-le à l'invite `Paste code here if prompted`.
 
-- `claude auth login` pour se connecter (avec `--console`, vous utilisez la Claude Console et la facturation à l'usage au lieu de l'abonnement)
-- `claude auth status` pour vérifier l'état, qui se termine avec le code 0 si vous êtes authentifié et 1 sinon
-- `claude auth logout` pour se déconnecter
+Vous pouvez aussi gérer la connexion hors session, avec trois sous-commandes :
 
-**Pour les environnements headless** (CI/CD, serveurs), deux solutions s'offrent à vous. Avec un abonnement, vous pouvez générer un token OAuth valable un an avec `claude setup-token` et le définir dans la variable `CLAUDE_CODE_OAUTH_TOKEN` : la commande l'affiche dans le terminal sans l'enregistrer, et le token ne peut faire que des requêtes au modèle. Avec la facturation à l'usage, vous utilisez plutôt une clé API de la Claude Console :
+- `claude auth login` pour vous connecter (avec `--console`, vous utilisez la Claude Console et la facturation à l'usage au lieu de l'abonnement)
+- `claude auth status` pour vérifier l'état : la commande se termine avec le code 0 si vous êtes authentifié et 1 sinon
+- `claude auth logout` pour vous déconnecter
+
+#### Environnements sans navigateur
+
+Pour la CI/CD et les serveurs, vous avez deux solutions. Avec un abonnement, vous générez un token OAuth valable un an avec `claude setup-token` et vous le définissez dans la variable `CLAUDE_CODE_OAUTH_TOKEN`. La commande affiche le token dans le terminal sans l'enregistrer, et ce token ne peut faire que des requêtes au modèle.
+
+Avec la facturation à l'usage, vous utilisez plutôt une clé API de la Claude Console :
 
 ```bash
 # À ajouter à ~/.zshrc, ~/.bashrc ou ~/.profile
 export ANTHROPIC_API_KEY="sk-ant-api03-..."
 ```
 
-> **Attention à la clé API oubliée** : si `ANTHROPIC_API_KEY` est définie, en mode interactif Claude Code demande une fois s'il doit l'utiliser et, une fois approuvée, l'utilise à la place de l'abonnement, avec facturation à l'usage ; en mode non interactif (`-p`), il l'utilise toujours. Si vous voulez revenir à l'abonnement, supprimez la variable (`unset ANTHROPIC_API_KEY`) et vérifiez avec `/status` quel identifiant est actif.
+> **Attention à la clé API oubliée** : si `ANTHROPIC_API_KEY` est définie, Claude Code demande une fois s'il doit l'utiliser. Si vous approuvez, il l'utilise à la place de l'abonnement, avec facturation à l'usage. En mode non interactif (`-p`), il l'utilise toujours, sans demander. Pour revenir à l'abonnement, supprimez la variable (`unset ANTHROPIC_API_KEY`) et vérifiez avec `/status` quel identifiant est actif.
 
-Si vous utilisez plusieurs comptes, par exemple un professionnel et un personnel, attribuez à chacun son propre répertoire de configuration avec la variable `CLAUDE_CONFIG_DIR` : chaque répertoire a ses réglages, son historique de sessions et sa connexion séparés. Un alias rend le passage immédiat, par exemple :
+#### Deux comptes sur la même machine
+
+Si vous utilisez plusieurs comptes, par exemple un professionnel et un personnel, attribuez à chacun un répertoire de configuration avec la variable `CLAUDE_CONFIG_DIR`. Chaque répertoire a ses paramètres, son historique de sessions et sa connexion. Sous macOS, Linux et WSL, cela se fait en trois étapes.
+
+1. Ajoutez un alias à `~/.zshrc` ou `~/.bashrc` et ouvrez un nouveau terminal :
 
 ```bash
 # claude-work utilise le compte professionnel, claude reste le compte personnel
 alias claude-work='CLAUDE_CONFIG_DIR=~/.claude-work claude'
 ```
+
+2. Lancez `claude-work` et connectez-vous avec le compte professionnel. La connexion n'est demandée que la première fois.
+
+3. Si vous voulez aussi vos instructions personnelles dans ce profil, reliez-les. Depuis la v2.1.347, quand `CLAUDE_CONFIG_DIR` est définie, Claude Code ne charge plus le `CLAUDE.md` et les règles qui se trouvent dans `~/.claude` :
+
+```bash
+# Importe le CLAUDE.md personnel dans le profil professionnel
+echo '@~/.claude/CLAUDE.md' >> ~/.claude-work/CLAUDE.md
+
+# Relie aussi le dossier des règles, si vous l'utilisez
+ln -s ~/.claude/rules ~/.claude-work/rules
+```
+
+Sautez la troisième étape si vous préférez séparer aussi les instructions. Dans l'alias, le tilde fonctionne parce que c'est le shell qui le développe. Si vous définissez plutôt la variable dans le bloc `env` de votre `settings.json`, écrivez le chemin absolu : là, `~` n'est pas développé.
 
 ---
 

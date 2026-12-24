@@ -11,22 +11,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [6.3.0] — 2026-12-22
+## [6.3.0] — 2026-12-24
 
-Italian edition 6.3.0, and English, French and Spanish editions 6.2.2. This entry covers everything since 4.30.0.
+All four editions (Italian, English, French, Spanish) are now at 6.3.0. This entry covers everything since 4.30.0.
 
 ### Added
 
-- French and Spanish editions (`src/fr/`, `src/es/`), version 6.2.2
+- French and Spanish editions (`src/fr/`, `src/es/`)
 - New chapter 16 on harnesses: Claude Code compared with OpenAI Codex, OpenCode and other coding agents. Conclusions move to chapter 17
 - Afterword, Appendix C (release notes) and Appendix D (model timeline)
-- Model timeline chart in the Italian Appendix D (`src/assets/timeline-modelli.svg`)
+- Model timeline chart in Appendix D (`src/assets/`)
 - Section-level index in the `README.md` of each language
 
 ### Changed
 
-- **Italian edition 6.3.0**: text rewritten in plainer language and updated to Opus 5.6, Sonnet 5.6 and Claude Code v2.1.355; Appendix D condensed; commands and skills reviewed; context thresholds in tokens, with `/autocompact`; new example firewall hook in section 9.6
-- **English edition 6.2.2**: retranslated from the Italian edition, verified on Claude Code v2.1.311
+- Text rewritten in plainer language and updated to Opus 5.6, Sonnet 5.6 and Claude Code v2.1.355; Appendix D condensed; commands and skills reviewed; context thresholds in tokens, with `/autocompact`; new example firewall hook in section 9.6
+- English, French and Spanish editions retranslated from the Italian 6.3.0 and reviewed chapter by chapter against it
 - Links between chapters now point to the right file and heading
 - `wordpress-publisher-mcp` example: `mcp` pinned to 1.x, fixed build backend and entry point
 - `LICENSE` now contains the CC BY-SA 4.0 text, matching what the guide has always stated. It previously contained the CC0 1.0 text

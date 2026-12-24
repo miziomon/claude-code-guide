@@ -141,8 +141,9 @@ Per leggere i singoli argomenti usa `$ARGUMENTS[0]`, `$ARGUMENTS[1]` e così via
 
 #### Esempio base: audit di sicurezza
 
+Il file è `.claude/commands/security-audit.md`:
+
 ```markdown
-<!-- .claude/commands/security-audit.md -->
 ---
 description: Audit OWASP top-10 per il codice PHP del plugin
 allowed-tools: Read, Grep, Glob
@@ -160,8 +161,9 @@ fix suggerito.
 
 #### Ricetta: `/audit-context` — snapshot del consumo prima di un task pesante
 
+Il file è `.claude/commands/audit-context.md`:
+
 ```markdown
-<!-- .claude/commands/audit-context.md -->
 ---
 description: "Snapshot contesto: dimensioni config, server MCP attivi"
 allowed-tools: Bash, Read
@@ -185,8 +187,9 @@ Con il tool Skill, invece, Claude può invocare le skill, i custom command e le 
 
 #### Ricetta: `/snapshot` — preservare lo stato prima di compattare
 
+Il file è `.claude/commands/snapshot.md`:
+
 ```markdown
-<!-- .claude/commands/snapshot.md -->
 ---
 description: Salva un brief della sessione in docs/snapshots/ prima di /compact
 allowed-tools: Bash, Write
@@ -355,7 +358,7 @@ Ogni sessione in più consuma i limiti dell'abbonamento come una sessione intera
 
 Due sessioni sullo stesso repository possono sovrascriversi le modifiche a vicenda. Per evitarlo c'è `claude -w <nome>` (forma lunga `--worktree`), che avvia Claude in un **git worktree** isolato sotto `.claude/worktrees/<nome>`. È un checkout separato, su un proprio branch; serve almeno un commit nel repository. Due terminali con due nomi diversi danno due sessioni che non si toccano.
 
-Per non tenere aperti dieci terminali c'è l'**agent view** (in research preview), che si apre con `claude agents`. Mostra tutte le sessioni in background, divise fra quelle che lavorano, quelle che aspettano una risposta e quelle concluse. Ogni prompt digitato lì avvia una nuova sessione. Con la barra spaziatrice vedi l'ultimo output e rispondi senza entrare, con `Invio` apri la conversazione completa.
+Per non tenere aperti dieci terminali c'è l'**agent view** (in research preview), che si apre con `claude agents`. Mostra tutte le sessioni in background, divise fra quelle che lavorano, quelle che aspettano una risposta e quelle concluse. Ogni prompt digitato lì avvia una nuova sessione. Con la barra spaziatrice vedi l'ultimo output e rispondi senza entrare, con `Enter` apri la conversazione completa.
 
 Una sessione può andare in background in tre modi:
 

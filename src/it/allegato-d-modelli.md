@@ -68,7 +68,7 @@ Usalo per migrazioni enormi e problemi aperti, dopo aver provato Opus 5.6.
 
 Opus 5.6 costa **4/20**, come Opus 5.5, e lo sostituisce come punto di partenza. Dalla v2.1.354 è il default dei piani Pro, Max, Ultra e Team e dell'API. Sul piano Enterprise il default resta Opus 5.5, e i modelli 5.6 si possono scegliere solo dopo che un amministratore li ha abilitati.
 
-Il guadagno si vede soprattutto a effort `medium`, che è il default. Su FrontierCode 2.0 passa dal 31% di Opus 5.5 al 56%, con un costo per esecuzione più basso. Nella tabella dell'annuncio è anche davanti a Fable 5.2 in quasi tutte le prove, a metà prezzo. Sono numeri di Anthropic: prima di cambiare abitudini fai una prova sul tuo codice.
+Il guadagno si vede soprattutto a effort `medium`, che è il default. Su FrontierCode 2.0, a quel livello, passa dal 31% di Opus 5.5 al 56%, con un costo per esecuzione più basso. Nella tabella dell'annuncio è anche davanti a Fable 5.2 in quasi tutte le prove, a metà prezzo. Sono numeri di Anthropic: prima di cambiare abitudini fai una prova sul tuo codice.
 
 Quando passi da Opus 5.5 controlla quattro cose:
 
@@ -81,7 +81,7 @@ Per tornare indietro basta `/model claude-opus-5-5`.
 
 ### Sonnet 5.6 (21 dicembre 2026)
 
-Sonnet 5.6 costa **2/10**, come Sonnet 5.5. È il modello dell'alias `sonnet` dalla v2.1.354 e quello che esegue i piani di `opusplan`. Su FrontierCode 2.0 sale dal 42,2% al 52,1%. Su Terminal-Bench 4.1 invece scende di poco, dal 68,8% al 67,9%.
+Sonnet 5.6 costa **2/10**, come Sonnet 5.5. È il modello dell'alias `sonnet` dalla v2.1.354 e quello che esegue i piani di `opusplan`. Su FrontierCode 2.0, all'effort più alto, sale dal 42,2% al 52,1%. Su Terminal-Bench 4.1 invece scende di poco, dal 68,8% al 67,9%.
 
 Il listino è uguale, il conto no. Con le impostazioni di Claude Code costa circa il 10% in più di Sonnet 5.5, perché carica più tool nel contesto. Se il costo conta, prova l'effort `low`: secondo Anthropic costa meno che a `medium` e dà spesso risultati migliori di Sonnet 5.5.
 

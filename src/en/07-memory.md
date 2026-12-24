@@ -1,6 +1,6 @@
 # Practical Guide to Claude Code CLI
 
-> **Version 6.2.2 — October 2026** — verified on Claude Code v2.1.311
+> **Version 6.3.0 — December 2026** — verified on Claude Code v2.1.355
 > License [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [6. Prompt engineering: writing effective prompts](06-prompt-engineering.md) | [Index](README.md) | [8. Context management](08-context.md) →
@@ -9,17 +9,17 @@
 
 ## 7. Persistent memory: CLAUDE.md and Auto Memory
 
-Claude Code has **two persistent memory mechanisms** that coexist and complement each other: `CLAUDE.md` (a static contract written by you) and Auto Memory (dynamic learnings written by the model). Understanding how they work together is what separates casual use of the CLI from professional use.
+Claude Code has two persistent memory mechanisms, which complement each other. **`CLAUDE.md`** contains the instructions you write. **Auto Memory** contains the notes Claude takes on its own while it works with you.
 
-The first part of this chapter (7.1-7.6) covers `CLAUDE.md`: what it is, how to generate it, what it contains, project examples, hierarchy on monorepos with imports and modular rules, best practices born in the community. The second (7.7-7.13) covers Auto Memory: the system introduced in v2.1.32 (under the auto-memory name and with the `/memory` command since v2.1.59) in which Claude autonomously notes what it learns from your corrections and reapplies it in subsequent sessions.
+The first part of the chapter (7.1-7.6) covers `CLAUDE.md`: how to generate it, what it contains, how to organize it on several levels. The second (7.7-7.13) covers Auto Memory.
 
-The `CLAUDE.md` file in the project root is the **contract** between you and Claude. It is read automatically at every session and provides the persistent context you would otherwise have to repeat every time. It is also the **natural destination for prompts that work and recur**: when you find yourself writing the same instruction in many different sessions, its place is here (see [chapter 6](06-prompt-engineering.md#6-prompt-engineering-writing-effective-prompts) on prompt engineering, in particular the principle of prompt "promotion").
+The `CLAUDE.md` file in the project root is the contract between you and Claude. Claude Code reads it at every session, so you don't have to repeat the context every time. It's also the right place for prompts that work and that you find yourself rewriting in many sessions (see [chapter 6](06-prompt-engineering.md#6-prompt-engineering-writing-effective-prompts)).
 
-If the repository is already configured for other coding agents with an `AGENTS.md` file, since v2.1.277 Claude Code reads it as project instructions, but by default only when it finds no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory and in those above it. The behavior can be changed from `/config`, under **Project instructions**, for example to have both files read; the comparison between the conventions of the different harnesses is in [chapter 16](16-harnesses.md#16-harnesses-claude-code-and-the-other-coding-agents).
+Is your repository already configured for other agents with an `AGENTS.md` file? As of v2.1.277 Claude Code reads it as project instructions. By default it does so only if it finds no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or in those above it. You can change this behavior from `/config`, under **Project instructions**, for example to have both files read. The comparison between the conventions of the different harnesses is in [chapter 16](16-harnesses.md#16-harnesses-claude-code-and-the-other-coding-agents).
 
 ### 7.1 Generating CLAUDE.md with /init
 
-On a new project where `CLAUDE.md` does not yet exist, the fastest way to start is the `/init` command. Launched from the project root, Claude analyzes the codebase (folder structure, `package.json`/`composer.json`/`requirements.txt`, configuration files, README, any tests) and generates a draft `CLAUDE.md` with the detected stack, main commands and inferred conventions.
+On a project without a `CLAUDE.md` the fastest way to start is `/init`. Claude analyzes the folder structure, the configuration files (`package.json`, `composer.json`, `requirements.txt`), the README and the tests. Then it generates a draft with stack, main commands and conventions.
 
 ```bash
 # From the project root
@@ -27,32 +27,63 @@ claude
 > /init
 ```
 
-The output is a **good starting point**, not a definitive file. It should always be re-read and enriched by hand, for two reasons:
+You should always review the draft and complete it by hand, for two reasons:
 
-- Claude can infer conventions poorly when the existing code is not uniform (e.g. half the project in camelCase, half in snake_case)
-- the **tribal rules** that are not written in the code, such as "we don't use jQuery here", "every endpoint must have a Zod schema" or "tests hit the real database, never mocks", are something Claude cannot make up: you have to add them yourself.
+- Claude can get the conventions wrong when the code isn't uniform (e.g. half the project in camelCase, half in snake_case);
+- some rules aren't written in the code and Claude can't guess them: "we don't use jQuery here", "every endpoint must have a Zod schema", "tests hit the real database, never mocks".
 
-Think of `/init` as scaffolding: it saves you 20 minutes of initial writing, then it is up to you.
+If a `CLAUDE.md` already exists, `/init` doesn't overwrite it but proposes improvements.
 
-If a `CLAUDE.md` already exists, `/init` does not overwrite it but proposes improvements. By setting the environment variable `CLAUDE_CODE_NEW_INIT=1` the command becomes an interactive, multi-phase flow: it asks which elements to set up (`CLAUDE.md` file, skills and hooks), explores the codebase with a subagent, fills the gaps with follow-up questions and presents a proposal to review before writing any file. `/init` also reads the instructions of other tools, such as Cursor rules (`.cursor/rules/` or `.cursorrules`) and Copilot rules (`.github/copilot-instructions.md`), and with the variable set also `AGENTS.md` and the rules of Devin, Windsurf and Cline. For a broader migration there is `/import`, which appends a one-time copy of instruction files such as `AGENTS.md` to the corresponding `CLAUDE.md` and brings along MCP servers, commands, subagents and skills.
+With the environment variable `CLAUDE_CODE_NEW_INIT=1` the command becomes an interactive process. It asks you which elements to set up (`CLAUDE.md`, skills, hooks), explores the codebase with a subagent and asks questions about what's missing. Before writing any file it shows you a proposal to review.
+
+`/init` also reads the instructions of other tools:
+
+- the Cursor rules (`.cursor/rules/` or `.cursorrules`);
+- the Copilot ones (`.github/copilot-instructions.md`);
+- with the variable set, also `AGENTS.md` and the rules of Devin Desktop, formerly Windsurf (`.devin/rules/`, `.windsurf/rules/` or `.windsurfrules`), and of Cline (`.clinerules`).
+
+For a broader migration there is `/import`. It appends a one-time copy of instruction files such as `AGENTS.md` to the corresponding `CLAUDE.md`, and brings along MCP servers, commands, subagents and skills.
 
 ### 7.2 What to put in CLAUDE.md
 
 A good structure includes:
 
-1. **Project description**: what it is, who it is for
+1. **Project description**: what it is, who it's for
 2. **Technology stack**: languages, frameworks, versions
 3. **Code conventions**: naming, patterns, comment style
 4. **Main commands**: build, test, lint, deploy
 5. **High-level architecture**: key folders, data flow
 6. **What NOT to do**: anti-patterns, hard rules
 
-The official documentation also suggests a criterion for deciding *when* to add something: Claude makes the same mistake a second time, a code review catches something it should have known, you find yourself repeating in chat a correction you already gave in the previous session, or a new colleague would need the same context to be productive. Other tips, verified as of October 1, 2026:
+When is it worth adding a line? The official documentation lists four cases:
 
-- **Length**: the goal is to stay under 200 lines per file, because longer files consume more context and reduce adherence to the instructions. Multi-step procedures belong in a skill, rules that apply to only one part of the codebase belong in a rule with `paths:` (see [section 7.5](#75-hierarchical-claudemd)).
-- **HTML comments**: block-level comments (`<!-- notes for maintainers -->`) are stripped before the content enters the context, so they are useful for leaving notes to humans without consuming tokens; those inside code blocks remain.
-- **Periodic review**: since v2.1.283 `/doctor prompt-audit` analyzes `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, rules, skills, subagents and output styles looking for instructions written for earlier models, references to nonexistent files or commands and contradictions, and proposes changes that it applies only at your request.
-- **Compaction**: a `# Compact instructions` section in the `CLAUDE.md` at the project root indicates what to preserve when the conversation is summarized with `/compact` (see [chapter 8](08-context.md#8-context-management)).
+- Claude makes the same mistake a second time;
+- a code review finds something Claude should have known;
+- you repeat in chat a correction you already gave in the previous session;
+- a new colleague would need the same information.
+
+Other tips, verified as of December 22, 2026:
+
+- **Length**: stay under 200 lines per file. Longer files consume context and Claude follows them less well. Multi-step procedures go in a skill. Rules that apply to only one part of the codebase go in a rule with `paths:` (see [section 7.5](#75-hierarchical-claudemd)).
+- **HTML comments**: Claude Code strips block-level comments (`<!-- notes for maintainers -->`) before loading the file. So you can leave notes for colleagues without consuming tokens. Those inside code blocks remain.
+- **Periodic review**: `/doctor prompt-audit` (as of v2.1.283) looks for instructions written for earlier models, references to nonexistent files or commands, and contradictions. It checks `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, rules, skills, subagents and output styles; as of v2.1.354 saved memories too. It applies the changes only if you ask it to.
+- **Compaction**: a `# Compact instructions` section in the `CLAUDE.md` at the project root says what to keep when `/compact` summarizes the conversation (see [chapter 8](08-context.md#8-context-management)).
+- **Language**: the documentation doesn't specify one. I keep mine in Italian, with technical terms in English, because I'm the one who rereads it.
+
+Think about the sessions where you aren't there, too. "If something is unclear, stop and ask" works in an interactive session. In a scheduled or background job nobody answers, and Claude may get stuck. Separate the two cases:
+
+```markdown
+- If something is unclear:
+  - in an interactive session, stop, say what
+    confuses you and ask;
+  - in an autonomous session (scheduled, in the background,
+    with nobody there), state your assumption and proceed,
+    except for destructive or irreversible actions.
+```
+
+Sessions that work without you are covered in [section 15.13](15-advanced-workflows.md#1513-beyond-the-terminal-parallel-scheduled-and-remote-sessions).
+
+To Claude, `CLAUDE.md` is context, not an enforced configuration. A prohibition without exceptions goes in a hook or in a permission rule (chapters 9 and 13).
 
 ### 7.3 Example 1: WordPress plugin
 
@@ -138,28 +169,37 @@ REST microservice to collect and aggregate analytics events.
 
 ### 7.5 Hierarchical CLAUDE.md
 
-Claude Code does not read just one `CLAUDE.md`: it reads **more than one**, in order, from the general to the specific. The files found are **concatenated** in the context and do not override one another: the more specific ones come later, so Claude reads them last, but when faced with contradictory instructions the documentation warns that it may pick one arbitrarily, which is why it pays to keep them consistent. The complete hierarchy, in loading order, is:
+Claude Code can read more than one `CLAUDE.md`, from the general to the specific. The files are **concatenated** in the context and don't override one another: the more specific ones come last. If two instructions contradict each other, though, Claude may pick one arbitrarily. Keep them consistent. The loading order is this:
 
-1. **managed policy** file: `/Library/Application Support/ClaudeCode/CLAUDE.md` on macOS, `/etc/claude-code/CLAUDE.md` on Linux and WSL, `C:\Program Files\ClaudeCode\CLAUDE.md` on Windows; it is distributed by corporate IT, applies to all users of the machine and cannot be excluded
-2. `~/.claude/CLAUDE.md`: **global user rules**
-3. `<monorepo-root>/CLAUDE.md`: **monorepo rules**
-4. `<project>/CLAUDE.md` or `<project>/.claude/CLAUDE.md`: **single project rules**, shared with the team through git
-5. `<project>/CLAUDE.local.md`: **personal preferences for the project** (see section 7.13)
+1. **managed policy** file: `/Library/Application Support/ClaudeCode/CLAUDE.md` on macOS, `/etc/claude-code/CLAUDE.md` on Linux and WSL, `C:\Program Files\ClaudeCode\CLAUDE.md` on Windows; it's distributed by corporate IT, applies to all users of the machine and can't be excluded
+2. `~/.claude/CLAUDE.md`: global user rules (or the `CLAUDE.md` in the folder set by `CLAUDE_CONFIG_DIR`)
+3. `<monorepo-root>/CLAUDE.md`: monorepo rules
+4. `<project>/CLAUDE.md` or `<project>/.claude/CLAUDE.md`: rules of the single project, shared with the team through git
+5. `<project>/CLAUDE.local.md`: personal preferences for the project (see section 7.13)
 
-In practice, at startup Claude Code loads the `CLAUDE.md` and `CLAUDE.local.md` files of the working directory and of all the directories above it, ordered from the filesystem root downward; in each directory `CLAUDE.local.md` is appended after `CLAUDE.md`. The files living in **subdirectories** of the working directory, on the other hand, are not loaded at startup: they are loaded **on demand**, when Claude reads a file in that subdirectory. To check what has really been loaded, `/context` is enough, under **Memory files**.
+At startup Claude Code loads the `CLAUDE.md` and `CLAUDE.local.md` files of the working directory and of those above it, starting from the highest (the filesystem root is excluded). In each directory `CLAUDE.local.md` comes after `CLAUDE.md`.
+
+Files in **subdirectories**, on the other hand, are loaded on demand, when Claude reads, writes or edits a file in that subdirectory. To see what was loaded at startup use `/context all`, under **Memory files**.
 
 #### Global user rules (`~/.claude/CLAUDE.md`)
 
-This is your personal file, valid for **all projects** you open from this machine. You find it in:
+This is your personal file and it applies to all the projects you open from this machine. You'll find it in:
 
 - **Linux/macOS**: `~/.claude/CLAUDE.md`
 - **Windows**: `C:\Users\<your-user>\.claude\CLAUDE.md`
 
-You put your **cross-cutting preferences** in there: comment language, response style, tools you always use, things never to do regardless of the project. It is the right place for "I write comments in Italian" or "never propose jQuery solutions if a vanilla alternative exists".
+It contains the preferences that don't depend on the project: comment language, response style, tools you always use, things never to do.
+
+If you set `CLAUDE_CONFIG_DIR` to use another configuration folder, as of v2.1.347 the instructions in `~/.claude` are no longer loaded. To keep them, do two things:
+
+- write `@~/.claude/CLAUDE.md` in the `CLAUDE.md` of the new folder;
+- make its `rules` folder a symbolic link to `~/.claude/rules`.
+
+The variable's value must be an absolute path, because Claude Code doesn't expand the tilde. In an alias, like the one in [section 2.8](02-installation.md#28-authentication), the shell expands it.
 
 #### What is a monorepo
 
-A **monorepo** is a single Git repository that contains **multiple related projects** instead of having one for each. It is very common in modern development: a company that maintains several WordPress plugins together, or a team that keeps an API, a frontend and a shared library in the same repo.
+A monorepo is a single Git repository with several related projects. For example several WordPress plugins from the same company, or an API, a frontend and a shared library.
 
 A typical structure:
 
@@ -175,15 +215,15 @@ my-monorepo/
     └── utils/
 ```
 
-The monorepo-level `CLAUDE.md` captures what is **common**: naming conventions, base stack, orchestrated build commands. The `CLAUDE.md` files of the individual projects cover the **specifics**: rules that apply only to that sub-project.
+The monorepo's `CLAUDE.md` contains what is common: naming conventions, base stack, build commands. The `CLAUDE.md` files of the individual projects contain the rules that apply only there.
 
 #### Differences from a single project
 
-When you work on an isolated project (not in a monorepo), the hierarchy shrinks to two levels, user rules plus project rules, and the project's `CLAUDE.md` contains everything that in a monorepo would be spread across two files. There is nothing wrong with this: the hierarchy exists to avoid duplication, not to be mandatory.
+In a standalone project there are two levels, user rules and project rules. The project's `CLAUDE.md` contains everything that in a monorepo you would split across two files. That's perfectly fine: the levels are only there to avoid duplication.
 
 #### Practical three-level example
 
-Suppose you develop WordPress plugins and keep your work in a monorepo.
+Suppose you develop WordPress plugins in a monorepo.
 
 **`~/.claude/CLAUDE.md`**, with the personal preferences valid everywhere:
 
@@ -240,11 +280,11 @@ based on the user's login state.
 - The `mc_access_control_can_view` filters are public API: no breaking changes
 ```
 
-When you open Claude Code inside `plugins/access-control/`, it sees all three levels combined: your preferences + monorepo conventions + plugin specifics. You write each rule **once, at the right level**, and reuse it automatically wherever it makes sense.
+When you open Claude Code inside `plugins/access-control/`, Claude sees all three levels together. You write each rule only once, at the right level.
 
 #### Excluding specific files with `claudeMdExcludes`
 
-In a very large monorepo it can happen that the `CLAUDE.md` files of other teams, located in the directories above yours, contain instructions irrelevant to your work. The `claudeMdExcludes` setting lets you skip them by indicating paths or glob patterns, which are matched against the absolute path of the files; it is best placed in `.claude/settings.local.json`, so that the exclusion stays local to your machine:
+In a very large monorepo the `CLAUDE.md` files of other teams, in the directories above yours, may contain instructions that are useless for your work. With `claudeMdExcludes` you skip them, by giving paths or glob patterns to match against the files' absolute path. Put it in `.claude/settings.local.json`, so the exclusion stays on your machine:
 
 ```json
 {
@@ -255,17 +295,19 @@ In a very large monorepo it can happen that the `CLAUDE.md` files of other teams
 }
 ```
 
-The key can be configured at any level (user, project, local or managed policy) and the arrays of the different levels are merged. The only file that cannot be excluded is the managed policy `CLAUDE.md`.
+The key works at every level (user, project, local or managed policy) and the arrays from the different levels are merged. The managed policy `CLAUDE.md` can't be excluded.
 
 #### Importing files with the `@path` syntax
 
-A `CLAUDE.md` can include other files with the `@path/to/file` syntax: the imported files are expanded and loaded into the context at startup, together with the `CLAUDE.md` that references them. The rules, verified against the documentation as of October 1, 2026, are these:
+A `CLAUDE.md` can include other files with the `@path/to/file` syntax. The imported files are loaded into the context at startup, together with the `CLAUDE.md` that references them. The rules, verified against the documentation as of December 22, 2026, are these:
 
-- relative and absolute paths are allowed, and relative ones are resolved against the **file that contains the import**, not the working directory;
-- an imported file can import others, up to a maximum depth of **four hops**;
-- a path with spaces requires a backslash before each space (`@Design\ Docs/api.md`), while a path enclosed in quotes is not imported at all;
-- imports inside code spans and code blocks are ignored, so to mention a path without importing it you just wrap it in backticks;
-- an import in a project file that points **outside the working directory**, for example into the home folder, is considered external: the first time, Claude Code shows an approval dialog with the list of files and, if you refuse, the imports stay disabled without the request coming back. The protection exists because the files of a shared project may have been committed by others; imports in user files, such as `~/.claude/CLAUDE.md` and `~/.claude/rules/`, are instead loaded without confirmation.
+- paths can be relative or absolute; relative ones start from the **file that contains the import**, not from the working directory;
+- an imported file can import others, up to **four hops**;
+- a path with spaces needs a backslash before each space (`@Design\ Docs/api.md`); in quotes it isn't imported;
+- on Windows you write paths with forward slashes (`@C:/Users/me/docs/api.md`): with backslashes the file isn't loaded;
+- imports inside code spans and code blocks are ignored: to mention a path without importing it, wrap it in backticks.
+
+A project import that points **outside the working directory**, for example into the home folder, is considered external. The first time, Claude Code shows you the list of files and asks for approval. If you refuse, the imports stay disabled and the request doesn't come back. The protection is there because in a shared project someone else may have committed those files. Imports in your user files, such as `~/.claude/CLAUDE.md` and `~/.claude/rules/`, are loaded without confirmation.
 
 ```markdown
 Project overview in @README.md, npm commands in @package.json.
@@ -274,11 +316,15 @@ Project overview in @README.md, npm commands in @package.json.
 - Git workflow: @docs/git-instructions.md
 ```
 
-An important caveat: imports **organize** a long file but **do not reduce its cost in context**, because the imported files are loaded at startup as well. If the goal is to save tokens, the right tool is the rules with `paths:` described below. A typical use of imports is sharing instructions with other harnesses: a `CLAUDE.md` that contains `@AGENTS.md`, followed only by the Claude-specific instructions, lets you maintain a single file common to all tools (see [chapter 16](16-harnesses.md#16-harnesses-claude-code-and-the-other-coding-agents)).
+Be careful: imports organize a long file, but they **don't reduce its cost in context**, because everything is loaded at startup. To save tokens use the rules with `paths:` described below.
+
+Imports are handy for sharing instructions with other harnesses. Write a `CLAUDE.md` that contains `@AGENTS.md`, followed by just the Claude-specific instructions, and maintain a single common file (see [chapter 16](16-harnesses.md#16-harnesses-claude-code-and-the-other-coding-agents)).
 
 #### Modular rules: `.claude/rules/` and `~/.claude/rules/`
 
-In larger projects the instructions can be split into several Markdown files inside `.claude/rules/`, one topic per file (`testing.md`, `api-design.md`); the folder is explored recursively, so it can be organized into subfolders such as `frontend/` or `backend/`. A rule without frontmatter is loaded at startup with the same priority as `.claude/CLAUDE.md`. With the `paths:` field in the YAML frontmatter, instead, the rule becomes **conditional**: it enters the context only when Claude reads a file that matches one of the glob patterns listed.
+In larger projects you can split the instructions into several Markdown files inside `.claude/rules/`, one per topic (`testing.md`, `api-design.md`). Claude Code reads the subfolders too, for example `frontend/` or `backend/`.
+
+A rule without frontmatter is loaded at startup, with the same priority as `.claude/CLAUDE.md`. With the `paths:` field in the YAML frontmatter it becomes **conditional**. It enters the context only when Claude reads, writes or edits a file that matches one of the glob patterns:
 
 ```markdown
 ---
@@ -292,69 +338,83 @@ paths:
 - Use the standard error response format
 ```
 
-`paths` is the only frontmatter field that Claude Code reads from a rule (the others are ignored without errors), it accepts a YAML list or a comma-separated string and supports braces to indicate multiple extensions in a single pattern (`src/**/*.{ts,tsx}`). It is the most effective tool for keeping the main `CLAUDE.md` lean, because instructions concerning only one part of the codebase do not weigh on the sessions that do not touch it.
+`paths` is the only field Claude Code reads in a rule; the others are ignored without errors. It accepts a YAML list or a comma-separated string. With braces you indicate several extensions in a single pattern (`src/**/*.{ts,tsx}`). It's the most effective tool for keeping the main `CLAUDE.md` short: instructions about one part of the codebase don't weigh on the other sessions.
 
-Personal rules valid across all projects on the machine go in `~/.claude/rules/`. Claude Code loads them before the project ones, which therefore appear later in the context, but neither set prevails over the other: if a user rule and a project rule contradict each other, Claude may follow either. The project folder also supports symbolic links, useful for sharing a set of rules across several repositories; a link pointing outside the working directory, however, is treated as an external import and the linked rules are loaded only after the project's external imports have been approved, so the simplest route for personal rules remains `~/.claude/rules/`.
+Personal rules, valid across all projects, go in `~/.claude/rules/`. Claude Code loads them before the project ones, but neither set prevails. If they contradict each other, Claude may follow either one.
+
+The project folder supports symbolic links, useful for sharing rules across several repositories. But a link that points outside the working directory counts as an external import. The linked rules are loaded only after approval, and only if they don't have the `paths:` field. For personal rules the simplest route is still `~/.claude/rules/`.
 
 ### 7.6 Karpathy's lesson and Forrest Chang's four rules
 
-On January 26, 2026 Andrej Karpathy, cofounder of OpenAI and former AI director at Tesla, published on X [a thread](https://x.com/karpathy/status/2015883857489522876) destined to become one of the most cited texts of the year in the agentic tools community. He recounted having moved, within a few weeks, from a workflow made up of 80% manual writing and 20% agents to one exactly reversed, and called the shift *"easily the biggest change to my basic coding workflow in 2 decades of programming"*. The value of the thread, though, lies not in the enthusiasm, which Karpathy has had in abundance for years, but in the clarity of the diagnosis: the models' mistakes are no longer syntax errors but *"subtle conceptual errors that a slightly sloppy, hasty junior dev might do"*.
+On January 26, 2026 Andrej Karpathy, cofounder of OpenAI and former AI director at Tesla, published on X [a thread](https://x.com/karpathy/status/2015883857489522876) that has been widely quoted. He said that in a few weeks his work had flipped. Before, he wrote 80% of the code by hand and left 20% to agents, now it was the other way around. He called it *"easily the biggest change to my basic coding workflow in 2 decades of programming"*.
+
+The most useful part is the diagnosis. Models no longer make syntax errors, but *"subtle conceptual errors that a slightly sloppy, hasty junior dev might do"*. They get the concepts wrong, like a junior developer in a hurry.
 
 #### The diagnosis: three recurring flaws
 
-The diagnosis identifies three recurring flaws that anyone who has used Claude Code for more than a week will recognize instantly. The first is **silent assumptions**: the models decide something on your behalf and proceed without verifying it (*"they make wrong assumptions on your behalf and just run along with them without checking"*), they do not manage their own confusion, do not ask for clarification and do not surface the inconsistencies they run into. The second is **chronic over-engineering**: they complicate code and APIs, bloat abstractions and do not clean up the dead code they themselves generated. The third is the tendency to **modify or remove code and comments "they don't like"** as a side effect of a change requested elsewhere. The most quoted operational advice of the thread, which turns the usual way of writing prompts upside down, is a single sentence: *"Don't tell it what to do, give it success criteria and watch it go"*, that is, don't tell it what to do, but give it verifiable success criteria and let it iterate until it meets them.
+Karpathy describes three flaws:
+
+- **Silent assumptions.** Models decide on your behalf and don't check (*"they make wrong assumptions on your behalf and just run along with them without checking"*). They don't ask for clarification and don't point out inconsistencies.
+- **Chronic over-engineering.** They complicate code and APIs, add abstractions and don't clean up the dead code they generated.
+- **Unrequested changes.** They change or remove code and comments they "don't like" while working on something else.
+
+The most quoted advice in the thread is a single sentence: *"Don't tell it what to do, give it success criteria and watch it go"*. Give Claude verifiable success criteria and let it iterate until it meets them.
 
 #### Forrest Chang's file and the four rules
 
-The next day, January 27, 2026, the developer known on GitHub as **Forrest Chang** (real name Jiayuan Zhang, founder of the startup Multica) turned that diagnosis into therapy: a single 65-line `CLAUDE.md` file, without a line of executable code, published in the [andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) repository. The file encodes Karpathy's observations into four behavioral rules that Claude Code reads at the start of every session, and it has become one of the fastest-growing repositories in GitHub's history: about 5,800 stars on the first day and about 227,000 by the end of October 2026, nine months after publication. A necessary clarification, since half the internet calls it "Karpathy's CLAUDE.md": Karpathy identified the problems, but the file was written by Chang, and Karpathy has never publicly endorsed it.
+The next day Forrest Chang (real name Jiayuan Zhang, founder of the startup Multica) turned the diagnosis into a 65-line `CLAUDE.md`. It's in the [andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) repository, which collected about 5,800 stars on the first day and has about 243,000 as of December 22, 2026. Many people call it "Karpathy's CLAUDE.md", but the file is Chang's. Karpathy has never publicly endorsed it.
 
 The four rules, with the original wording from the file:
 
-1. **Think Before Coding** (*"Don't assume. Don't hide confusion. Surface tradeoffs."*): state assumptions explicitly, present the alternative interpretations instead of silently picking one, stop and ask when something is unclear.
-2. **Simplicity First** (*"Minimum code that solves the problem. Nothing speculative."*): the minimum code that solves the problem, no unrequested features, no abstractions for code used only once; if two hundred lines could have been fifty, rewrite them.
-3. **Surgical Changes** (*"Touch only what you must. Clean up only your own mess."*): touch only what is needed, no drive-by refactoring, remove the imports and functions orphaned by your own changes but not pre-existing dead code.
-4. **Goal-Driven Execution** (*"Define success criteria. Loop until verified."*): turn vague requests into verifiable goals, so that "add validation" becomes "write the tests for invalid inputs, then make them pass".
+1. **Think Before Coding** (*"Don't assume. Don't hide confusion. Surface tradeoffs."*): state your assumptions, present the alternative interpretations instead of silently picking one, stop and ask when something is unclear.
+2. **Simplicity First** (*"Minimum code that solves the problem. Nothing speculative."*): no unrequested features, no abstractions for code used only once; if two hundred lines could have been fifty, rewrite them.
+3. **Surgical Changes** (*"Touch only what you must. Clean up only your own mess."*): no drive-by refactoring; remove the imports and functions orphaned by your own changes, but not dead code that was already there.
+4. **Goal-Driven Execution** (*"Define success criteria. Loop until verified."*): turn vague requests into verifiable goals. "Add validation" becomes "write the tests for invalid inputs, then make them pass".
 
-The reason I discuss it in this chapter is that Chang's file is the most successful example of `CLAUDE.md` understood as a **document of constraints** rather than a description of the project: it explains nothing to the model, it interrupts its default behaviors before they cause damage. Its strength lies in brevity, because 65 lines fit in any context window at negligible cost, whereas the indiscriminate accumulation of rules produces the dilution I discuss in [chapter 8](08-context.md#8-context-management). The right way to use it is not to install it and forget it, but to treat it as a skeleton to adapt to your own project's conventions, alongside the descriptive sections seen in 7.2 and not in their place: the four rules govern *how* the agent works, while stack, commands and architecture remain information that only you can provide.
+Chang's file doesn't describe the project: it contains only **constraints** on Claude's behavior. It's also short, so it costs very little context. Too many rules, on the other hand, dilute one another, as I explain in [chapter 8](08-context.md#8-context-management).
+
+Use it as a base to adapt to your project, alongside the descriptive sections seen in 7.2 and not in their place. The four rules say *how* the agent works. Stack, commands and architecture are things only you can provide.
 
 #### Two methodological notes
 
-Two methodological notes, in the anti-hype spirit of this guide. The first: viral numbers with no methodology and no primary source circulate around the file, such as the supposed reduction of "errors from 40% to 3%"; the rule applied to Caveman in section 10.3.5 holds here too, namely that benchmarks without a method are left where they are, because the file's documented value lies in its spread and in the quality of its synthesis, not in miraculous percentages. The second: a `CLAUDE.md`, however well written, mitigates tendencies that originate at the model's training level but does not eliminate them; the four rules reduce the frequency of unwanted behaviors, they do not remove the need to re-read what the agent produces.
+The first is about numbers. Percentages with no methodology or primary source circulate about the file, such as errors reduced "from 40% to 3%": ignore them.
 
-Finally, there is a thread connecting this story to an older insight by Karpathy himself. Already in [March 2025](https://x.com/karpathy/status/1899876370492383450) he observed that almost all technical documentation is still written for humans clicking through HTML pages, while *"99.9% of attention is about to be LLM attention"*, and proposed that every project expose a single Markdown file designed to fit into a model's context window. The `CLAUDE.md` you learned to write in this chapter is exactly that idea turned into daily practice: documentation designed for the reader who will actually consume it, that is, the agent.
+The second is about effectiveness. A `CLAUDE.md` softens tendencies that come from the model's training, but it doesn't eliminate them. You still have to review what the agent produces.
 
-`CLAUDE.md` is the **static** half of Claude Code's persistent memory: you write it and it contains the rules. There is also a **dynamic** half that Claude feeds on its own over time: Auto Memory, introduced in v2.1.32, manageable with `/memory` since v2.1.59 and covered in the second part of this chapter.
+Back in [March 2025](https://x.com/karpathy/status/1899876370492383450) Karpathy observed that almost all technical documentation is written for people clicking through HTML pages, while *"99.9% of attention is about to be LLM attention"*. He proposed that every project have a single Markdown file designed for a model's context window. `CLAUDE.md` applies the same idea to project instructions.
 
 ---
 
 ### 7.7 Auto Memory: what it is and what changes
 
-The idea is simple: without persistent memory every session starts from zero, and the correction you give today has to be repeated tomorrow. Auto Memory, the **learning diary** that sits alongside the static contract of `CLAUDE.md`, closes this loop: when one of your corrections recurs, Claude autonomously notes the rule and reapplies it in subsequent sessions.
+Without persistent memory every session starts from zero, and the correction you give today has to be repeated tomorrow. With Auto Memory Claude notes the corrections that will be useful to it and reapplies them in later sessions.
 
-Claude does not save something at every session: it decides based on an internal criterion, namely whether the information will be useful in future conversations. The documentation, as of October 1, 2026, distinguishes four types of memories, recorded in the `type` field of each file's frontmatter:
+Claude doesn't save something at every session: it judges whether the information will be useful in future conversations. The documentation, as of December 22, 2026, distinguishes four types of memories, recorded in the `type` field of each file's frontmatter:
 
 - `user`: your role, your skills and your working preferences;
 - `feedback`: the corrections you give Claude and the approaches you confirm;
-- `project`: work in progress, deadlines and decisions that Claude cannot derive from the code or from the git history;
+- `project`: work in progress, deadlines and decisions that Claude can't derive from the code or from the git history;
 - `reference`: where to find information external to the project, such as an issue tracker or a dashboard.
 
-Just as useful is knowing what is **not** saved: everything Claude can derive from the codebase, such as architecture, file paths and bug fixes, and everything already written in your `CLAUDE.md` files. If you want it to remember something specific you can also ask explicitly ("remember that the API tests require a local Redis instance"): the note ends up in Auto Memory, while to add it to `CLAUDE.md` you have to ask for it expressly or edit the file yourself. In practice the mechanism works better on recurring patterns than on single occurrences.
+Claude **doesn't save** what it can derive from the codebase, such as architecture, file paths and bug fixes. Nor does it save what is already written in your `CLAUDE.md` files.
 
-> **Concrete example.** You work on a PHP codebase that uses `snake_case` for function names, while Claude initially proposes `camelCase` (the JavaScript-style default). You correct it once, twice, three times, and Auto Memory notes the project convention; by the fourth session, before you even open your mouth, Claude already proposes `snake_case` and the explicit correction is no longer needed: the model has learned.
+You can also ask it to remember something specific: "remember that the API tests require a local Redis instance". The note ends up in Auto Memory. To add it to `CLAUDE.md` you have to ask for that explicitly or edit the file yourself.
+
+> **Concrete example.** You work on a PHP codebase that uses `snake_case` for function names, but Claude proposes `camelCase`. You correct it, and Auto Memory notes the convention. In the next session Claude can propose `snake_case` without you repeating it.
 
 ### 7.8 Requirements and enabling
 
 - **Minimum version**: Claude Code 2.1.59. Check with `claude --version` and update if necessary.
-- **Default state**: **active**, you do not have to do anything to enable it.
-- **Management command**: `/memory` lists the `CLAUDE.md` and `CLAUDE.local.md` files and the other memory locations of the user and project scopes, including files not yet created (selecting one creates it), lets you turn Auto Memory on or off and opens the memory folder in the editor. To find out which files have actually been loaded in the current session, the right command is `/context`.
-- **Persistent disabling**: the `/memory` toggle saves the `autoMemoryEnabled` key in the user settings (`~/.claude/settings.json`); to turn the feature off in a single project, just set the same key in that project's settings:
+- **Default state**: active, you don't have to do anything.
+- **Management command**: `/memory` lists `CLAUDE.md`, `CLAUDE.local.md` and the other memory locations, user and project. It also shows files not yet created: if you select one, it creates it. From here you turn Auto Memory on or off and open the memories folder. To find out which files were loaded at startup, use `/context all` instead.
+- **Persistent disabling**: the `/memory` switch saves the `autoMemoryEnabled` key in the user settings (`~/.claude/settings.json`). To turn the feature off in a single project, set the same key in that project's settings:
 
   ```json
   { "autoMemoryEnabled": false }
   ```
 
-- **Disabling via env**: the environment variable `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` turns the feature off for the single session, which is useful in CI/CD or in one-off sessions; with the value `0`, conversely, it forces it on even when `autoMemoryEnabled: false` or `--bare` mode would disable it. Mind the semantics, which are the opposite of what the name suggests: `0` does not mean "don't disable" but "force on", so set it only when you really want to override the settings.
-- **Moving the folder**: the `autoMemoryDirectory` setting lets you save memories to a custom path, for example a directory synchronized with another device via cloud or an encrypted location. It is read from any scope (user, project, local, policy or `--settings`) and accepts an absolute path or one starting with `~/`; when it comes from a repository's settings, Claude Code applies it with the same workspace trust rule used for hooks.
+- **Disabling via env**: `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` turns the feature off for the single session, useful in CI/CD. Watch out for the value `0`: it doesn't mean "don't disable" but "force on", even when `autoMemoryEnabled: false` would turn it off.
+- **Moving the folder**: `autoMemoryDirectory` saves the memories to a path of your choice, for example a synchronized or encrypted folder. It accepts an absolute path or one that starts with `~/` and works in any scope (user, project, local, policy or `--settings`). If it comes from a repository's settings, the same workspace trust rule applies as for hooks.
 
 ### 7.9 Where memories live
 
@@ -363,13 +423,17 @@ Standard path:
 - **Linux/macOS**: `~/.claude/projects/<project>/memory/`
 - **Windows**: `C:\Users\<your-user>\.claude\projects\<project>\memory\`
 
-The `<project>` segment is derived from the **Git repository**: all worktrees and subdirectories of the same repo share the same memory directory. Outside a Git repo the root of the working directory is used. Beware, though: the derivation does not go through the remote URL but through the local identity of the repository, so two separate clones of the same project in different paths keep distinct memories. If you need a memory shared between several copies, you can point them to the same folder with the `autoMemoryDirectory` key in `settings.json`; the memory in any case stays local to the machine and is not synchronized between computers or cloud environments.
+The `<project>` segment comes from the **Git repository**: all the worktrees and subdirectories of the same repo share the same memory. Outside a Git repo, the root of the working directory is what counts.
 
-Since v2.1.234, moreover, the environment variable `CLAUDE_CODE_PROJECT_DIR_NAME`, set alongside `CLAUDE_CONFIG_DIR`, fixes the name of the `<project>` folder regardless of the repository you launch Claude in, so that all projects started with that configuration directory share a single memory. Finally, memories are excluded from the periodic transcript cleanup governed by `cleanupPeriodDays`: they stay until you or Claude modify or delete them.
+Be careful: what counts is the local repository, not the remote's URL. Two clones of the same project in different paths have separate memories. To share them, point them to the same folder with `autoMemoryDirectory` in `settings.json`. The memory stays on your machine in any case: it isn't synchronized between computers or cloud environments.
+
+As of v2.1.234 you can also choose the name of the `<project>` folder yourself, by setting `CLAUDE_CODE_PROJECT_DIR_NAME` alongside `CLAUDE_CONFIG_DIR`. All the projects started with that configuration then share a single memory. Remember that with `CLAUDE_CONFIG_DIR` the instructions in `~/.claude` are no longer loaded (section 7.5).
+
+The periodic transcript cleanup, controlled by `cleanupPeriodDays`, doesn't touch memories. They stay until you or Claude edit or delete them.
 
 ### 7.10 Anatomy of the memory folder
 
-Inside `memory/` there is not a single file, but an **index** accompanied by **one file per memory** (the topic files).
+Inside `memory/` there is an **index**, accompanied by one file for each memory (the topic files).
 
 ```
 ~/.claude/projects/myproject/memory/
@@ -379,32 +443,38 @@ Inside `memory/` there is not a single file, but an **index** accompanied by **o
 └── ...                    ← other topic files created by Claude
 ```
 
-- **`MEMORY.md`** is the index. It is loaded **at every session**, but with a double cap: the **first 200 lines** or the **first 25 KB**, whichever threshold is reached first; everything beyond that does not enter the context at startup. It is Claude itself that keeps the index concise, moving detailed notes into the topic files: when the file approaches one of the limits Claude Code reminds it to shorten it (one line per entry, obsolete entries merged or removed), and if it exceeds them the write still succeeds, but Claude receives an error asking it to rewrite the index, because the excess part would be lost at the next load.
-- **Topic files** (`user_role.md`, `feedback_testing.md`, etc.) are not loaded at startup: Claude reads them **on demand**, with the normal file tools, when it needs the information. They can be arbitrarily long without saturating the session context.
+- **`MEMORY.md`** is the index and it's loaded at every session, but only the **first 200 lines** or the **first 25 KB**, whichever threshold comes first. When the file gets close to the limit, Claude Code reminds Claude to shorten it: one line per entry, details in the topic files, obsolete entries merged or removed. If it goes over, the write succeeds but Claude receives an error asking it to rewrite the index. As of v2.1.354 you see it too, with a warning at startup and a line in `/status`.
+- **Topic files** (`user_role.md`, `feedback_testing.md`, etc.) aren't loaded at startup. Claude reads them on demand, when it needs the information, so they can be long without filling the context.
 
-Since v2.1.214, when Claude writes a memory that begins with a YAML frontmatter, Claude Code records the time of writing in the `modified` field (an ISO 8601 timestamp), so that both you and Claude can judge how recent a piece of information is; the field is added at the next write to files created with earlier versions as well, but never to a file without frontmatter.
+When Claude writes a memory with YAML frontmatter, Claude Code records the time in the `modified` field (as of v2.1.214). That way both you and Claude can tell how recent a piece of information is.
 
-This is the **key technical difference from CLAUDE.md**, which is instead always read in full (up to 4 MiB; a larger file is skipped). Auto Memory is designed to **scale**: you can accumulate knowledge over time without paying for it in tokens at every session.
+`CLAUDE.md`, on the other hand, is read in full at startup (up to 4 MiB; a larger file is skipped). For the `CLAUDE.md` files in subdirectories and rules with `paths:` the limit is lower. It's 150,000 characters with recent 1M-token models, 40,000 with a 200K window. Beyond that threshold Claude receives only the beginning of the file.
 
 ### 7.11 Auto Memory and subagents
 
-Subagents (see chapter 12) do not receive the main session's Auto Memory, with the exception of forks, which inherit the parent's conversation. They can, however, keep a memory of **their own**, separate from that of the main session, enabled with the `memory` field in the frontmatter of their definition; the value sets the scope and therefore the folder:
+Subagents (see chapter 12) don't receive the main session's Auto Memory. Forks are the exception: they inherit the parent's conversation. A subagent can, however, have a memory **of its own**: you enable it with the `memory` field in the frontmatter of its definition. The value decides the scope and the folder:
 
-- `user`: `~/.claude/agent-memory/<agent-name>/`, for what the subagent must remember across all projects;
-- `project`: `.claude/agent-memory/<agent-name>/`, for project-specific knowledge that can be shared through git;
-- `local`: `.claude/agent-memory-local/<agent-name>/`, for project-specific knowledge not to be versioned.
+- `user`: `~/.claude/agent-memory/<agent-name>/`, for what the subagent has to remember across all projects;
+- `project`: `.claude/agent-memory/<agent-name>/`, for project knowledge that can be shared through git;
+- `local`: `.claude/agent-memory-local/<agent-name>/`, for project knowledge not to be versioned.
 
-With memory active, the subagent's system prompt includes the instructions for managing it and the first 200 lines (or 25 KB) of its `MEMORY.md`, and the Read, Write and Edit tools are enabled automatically. It is an option designed for specialized subagents that perform recurring tasks, for example a code review agent that learns the preferred review style over time, without polluting the memory of the general work. If Auto Memory is off, the `memory` field has no effect. A related field, but of the opposite sign, is `omitClaudeMd` (since v2.1.271): set to `true`, it starts the subagent without the user, project and local `CLAUDE.md` files (the managed policy ones remain), and is useful when everything it needs arrives from the delegation prompt.
+With memory on, the subagent receives the instructions for managing it and the first 200 lines (or 25 KB) of its `MEMORY.md`. Claude Code also enables the Read, Write and Edit tools for it. It's useful for recurring tasks: a code review agent, for example, learns over time the style you prefer. If Auto Memory is off, the `memory` field has no effect.
+
+The `omitClaudeMd` field (as of v2.1.271) does the opposite. With the value `true` the subagent starts without the user, project and local `CLAUDE.md` files; the managed policy ones remain. It's useful when the delegation prompt already contains everything.
 
 ### 7.12 When to disable it
 
-Auto Memory files stay on your computer and are not synchronized between machines (see [section 7.9](#79-where-memories-live)); their content, however, when loaded into a session enters the context and travels to the API together with the rest of the conversation, like any prompt. Whether the data is used for training does not depend on Auto Memory but on the terms of your account: for the Free, Pro and Max plans the account's privacy setting decides, while for the commercial plans (Team, Enterprise, API and third-party platforms) Anthropic states that it does not train generative models on code and prompts sent to Claude Code, unless you explicitly join programs such as the Development Partner Program (*Data usage* page of the documentation, as of October 1, 2026). Disabling is therefore above all a matter of **local control** in specific scenarios:
+Auto Memory files stay on your computer (see [section 7.9](#79-where-memories-live)). But when a session loads them, their content travels to the API together with the rest of the conversation.
 
-- **Codebases with sensitive data**: if fragments of real data (PII, secrets, clinical data) appear in chat, you prefer not to leave traces even in a local file that could be copied for backup, synchronized elsewhere, or read by someone with physical access to the machine.
-- **Regulated projects**: in healthcare, finance or GDPR contexts, some corporate policies prohibit any form of persistent memory outside controlled systems. Disabling Auto Memory is the safe choice to remain compliant.
-- **Exploratory sessions**: you are experimenting with an approach you will probably abandon and you do not want Claude to learn patterns from a transient solution and then propose them back to you in the future as if they were established rules.
+Whether your data is used for training doesn't depend on Auto Memory but on your account. For the Free, Pro, Max and Ultra plans the privacy setting decides. For the commercial plans (Team, Enterprise, API and third-party platforms) Anthropic states that it doesn't train its generative models on code and prompts sent to Claude Code. The exception is anyone who joins programs such as the Development Partner Program (*Data usage* page of the documentation, as of December 22, 2026).
 
-When in doubt, start with the feature active and disable it per session or per project when needed.
+So disabling it is mainly about local control, in three cases:
+
+- **Codebases with sensitive data**: if real data appears in chat (PII, secrets, clinical data), it's better not to leave traces of it in a file. It could end up in a backup or be read by someone with access to the machine.
+- **Regulated projects**: in healthcare, finance or GDPR contexts, some corporate policies prohibit persistent memory outside controlled systems.
+- **Exploratory sessions**: you're trying an approach you may abandon and you don't want Claude to propose it again in the future as if it were a rule.
+
+When in doubt, start with the feature on and disable it per session or per project when needed.
 
 ### 7.13 CLAUDE.md vs Auto Memory: when to use what
 
@@ -416,15 +486,23 @@ When in doubt, start with the feature active and disable it per session or per p
 | Loaded in session | Always, in full (those in subdirectories on demand) | `MEMORY.md` always (first 200 lines or 25 KB), topic files on demand |
 | Typical content | Stack, conventions, commands, hard rules | Recurring build commands, style nuances, already-corrected errors |
 
-**Recommended pattern**: use `CLAUDE.md` for the **hard rules**, that is, the things you do not want to renegotiate every time, and leave to Auto Memory the **nuances** that emerge while working. If you notice that a learned memory is important and stable, **promote it** by manually transferring it to `CLAUDE.md`. From that moment it is a contractual rule, no longer just an observation that Claude might forget if it revises the file.
+Put the **hard rules** in `CLAUDE.md` and leave to Auto Memory the nuances that emerge while working. If a memory is important and stable, **promote it**: move it to `CLAUDE.md` by hand. There is a technical reason. As of v2.1.348 `MEMORY.md` is no longer presented to Claude as instructions to follow to the letter. The CHANGELOG points to `CLAUDE.md` as the place for strict rules.
 
-> For those who already know the distinction, there is a complementary third way: **`CLAUDE.local.md`**, a manual Markdown file like `CLAUDE.md`, loaded alongside it and read last in its directory. You write it and it is specific to your local copy: it is useful for the personal preferences of a single dev on a shared project (the URL of your sandbox, preferred test data, paths to local tools), without imposing them on the team. Three cautions:
+> There is also **`CLAUDE.local.md`**. You write it yourself, like `CLAUDE.md`, but it applies only to your local copy, and Claude reads it last in its directory. It's for personal preferences on a shared project: the URL of your sandbox, test data, paths to local tools. Three cautions:
 >
-> - **git**: it is **not excluded from git automatically**, it has to be added to `.gitignore` by hand (with `CLAUDE_CODE_NEW_INIT=1`, choosing the personal option of `/init` does it for you);
-> - **worktrees**: if you work with several worktrees of the same repository, a gitignored `CLAUDE.local.md` exists only in the worktree where you created it, and to share personal instructions between worktrees it is better to import a file from the home folder (`@~/.claude/project-instructions.md`);
-> - **`AGENTS.md`**: in a project that relies on `AGENTS.md`, its mere presence makes Claude stop reading `AGENTS.md`, unless you set **Project instructions** to `claude-md-and-agents-md`.
+> - **git**: it isn't excluded automatically, add it to `.gitignore` by hand (with `CLAUDE_CODE_NEW_INIT=1`, the personal option of `/init` does it for you);
+> - **worktrees**: if git ignores it, the file exists only in the worktree where you created it. To share personal instructions between worktrees, import a file from the home folder (`@~/.claude/project-instructions.md`);
+> - **`AGENTS.md`**: if the project relies on `AGENTS.md`, the presence of `CLAUDE.local.md` makes Claude stop reading it. To avoid this, set **Project instructions** to `claude-md-and-agents-md`.
 
-**Community alternative: `claude-mem`.** It is a Claude Code **plugin** (not a single skill: see chapter 14 for the distinction) that tackles the same context-continuity problem with a philosophically opposite approach. Instead of declarative learnings written by Claude into readable Markdown files, `claude-mem` automatically records session transcripts, compresses them semantically via the Anthropic API and indexes them in a hybrid storage (SQLite + FTS5 + Chroma vector DB). The result is an automatic, searchable and opaque memory, useful if you work across many sessions and need cross-session semantic recall of the "have we already solved this?" kind. The system is very mature on the feature front, but carries non-trivial trade-offs: **AGPL-3.0** license (problematic for closed projects), single maintainer, local HTTP worker on port 37777 (an attack surface to evaluate) and the binary nature of the storage, which does not version in git. For the repo link see Appendix B. The book recommends the native system by default; `claude-mem` is worth evaluating only when cross-session search is a concrete need and the trade-offs are consciously accepted.
+**Community alternative: `claude-mem`.** It's a plugin (see ch. 14) that tackles the same problem in another way. It automatically records tool calls and has a second agent summarize them. It saves everything in a local SQLite database, with semantic and keyword indexes. It's useful if you work across many sessions and want to be able to ask "have we already solved this?".
+
+The license is Apache 2.0 (as of December 22, 2026). Before installing it, consider three things:
+
+- a local HTTP service keeps listening;
+- anonymous telemetry and automatic updates are on by default (you can turn both off);
+- the storage is binary and can't be versioned in git.
+
+I would start with the native system, and consider `claude-mem` only if you really need to search past sessions. The link to the repo is in Appendix B.
 
 ---
 

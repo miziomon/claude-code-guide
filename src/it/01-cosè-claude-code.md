@@ -135,7 +135,7 @@ In poco più di un anno Anthropic ha pubblicato oltre una dozzina di modelli. Le
 | 1° set. 2026 | Fable 5.1, Mythos 5.1 | 10 / 50 | Rileggere la cache costa un quarto |
 | 22 set. 2026 | Opus 5.5 | 4 / 20 | Scende il prezzo di Opus |
 | 28 set. 2026 | Sonnet 5.5 | 2 / 10 | Più veloce, con meno token |
-| 7 ott. 2026 | Haiku 5.5 | 0,1 / 0,5 | Il piccolo da 1M token |
+| 7 ott. 2026 | Haiku 5.5 | 0,10 / 0,50 | Il piccolo da 1M token |
 | 9 nov. 2026 | Fable 5.2, Mythos 5.2 | 8 / 40 | Fable costa il 20% in meno |
 | 21 dic. 2026 | Opus 5.6 | 4 / 20 | Il nuovo punto di partenza |
 | 21 dic. 2026 | Sonnet 5.6 | 2 / 10 | Il nuovo Sonnet per eseguire |
@@ -168,7 +168,7 @@ Parti da **Opus 5.6** e cambia solo se hai un motivo:
 - **Haiku 5.5** per i lavori ripetitivi, dove conta il costo di ogni chiamata.
 - **Fable 5.2** per i pochi lavori su cui Opus si è fermato.
 
-Fino all'estate la scala era semplice: più pagavi, più il modello era capace. Adesso non è più così lineare. Nella tabella dell'annuncio Opus 5.6 supera Fable 5.2, che costa il doppio, anche se la guida di Anthropic indica ancora Fable come il più capace. Sali di gradino solo quando una prova sul tuo codice mostra che serve.
+Fino all'estate la scala era semplice: più pagavi, più il modello era capace. Adesso non è più così lineare. Nella tabella dell'annuncio Opus 5.6 supera in quasi tutte le prove Fable 5.2, che costa il doppio, anche se la guida di Anthropic indica ancora Fable come il più capace. Sali di gradino solo quando una prova sul tuo codice mostra che serve.
 
 Anche il listino racconta solo una parte del costo. Contano altre tre cose:
 
@@ -188,7 +188,7 @@ Il **modello** è il cervello: legge il contesto, ragiona, decide il passo succe
 
 Per questo **lo stesso modello può dare risultati molto diversi in harness diversi**. Cambiano le istruzioni di sistema, gli strumenti e le loro descrizioni. Cambiano anche la compattazione del contesto e il punto in cui l'agente si ferma a chiedere.
 
-Anthropic ne ha dato una misura in [Writing effective tools for AI agents](https://www.anthropic.com/engineering/writing-tools-for-agents). Claude Sonnet 3.5 ha raggiunto lo stato dell'arte su SWE-bench Verified dopo alcuni ritocchi precisi alle *descrizioni* dei tool. Il modello era lo stesso. Già nel 2024, in [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), l'azienda consigliava di curare l'interfaccia fra agente e computer (la chiamava ACI) quanto quelle per le persone.
+Anthropic ne ha dato una misura in [Writing effective tools for AI agents](https://www.anthropic.com/research/writing-tools-for-agents). Claude Sonnet 3.5 ha raggiunto lo stato dell'arte su SWE-bench Verified dopo alcuni ritocchi precisi alle *descrizioni* dei tool. Il modello era lo stesso. Già nel 2024, in [Building effective agents](https://www.anthropic.com/research/building-effective-agents), l'azienda consigliava di curare l'interfaccia fra agente e computer (la chiamava ACI) quanto quelle per le persone.
 
 Anche Claude Code adatta l'harness al modello. Prendi gli strumenti per la lista di attività (`TaskCreate`, `TaskList` e simili). Sono attivi di default solo fino a Opus 4.7 e Sonnet 4.6 e su Haiku 4.5. I modelli più recenti, spiega la [tools reference](https://code.claude.com/docs/en/tools-reference), seguono il lavoro in più passi senza una checklist scritta, e quelle definizioni occupano contesto.
 
@@ -312,7 +312,7 @@ Leggile come **strati che si sommano**, non come fasi che si sostituiscono. Il p
 
 A giugno 2025 Tobi Lütke, CEO di Shopify, [scrive su X](https://x.com/tobi/status/1935533422589399127) di preferire «context engineering» a «prompt engineering». Secondo lui descrive meglio l'abilità centrale: fornire tutto il contesto che rende il compito risolvibile. Il 25 giugno Andrej Karpathy [rilancia](https://x.com/karpathy/status/1937902205765607626), e parla dell'arte di riempire la finestra con le informazioni giuste per il passo successivo.
 
-Il 29 settembre 2025 Anthropic formalizza il concetto in [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents). Sono le strategie per mantenere l'insieme ottimale di token durante l'inferenza. Non si cura più un solo messaggio. Si cura l'intera finestra, a ogni turno: system prompt, tool, file letti, cronologia, memoria. Nel libro ne parlano la [sezione 6.4.4](06-prompt-engineering.md#644-context-engineering-scegliere-che-cosa-entra-nella-finestra), il [capitolo 7](07-memoria.md#7-memoria-persistente-claudemd-e-auto-memory) su `CLAUDE.md` e Auto Memory e il [capitolo 8](08-contesto.md#8-gestione-del-contesto) sulla gestione del contesto.
+Il 29 settembre 2025 Anthropic formalizza il concetto in [Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents). Sono le strategie per mantenere l'insieme ottimale di token durante l'inferenza. Non si cura più un solo messaggio. Si cura l'intera finestra, a ogni turno: system prompt, tool, file letti, cronologia, memoria. Nel libro ne parlano la [sezione 6.4.4](06-prompt-engineering.md#644-context-engineering-scegliere-che-cosa-entra-nella-finestra), il [capitolo 7](07-memoria.md#7-memoria-persistente-claudemd-e-auto-memory) su `CLAUDE.md` e Auto Memory e il [capitolo 8](08-contesto.md#8-gestione-del-contesto) sulla gestione del contesto.
 
 #### Harness engineering
 

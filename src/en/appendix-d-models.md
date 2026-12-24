@@ -1,6 +1,6 @@
 # Practical Guide to Claude Code CLI
 
-> **Version 6.2.2 — October 2026** — verified on Claude Code v2.1.311
+> **Version 6.3.0 — December 2026** — verified on Claude Code v2.1.355
 > License [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [Appendix C — Release notes](appendix-c-release-notes.md) | [Index](README.md) | [Note on the Author](about-the-author.md) →
@@ -9,63 +9,102 @@
 
 ## Appendix D — Model timeline
 
-This appendix collects the sheets of the Claude models released from November 2025 onwards, from Opus 4.5 to Haiku 5.5. For each one it states what changes compared to its predecessor, what impact it had on Claude Code, how much it costs and in which use case it performs best. It is a snapshot as of October 30, 2026, reconstructed from the official announcements listed in [Appendix B](appendix-b-sources.md#appendix-b--sources) and from the Claude Code changelog: volatile details, such as prices, default models of the plans and effort levels, should always be re-checked on the Anthropic website. The summary chronological table, the default aliases and the operational lesson that follows from them are in [section 1.5](01-what-is-claude-code.md#15-the-claude-model-timeline).
+From November 2025 to December 2026 Anthropic released a new model almost every month. Here you'll find what changed with each release and what effect it had on Claude Code. Superseded models get a few lines; the ones in use today get a full card.
 
-### Opus 4.5 (November 24, 2025): Opus becomes an everyday choice
+The data is up to date as of December 22, 2026 and comes from the official sources listed in [Appendix B](appendix-b-sources.md#appendix-b--sources). Prices are in dollars per million tokens, input and output. The table with all the prices and aliases is in [section 1.5](01-what-is-claude-code.md#15-the-claude-model-timeline).
 
-Compared to Opus 4.1 the leap is first of all economic: the price drops from 15/75 to 5/25 dollars per million tokens, and for the first time an Opus stops being a luxury to reserve for desperate cases. The most lasting technical novelty is the **effort parameter**, which lets you trade reasoning depth for tokens and latency: according to Anthropic, at medium effort Opus 4.5 matches Sonnet 4.5's best score on SWE-bench Verified while using 76% fewer output tokens. It remains a model with a 200K-token context, with *extended thinking* on a manual budget. In Claude Code it arrives with v2.0.51 and shortly afterwards also on the Pro plan; with it, thinking becomes enabled by default and Plan Mode learns to ask clarifying questions before producing an editable plan. Today it is a *legacy* model: it makes sense only for pipelines already tuned on it, and Anthropic commits to keeping it available until at least November 24, 2026, after which it may be retired.
+<figure class="timeline">
+<img src="../assets/timeline-modelli-en.svg" alt="Timeline of the Claude models from November 2025 to December 2026, divided into four rows: Fable, Opus, Sonnet and Haiku">
+<figcaption>The releases from Opus 4.5 to Sonnet 5.6. The filled circles are the models that answer to the aliases <code>fable</code>, <code>opus</code>, <code>sonnet</code> and <code>haiku</code> today.</figcaption>
+</figure>
 
-### Opus 4.6 (February 5, 2026): the one-million-token window
+### Generation 4 (November 2025 - May 2026)
 
-Compared to Opus 4.5, Opus 4.6 introduced the novelty that changed the way of working on large codebases: the **1M-token context window** (in beta at launch), with output up to 128K, accompanied by more accurate planning on long tasks and an unprecedented ability to notice its own mistakes before you point them out. In Claude Code (v2.1.32) it debuted with **agent teams** in research preview and, a few releases later, with the first *fast mode*. The price stays the same as Opus 4.5. Its best use case has been complex debugging, code review and the analysis of repositories that did not fit in the 200K of the previous generation (the topic of the extended window is explored in [section 8.7](08-context.md#87-models-with-1m-token-window-when-to-switch)); in Claude Code it is one of the two models, together with Sonnet 4.6, for which the million tokens must still be requested explicitly with the `[1m]` suffix.
+**Opus 4.5** (November 24, 2025, 5/25). The price of Opus dropped to a third and the effort parameter was introduced. It is deprecated: it will be retired on January 22, 2027.
 
-### Sonnet 4.6 (February 17, 2026): the one-million-token Sonnet
+**Opus 4.6** (February 5, 2026, 5/25). It was the first Opus with the one-million-token window. In Claude Code it debuted with Agent Teams (v2.1.32).
 
-Sonnet 4.6 brings to the mid tier the two things that until then belonged to Opus: the **1M-token** window (in beta at launch) and stricter instruction following, with fewer unjustified claims of success and better endurance on multi-step tasks. Anthropic reports that testers preferred it to Sonnet 4.5 in about 70% of cases and even to Opus 4.5 in 59% of coding tasks, mainly for less over-engineered code. The price remains 3/15 dollars. In Claude Code it arrives with v2.1.45 and, from v2.1.69, Sonnet 4.5 users on the Pro, Max and Team Premium plans are migrated automatically. It is the last Sonnet with the previous tokenizer. Today it is superseded by Sonnet 5 and Sonnet 5.5, which cost less per token and work better; it remains useful only where a pipeline depends on its exact behavior.
+**Sonnet 4.6** (February 17, 2026, 3/15). It brought the one-million window to the mid tier (v2.1.45). In Claude Code this model and Opus 4.6 use it only with the `[1m]` suffix.
 
-### Opus 4.7 (April 16, 2026): precision in place of enthusiasm
+**Opus 4.7** (April 16, 2026, 5/25). It follows instructions to the letter, and prompts have to be written accordingly (chapter 6). It introduced the `xhigh` effort (v2.1.111) and a new tokenizer. The same text produces about 30% more tokens.
 
-The difference from Opus 4.6 does not lie in a spectacular benchmark but in three structural changes that you feel in daily use. The first is the **new tokenizer**: the same text produces about 30% more tokens, a detail that anyone estimating costs per token needs to know. The second is a **much more literal instruction following**: the model does what you write, not what you probably meant, and prompts have to be retuned accordingly (I come back to this in chapter 6). The third is **self-verification**: before declaring a task complete, it checks its own work more rigorously than its predecessor. In Claude Code (v2.1.111) it brought the `xhigh` effort level, auto mode for Max subscribers and the `/ultrareview` command; in the same period, without an entry of their own in the changelog, came the **task budgets** for long-autonomy agents; it is also the first Opus with native 1M tokens, with no need for the `[1m]` suffix. Its best use case: multi-step agentic workflows where drifting from the instructions is costly, from precision code review to refactoring tasks guided by strict constraints.
+**Opus 4.8** (May 28, 2026, 5/25). When it isn't sure it says so, instead of making things up. It arrived with dynamic workflows (v2.1.154). Today it receives the cybersecurity requests blocked on Fable and Opus.
 
-### Opus 4.8 (May 28, 2026): the model that learned to say "I don't know"
+### Generation 5 (June - July 2026)
 
-Anthropic presented it as its "most honest" model, and for once the marketing claim describes the substance. Where Opus 4.7 would answer anyway, Opus 4.8 **abstains when uncertain**: on hallucination benchmarks it achieves the lowest rate of wrong answers not because it knows everything, but because it has learned not to answer when it does not know. For those who write code the most interesting figure is another one: it is about **four times less likely than its predecessor to let defects in its own code slip through without flagging them**, and with ambiguous instructions it asks more clarifying questions instead of pressing ahead on a silent assumption. In Claude Code (v2.1.154) it introduced **dynamic workflows** with hundreds of parallel subagents and raised the default effort to `high`; a *fast mode* in research preview also arrived, about 2.5 times faster at twice the price. Its best use case: high-stakes work where a confident mistake costs more than an "I don't know", hence delicate migrations, code with legal or financial implications, end-to-end autonomous agents. Today it also plays a rearguard role: it is the model to which Claude Code automatically reroutes Fable and Opus 5.5 requests blocked by the cybersecurity filters.
+**Fable 5 and Mythos 5** (June 9, 2026, 10/50). They opened a class above Opus, designed for very long autonomous work (v2.1.170). They are the same model. Fable adds safety filters and is open to everyone, while Mythos is reserved for approved organizations.
 
-### Fable 5 and Mythos 5 (June 9, 2026): the class above Opus
+**Sonnet 5** (June 30, 2026, 2/10). It costs less than Sonnet 4.6 and checks its own work without being told (v2.1.197). It is still the default classifier for auto mode.
 
-On June 9, 2026 Anthropic broke the pattern of incremental versions and introduced a **class of models above Opus**: Claude Fable 5, available to everyone, and Claude Mythos 5, reserved for organizations approved under the Project Glasswing program for cyber defense. The ground had been prepared two months earlier, on April 7, when Anthropic announced Project Glasswing together with **Claude Mythos Preview**, a preview of this class accessible only to the program's partners and now deprecated. On the "downgrading" of Fable there is a simplification going around that is worth dismantling right away: Fable 5 and Mythos 5 are **the same underlying model**, and Fable does not have reduced capabilities; what it has in addition are guardrails that block requests in three high-risk areas (offensive cybersecurity, dangerous biology and chemistry, attempts to distill the model), rerouting them to another model: from Claude Code v2.1.219 requests blocked in the cybersecurity area re-run on Opus 4.8 and those blocked in the biology area on Opus 5, while distillation has no fallback; at launch they all re-ran on the default Opus, then Opus 4.8. For ordinary development work the difference is invisible.
+**Opus 5** (July 24, 2026, 5/25). It verifies without being asked and readily delegates to subagents (v2.1.219). That's why the "double-check everything" instructions in old `CLAUDE.md` files only burn tokens.
 
-What changes compared to Opus 4.8 is the scale of the work that can be tackled autonomously: a 1M window, *adaptive thinking* always on and an analytical capacity that holds up on **codebases of millions of lines**. The case most cited from the announcement is Stripe's, which completed in a single day a migration on a 50-million-line Ruby codebase estimated at about two months of work. The price is twice that of Opus 4.8, and in Claude Code support arrived with v2.1.170. Its best use case: refactoring and migrations on huge codebases, audits that span entire monorepos, very-long-horizon agentic work; for the daily session on a normal-sized project, Sonnet and Opus remain the most sensible choice from an economic standpoint.
+### Autumn 2026: lower costs
 
-### Sonnet 5 (June 30, 2026): the most agentic Sonnet
+**Fable 5.1 and Mythos 5.1** (September 1, 2026, 10/50). The list price didn't change, but rereading the cache costs 75% less. According to Anthropic a typical session costs about a quarter less (v2.1.257).
 
-Sonnet 5 is the first Sonnet of the new generation and Anthropic describes it as "the most agentic Sonnet yet": it improves on Sonnet 4.6 in reasoning, tool use, coding and document work, carries complex tasks through to completion where earlier Sonnets stopped halfway, and checks its own output even without being asked to. It has the native 1M-token window, adaptive thinking enabled by default, and adopts the new tokenizer (the same text is worth 1.0 to 1.35 times the tokens of Sonnet 4.6). On cybersecurity capabilities Anthropic states that it deliberately kept it below Opus 4.8. The price is the most concrete figure: 2/10 dollars, announced as a promotion until August 31 and then confirmed as the definitive list price, hence lower than Sonnet 4.6 even accounting for the tokenizer. In Claude Code (v2.1.197) it became the **default model** at launch, and from v2.1.210 the auto mode classifier switched to using it. Today it is superseded by Sonnet 5.5 at the same price, and it remains the model Sonnet 5.5 falls back to when a request is blocked by the cybersecurity filters.
+**Opus 5.5** (September 22, 2026, 4/20). It was the first Opus of generation 5 to come down in price and became the default on all paid plans (v2.1.280). Thinking is always on and the effort starts at `medium`. It is still the default on the Enterprise plan.
 
-### Opus 5 (July 24, 2026): almost Fable, at half the price
+**Sonnet 5.5** (September 28, 2026, 2/10). It has the same list price as Sonnet 5, but uses fewer tokens and responds faster (v2.1.284). Rereading the cache costs half as much.
 
-Opus 5 is the model with which Anthropic shortened the distance from the upper class: according to the announcement it "approaches the frontier intelligence of Fable 5 at half the price", with the same list price as Opus 4.8 (5/25 dollars). In terms of behavior, the official prompting guide points out four new traits, all relevant to anyone working in Claude Code. It completes tasks in full instead of leaving stubs and placeholders, and performs best when it receives the complete specification at the start and is left to work. **It verifies its own work without being asked**, to the point that explicit verification instructions ("double-check", "use a subagent to verify") produce an over-verification that wastes tokens without improving quality: they should be removed from prompts and from `CLAUDE.md` files written for the previous models (chapter 6). It tends to **widen the perimeter** of the task and to write longer answers, so it pays to delimit the scope explicitly. Finally, it **delegates to subagents more readily** than its predecessors, which multiplies costs and time on small tasks.
+**Haiku 5.5** (October 7, 2026, 0.10/0.50). It is still the model behind the `haiku` alias on the Anthropic API (v2.1.293). It brought the one-million-token window and adaptive thinking to the budget tier. Watch the price: above 100,000 prompt tokens it rises to 0.50/2.50. Use it for repetitive jobs and for exploration subagents.
 
-On this last point Claude Code reacted with deterministic controls, which the Anthropic documentation explicitly ties to Opus 5: from v2.1.217 there is a cap on concurrently running subagents (20 by default, `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`) and the nesting depth is set with `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (chapter 12). With v2.1.219 Opus 5 became the default `opus` model, *fast mode* moved to Opus 5 and Opus 4.8 (about 2.5 times faster, at 10/50 dollars) and, from v2.1.251, `/effort` saves a separate level for each model. Today it is superseded by Opus 5.5, which costs less; it remains the fallback model for Fable and Opus 5.5 requests blocked by the filters in the biology area.
+### Fable 5.2 and Mythos 5.2 (November 9, 2026)
 
-### Fable 5.1 and Mythos 5.1 (September 1, 2026): same class, cheaper long sessions
+Fable 5.2 costs **8/40**, 20% less than Fable 5.1, and writes up to 30% faster. Rereading the cache costs $0.20. For the first time the Fable class has a fast mode, which costs twice as much and, on a subscription, draws only on usage credits. Mythos 5.2 is the same model, reserved for verified organizations.
 
-Fable 5.1 updates the upper class without touching the list price (10/50 dollars) but with a novelty that on agentic sessions weighs more than the base price: **cache reads cost 75% less**, 0.25 dollars per million tokens, that is 2.5% of the input price instead of the standard 10%. Anthropic estimates an overall saving of about 25% on typical workloads and up to about 45% on heavily agentic ones, where the same prefix is re-read at every tool call. In terms of capabilities, long-running agentic coding improves (55.8% versus 42.0% for Fable 5 on Terminal-Bench 4.0, according to the announcement's figures), as do multi-step research and work on documents, spreadsheets and presentations. The guardrails change too: the biology filters trigger 85% less often on harmless requests and the cybersecurity ones produce 60% fewer false positives. Mythos 5.1, with the same capabilities, remains accessible only through the trusted access programs. In Claude Code (v2.1.257) Fable 5.1 became the model behind the `fable` alias and, from v2.1.260, changing effort mid-session with `/effort` no longer invalidates the cache. The use case is that of Fable 5, with a lower real cost precisely on the long sessions the class is meant for.
+In the announcement's figures the sharpest jump is on long technical work. On FrontierCode 2.0 it goes from 32.4% to 49.1%.
 
-### Opus 5.5 (September 22, 2026): the new default, at a lower price
+In Claude Code it has been the model behind the `fable` alias since v2.1.321. It starts at `medium` effort, while on the API the default is `high`. No plan uses it as the starting model, so you have to choose it yourself with `/model fable`.
 
-Opus 5.5 is the first Opus of generation 5 to come down in price: 4/20 dollars per million tokens, with cache reads at 0.20 dollars (5% of the input price). According to Anthropic it works at the level of Fable 5.1 on most tasks, costs about 40% less than Opus 5 on typical workloads, generates output about 30% faster and climbs from 52.3% to 66.4% on Terminal-Bench 4.0. On the operational safety side, the figure that matters to anyone who lets it work autonomously is that it attempts hard-to-undo actions much less often and resists prompt injection better. Two changes require attention: **thinking is always on** and cannot be turned off, and the **default effort drops to `medium`**, because at the same level the model reasons more than its predecessor; anyone who had tuned the effort on Opus 5 must redo the tests instead of carrying the setting over.
+The official prompting guide gives three pieces of advice that are useful in the CLI too:
 
-In Claude Code (v2.1.280) Opus 5.5 became the `opus` model and, with the same release, the **default for all paid plans**: Pro and Team Standard moved from Sonnet to Opus, aligning with Max, Team Premium and Enterprise. On the API, Opus 5.5's *fast mode* costs 8/40 dollars. As already with Fable, Opus 5.5 too has the **automatic model fallback**: when a request is blocked by the safety classifiers, Claude Code repeats it on Opus 4.8 (cybersecurity) or on Opus 5 (biology), a behavior that can be turned off from `/config` with the "Switch models when flagged" option. Its best use case is almost everything: it is the starting point that Anthropic itself recommends for most workloads.
+- **Prune `CLAUDE.md`.** Fable 5.2 follows every old precaution to the letter. Instead of "never", write when the rule applies and why.
+- **Say what is left to do.** At low effort it may stop before the end, and "continue" is too vague.
+- **Keep an eye on delegation.** It readily uses subagents, which can weigh heavily on the bill.
 
-### Sonnet 5.5 (September 28, 2026): faster, at the same price
+Use it for huge migrations and open-ended problems, after trying Opus 5.6.
 
-Sonnet 5.5 completes generation 5 in the mid tier. The price stays that of Sonnet 5 (2/10 dollars), but cache reads drop to 0.10 dollars per million tokens, 5% of the input price instead of 10%, and the tokenizer is the same, so the comparison is direct: Anthropic claims output more than 30% faster and a cost up to 30% lower on most work, because the model uses fewer tokens per task and batches tool calls better. It is the first Sonnet with guardrails and automatic fallback in the cybersecurity area (blocked requests go to Sonnet 5). The announcement's benchmarks should be read with the usual caution, but they tell an interesting story: on some tests (Terminal-Bench 4.0, the document work of GDPval-AA) Sonnet 5.5 is on par with or above Opus 5.5, on others (FrontierCode, CursorBench) it stays below. In Claude Code (v2.1.284) it became the `sonnet` model with default effort `medium` and, consequently, the model that executes the plans of `opusplan`. Its best use case: the execution phase, medium-complexity subagents and the sessions in which latency matters more than the last percentage point of quality.
+### Opus 5.6 (December 21, 2026)
 
-### Haiku 5.5 (October 7, 2026): the small one with the one-million-token window
+Opus 5.6 costs **4/20**, like Opus 5.5, and replaces it as the starting point. As of v2.1.354 it is the default on the Pro, Max, Ultra and Team plans and on the API. On the Enterprise plan the default is still Opus 5.5, and the 5.6 models can be selected only after an administrator has enabled them.
 
-Haiku 5.5 closes the sequence, for now, and brings to the budget tier what generation 5 had reserved for Sonnet and Opus: the native **1M-token window** with output up to 128K, *adaptive thinking* and the new tokenizer. The price is the most striking figure: 0.10/0.50 dollars per million tokens up to 100K prompt tokens, with cache reads at 0.01 dollars; above 100K prompt tokens the rates rise to 0.50/2.50 dollars, so it is the only model with a 1M window in which long context costs more per token. The default effort is `medium`. It has the generation 5 safety classifiers but, unlike Fable, Opus 5.5 and Sonnet 5.5, it has no fallback model: a blocked request ends with a refusal. In Claude Code (v2.1.293) it became the model behind the `haiku` alias on the Anthropic API, and Anthropic commits to keeping it available until at least October 7, 2027. Its best use case: bulk and repetitive jobs, exploration subagents and the pipelines in which the cost per call matters more than reasoning depth, that is, the role Haiku 4.5 had held for a year.
+The gain shows mostly at `medium` effort, which is the default. On FrontierCode 2.0, at that level, it goes from Opus 5.5's 31% to 56%, with a lower cost per run. In the announcement table it is also ahead of Fable 5.2 in almost all the tests, at half the price. These are Anthropic's numbers: before changing your habits, run a test on your own code.
 
-**Automatic fallback in brief.** From Claude Code v2.1.219, when the safety classifiers block a request, the fallback model depends on which model refused it: Fable 5.1, Fable 5 and Opus 5.5 re-run biology-flagged requests on Opus 5 and cybersecurity-flagged ones on Opus 4.8; Opus 5 re-runs cybersecurity requests on Opus 4.8 and refuses biology ones; Sonnet 5.5 re-runs cybersecurity requests on Sonnet 5 and refuses biology ones; Haiku 5.5 has no fallback. Before v2.1.219 every blocked Fable 5 request re-ran on the provider's default Opus, and Opus 5 was not a fallback source. The behavior is adjusted from `/config`.
+When you move from Opus 5.5, check four things:
+
+- **Effort.** The level you had saved is not carried over. Start again from `medium` and try `low` too.
+- **Prompts.** The ones written for Opus 5.5 are fine as they are. Fix only what you see going wrong.
+- **Fast mode.** For now it works only on Google Cloud. Elsewhere, if you want speed, stay on Opus 5.5.
+- **Data retention.** Anthropic keeps the data for 30 days, unless there are specific agreements. Opus 5.5 didn't have this constraint: if you work for clients with strict rules, check first.
+
+To go back, just use `/model claude-opus-5-5`.
+
+### Sonnet 5.6 (December 21, 2026)
+
+Sonnet 5.6 costs **2/10**, like Sonnet 5.5. It has been the model behind the `sonnet` alias since v2.1.354 and is the one that executes the plans of `opusplan`. On FrontierCode 2.0, at the highest effort, it climbs from 42.2% to 52.1%. On Terminal-Bench 4.1, on the other hand, it slips slightly, from 68.8% to 67.9%.
+
+The list price is the same, but the bill isn't. With Claude Code's settings it costs about 10% more than Sonnet 5.5, because it loads more tools into the context. If cost matters, try the `low` effort: according to Anthropic it costs less than at `medium` and often gives better results than Sonnet 5.5.
+
+Here too, three pieces of advice from the prompting guide:
+
+- **Set the limits of the work.** It may make changes you didn't ask for. Write "make the smallest change that solves the problem".
+- **Ask for a complete report.** At the end it may leave out a few details. Have it list the changes, the errors and anything it didn't verify.
+- **Protect file paths.** When it compacts the conversation it may lose them. Tell `/compact` to keep them.
+
+Use it to carry out a plan that's already written and for subagents of medium difficulty.
+
+### When a filter blocks the request
+
+Recent models have safety filters in four areas. If a filter triggers, Claude Code repeats the request on another model. It can happen even with harmless code, for example in a security test on your own site.
+
+| Model | Cybersecurity | Biology | Cryptanalysis | LLM research |
+|----------|----------|----------|----------|----------|
+| Fable 5.2 | Opus 4.8 | Opus 5 | Fable 5.1 | Opus 5 |
+| Opus 5.6 | Opus 4.8 | Opus 5 | Opus 5.5 | Opus 5.5 |
+| Opus 5.5 | Opus 4.8 | Opus 5 | Opus 5 | Opus 5 |
+| Sonnet 5.6 | Sonnet 5 | Sonnet 5.5 | Sonnet 5.5 | Sonnet 5 |
+
+Haiku 5.5 has no fallback: the request ends with a refusal. The switch for cryptanalysis requires v2.1.345. To turn off the automatic switch, open `/config` and, under "Switch models when a message is flagged", choose "Ask each time".
 
 ---
 

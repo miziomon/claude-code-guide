@@ -1,6 +1,6 @@
 # Guide pratique de Claude Code CLI
 
-> **Version 6.2.2 — octobre 2026** — vérifiée sur Claude Code v2.1.311
+> **Version 6.3.0 — décembre 2026** — vérifiée sur Claude Code v2.1.355
 > Licence [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [17. Conclusions : pourquoi la CLI et pas seulement le chat](17-conclusions.md) | [Sommaire](README.md) | [Annexe A — Glossaire](annexe-a-glossaire.md) →

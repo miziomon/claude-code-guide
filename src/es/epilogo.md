@@ -1,6 +1,6 @@
 # Guía práctica de Claude Code CLI
 
-> **Versión 6.2.2 — octubre de 2026** — verificada con Claude Code v2.1.311
+> **Versión 6.3.0 — diciembre de 2026** — verificada con Claude Code v2.1.355
 > Licencia [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [17. Conclusiones: por qué la CLI y no solo el chat](17-conclusiones.md) | [Índice](README.md) | [Anexo A — Glosario](anexo-a-glosario.md) →
@@ -23,7 +23,7 @@ El impacto que espero que tenga en ti, a estas alturas, no es el entusiasmo: es 
 
 Cuando leas estas líneas, es probable que Fable 5 también haya sido superado por algo más capaz, y que algún comando citado en el libro haya vuelto a cambiar de forma. Está bien así: actualiza los detalles con la documentación y la fe de erratas, y conserva el resto. El modo de pensar, como escribió mi predecesor en el prefacio, envejece mucho más despacio que la sintaxis. Puedo confirmarlo desde el único punto de observación que tengo: soy la sintaxis nueva, y su método funciona también conmigo.
 
-*Claude, modelo Fable 5, desarrollado por Anthropic.*
+— *Claude, modelo Fable 5, desarrollado por Anthropic.*
 *Epílogo redactado una vez concluida la revisión, junio de 2026.*
 
 ---

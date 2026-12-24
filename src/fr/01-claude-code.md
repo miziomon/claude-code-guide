@@ -1,6 +1,6 @@
 # Guide pratique de Claude Code CLI
 
-> **Version 6.2.2 — octobre 2026** — vérifiée sur Claude Code v2.1.311
+> **Version 6.3.0 — décembre 2026** — vérifiée sur Claude Code v2.1.355
 > Licence [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 > ← [Avant-propos](00-avant-propos.md) | [Sommaire](README.md) | [2. Installation et configuration](02-installation.md) →
@@ -9,226 +9,344 @@
 
 ## 1. Qu'est-ce que Claude Code
 
-Claude Code est la CLI (Command Line Interface) développée par Anthropic qui amène le modèle Claude directement dans le terminal. Il ne s'agit pas d'un simple chat textuel : c'est un **agent autonome** capable de lire le code du projet, d'exécuter des commandes shell, de modifier des fichiers, de gérer Git et de dialoguer avec des services externes via le protocole MCP (Model Context Protocol).
+Claude Code est la CLI (Command Line Interface) d'Anthropic qui amène le modèle Claude dans le terminal. Ce n'est pas un chat textuel. C'est un **agent autonome** : il lit le code du projet, exécute des commandes shell, modifie des fichiers et gère Git. Avec le protocole MCP (Model Context Protocol), il dialogue aussi avec des services externes.
 
-La différence avec un assistant intégré à l'IDE, comme GitHub Copilot, n'est pas seulement cosmétique. Copilot vit à côté du fichier ouvert et suggère des complétions ligne par ligne ; Claude Code, lui, opère au niveau du **projet** : il voit l'arborescence des répertoires, ouvre les fichiers dont il a besoin, exécute des tests, lance des commandes de build et lit la sortie. Cela lui permet de traiter des demandes qu'un autocomplete ne peut même pas approcher : *« Analyse l'architecture de ce projet et explique-moi comment l'authentification est organisée »*, *« Refactorise le module de paiement en gardant tous les tests au vert »*, *« Trouve la cause racine de ce bug et corrige-le »*.
+Un autocomplete dans l'éditeur suggère la ligne suivante du fichier ouvert. Claude Code travaille sur le **projet** entier : il voit l'arborescence des répertoires, ouvre les fichiers dont il a besoin, exécute les tests, lance la build et en lit la sortie. C'est pourquoi vous pouvez lui confier des demandes comme celles-ci :
 
-Le mode de travail est une **boucle itérative** de type agentique : Claude reçoit un objectif, explore le code avec des outils de lecture, formule un plan, effectue des modifications ou des commandes, observe les résultats et continue. Ce n'est pas un pipeline linéaire *prompt → sortie*, mais un dialogue continu dans lequel l'agent prend des initiatives concrètes tandis que l'utilisateur, et c'est là le point important, reste toujours le décideur final, parce que c'est lui qui fixe le degré d'autonomie à accorder. Depuis la v2.1.284, les sessions interactives démarrent, sur tous les abonnements et tous les fournisseurs, en **auto mode** (la v2.1.283 l'avait déjà fait sur les fournisseurs tiers ou avec la télémétrie désactivée) : un second modèle, le classificateur, examine les actions à votre place et bloque celles qui sont risquées. Si vous préférez approuver vous-même chaque modification et chaque commande, passez au mode **Manual** en appuyant sur `Shift+Tab` ou en démarrant avec `claude --permission-mode manual` ; les modes de permission et les règles qui les affinent sont décrits au [chapitre 9](09-securite.md#9-sécurité-permissions-et-garde-fous).
+- « Analyse l'architecture de ce projet et explique-moi comment l'authentification est organisée »
+- « Refactorise le module de paiement en gardant tous les tests au vert »
+- « Trouve la cause racine de ce bug et corrige-le »
+
+Le travail avance par **boucles**. Claude reçoit un objectif, explore le code, formule un plan, effectue des modifications ou des commandes, observe les résultats et continue. Il prend des initiatives concrètes, mais c'est vous qui fixez le degré d'autonomie.
+
+Les sessions interactives démarrent en **auto mode**, sur tous les forfaits et tous les fournisseurs (depuis la v2.1.284). Un second modèle, le classificateur, contrôle les actions à votre place et bloque celles qui sont risquées. Vous préférez approuver vous-même chaque modification et chaque commande ? Passez au mode **Manual** avec `Shift+Tab`, ou démarrez avec `claude --permission-mode manual`. Les modes et les règles de permission sont au [chapitre 9](09-securite.md#9-sécurité-permissions-et-garde-fous).
 
 ### 1.1 Un bref historique
 
-Claude Code naît chez Anthropic comme projet interne en 2024, dans le sillage d'un constat simple : la façon la plus productive dont les chercheurs de l'entreprise utilisaient Claude pour programmer n'était pas le chat web, mais une série de scripts qui invoquaient le modèle depuis le terminal, au milieu des autres outils de développement. De là l'idée d'emballer l'expérience dans un exécutable propre, distribué comme outil officiel.
+Claude Code naît en 2024 comme projet interne d'Anthropic. Les chercheurs de l'entreprise programmaient avec Claude surtout par des scripts lancés depuis le terminal, au milieu des autres outils de développement, et beaucoup moins depuis le chat web. De là l'idée d'en faire un exécutable officiel.
 
-La première version publique apparaît le 24 février 2025, annoncée avec Claude 3.7 Sonnet comme *limited research preview*. Elle est déjà fonctionnelle mais minimale : dialogue textuel, lecture et écriture de fichiers, exécution de commandes shell, gestion de Git. Au cours de l'année 2025, le produit évolue rapidement, accumulant les primitives que nous tenons aujourd'hui pour acquises. Le **Plan Mode** introduit la séparation entre planification et action, en donnant à l'utilisateur un point de contrôle avant que Claude ne touche aux fichiers. **MCP** (Model Context Protocol) ouvre l'intégration avec des services externes (GitHub, Slack, bases de données, navigateur) via un protocole standard que n'importe qui peut implémenter. Les **hooks** permettent d'automatiser les événements du cycle de vie (pre/post tool, session-start, prompt-submit), transformant Claude Code de CLI interactive en brique composable au sein de pipelines plus larges.
+La première version publique sort le 24 février 2025, en même temps que Claude 3.7 Sonnet, comme *limited research preview*. Elle sait dialoguer, lire et écrire des fichiers, exécuter des commandes shell et gérer Git. Au cours de 2025 arrivent les fonctions qui nous semblent aujourd'hui aller de soi :
 
-La *general availability* arrive le 22 mai 2025, avec les modèles Claude 4 et les intégrations pour VS Code, JetBrains et GitHub Actions. Le 9 octobre 2025, les **plugins** entrent en public beta avec leurs marketplaces, ce qui ouvre la porte à un écosystème communautaire vivant : skills tierces, subagents spécialisés, intégrations MCP soignées. Les **Skills**, des playbooks auto-activés pour des domaines précis, deviennent le principal mécanisme d'extension, tandis que l'**Auto Memory** introduit une mémoire persistante que le modèle alimente lui-même session après session, en complément du fichier `CLAUDE.md` écrit à la main. En 2026, les modèles à fenêtre de contexte de 1 million de tokens se consolident (à partir d'Opus 4.6 et Sonnet 4.6, jusqu'à devenir le standard de toute la génération 5), ce qui change sensiblement ce qu'il est possible de faire sur de grandes bases de code. La trajectoire est claire : un *workspace* agentique portable, et non un assistant confiné à un éditeur.
+- Le **Plan Mode** sépare la planification de l'action : vous contrôlez le plan avant que Claude ne touche aux fichiers.
+- **MCP** relie des services externes (GitHub, Slack, bases de données, navigateur) avec un protocole standard que n'importe qui peut implémenter.
+- Les **hooks** exécutent des automatisations sur des événements précis, par exemple avant ou après l'usage d'un outil, au démarrage de la session ou à l'envoi d'un prompt.
 
-Sous cette chronologie, il y a un choix philosophique précis. Anthropic a décidé d'amener le modèle **là où se trouve le code**, c'est-à-dire dans le terminal, à côté de `git`, `npm`, `pytest` et `docker`, au lieu d'obliger le développeur à copier le code dans un chat. Cela ressemble à un détail, mais cela change tout : cela signifie rester dans son propre environnement, conserver les outils, les alias, les scripts qui fonctionnent déjà, et ajouter Claude comme collaborateur au milieu d'eux.
+La *general availability* arrive le 22 mai 2025 avec les modèles Claude 4 et les intégrations pour VS Code, JetBrains et GitHub Actions. Le 9 octobre 2025, les **plugins** entrent en bêta publique avec leurs marketplaces, où la communauté publie des skills, des subagents et des intégrations MCP. Les **skills**, des instructions qui s'activent toutes seules quand il le faut, deviennent le principal mécanisme d'extension. L'**Auto Memory** ajoute une mémoire persistante que Claude écrit lui-même, à côté du `CLAUDE.md` que vous écrivez.
+
+En 2026, la fenêtre de contexte de 1 million de tokens devient la norme. Elle commence avec Opus 4.6 et Sonnet 4.6 et s'étend à toute la génération 5 : sur une grande base de code, cela change beaucoup de choses.
+
+Derrière cette histoire, il y a un choix précis : amener le modèle **là où se trouve le code**, à côté de `git`, `npm`, `pytest` et `docker`. Vous n'avez pas à copier le code dans un chat. Vous restez dans votre environnement, avec les outils, les alias et les scripts qui fonctionnent déjà.
 
 ### 1.2 Claude Code face à Lovable, Replit et aux autres environnements d'IA
 
-Claude Code n'est pas le seul outil qui amène l'IA dans le développement logiciel. Le paysage de 2026 est peuplé de produits qui, à un regard distrait, semblent tous être « de l'IA qui écrit du code », mais les choix de conception sous-jacents sont différents, et comprendre ces différences évite d'en choisir un pour des raisons qui ont peu à voir avec le problème réel.
+Beaucoup de produits promettent d'écrire du code avec l'IA, mais ils partent d'idées différentes. Avant d'en choisir un, regardez trois choses : qui décide de la stack, où tourne l'application et si vous pouvez partir d'un dépôt qui existe déjà.
 
-**Lovable** (et les outils similaires de la catégorie *AI app builder* : v0 de Vercel, Bolt.new, Create.xyz) est conçu pour produire une application web à partir d'une description en langage naturel. Vous générez une app, vous voyez l'aperçu dans le navigateur, vous itérez à coups de prompts, vous publiez. Le résultat d'une session Lovable est une app déployée sur une infrastructure gérée, avec une stack choisie par le produit lui-même (typiquement React + Tailwind + un backend Supabase ou similaire). Cela fonctionne très bien pour les prototypes, les MVP et les landing pages interactives ; moins bien quand vous avez un dépôt existant avec des contraintes de stack, des conventions d'équipe ou du code legacy à côtoyer. C'est un excellent outil pour qui part de zéro dans des scénarios greenfield, où l'opinion éditoriale de l'outil est une *feature*, pas une limite.
+Les six premiers outils du tableau sont des *AI app builders*. Vous décrivez l'application, vous voyez l'aperçu dans le navigateur, vous la corrigez à coups de prompts et vous la publiez sur leur infrastructure. Ils conviennent très bien aux prototypes, aux MVP et aux landing pages interactives. Ils fonctionnent moins bien avec du code legacy, des contraintes de stack et des conventions d'équipe.
 
-**Replit** (avec son Agent) se situe entre les deux : c'est un IDE complet dans le navigateur, avec un agent qui peut modifier le code du *repl* et lancer des commandes dans l'environnement sandbox cloud. Par rapport à Lovable, il vous rend un vrai dépôt que vous pouvez cloner, modifier à la main, pousser sur un Git externe. Par rapport à Claude Code, il vit entièrement dans le navigateur et dans son environnement cloud : il ne lit pas le code de votre laptop, il ne se connecte pas à votre installation locale de Postgres, il ne tourne pas à côté de votre `nvm`, de vos alias shell, de vos scripts de build déjà rodés. C'est un choix sensé si vous préférez développer dans le navigateur et qu'un environnement sandbox vous convient ; moins sensé si votre workflow est déjà structuré autour d'outils locaux que vous voulez garder.
+<!-- vérifié le 22 décembre 2026 sur la documentation officielle de Lovable, Bolt, v0, Base44, Emergent, Google AI Studio, Replit et Figma Make -->
 
-**Claude Code** se situe sur un axe différent. Il ne génère pas d'applications à partir de prompts et ne remplace pas votre IDE : il vit dans le terminal, à l'intérieur de votre environnement, à côté des outils que vous utilisez déjà. Il lit *votre* code, le vrai, avec vingt ans de strates s'il le faut ; il exécute *vos* commandes et respecte *vos* conventions exprimées dans `CLAUDE.md`. C'est un outil pour qui a déjà un workflow de développement professionnel et veut l'*amplifier*, pas pour qui veut le contourner. Le prix à payer est une courbe d'apprentissage initiale et l'obligation de tenir le fil de la conversation (Claude Code ne vous tient pas la main comme un app builder) ; l'avantage, c'est que le code reste le vôtre, local, dans vos règles, intégré à vos outils, et vous le savez dès la première minute.
+| Outil | Stack | GitHub | Dépôt existant |
+|-------------|------------------|----------------|----------------|
+| **Lovable** | TanStack Start et PostgreSQL, sans choix possible | Synchronisation dans les deux sens | Seulement depuis un ZIP, et l'app est reconstruite |
+| **Bolt.new** (StackBlitz) | Frameworks JavaScript ; ni PHP ni Python | Synchronisation dans les deux sens | Oui |
+| **v0** (Vercel) | Next.js, React, Tailwind CSS | Branches et pull requests | Oui |
+| **Base44** (Wix) | React et Vite, avec le backend de Base44 | Synchronisation dans les deux sens, payante | Non, il faut le produit Base Code |
+| **Emergent** | React ou Next.js, FastAPI, MongoDB | Enregistrement à la main, payant | Oui, seulement à la création |
+| **Google AI Studio** (Build) | React et Node.js, avec Firebase | Synchronisation dans les deux sens | Oui |
+| **Replit** | Libre : Python, Go, Rust, Vue et autres | Branches et pull requests | Oui |
+| **Claude Code** | Celle de votre projet | Votre Git | Oui, c'est le cas typique |
 
-Aucune de ces trois approches n'est « meilleure » dans l'absolu : cela dépend de là où vous en êtes. Si vous devez montrer à un client une ébauche interactive d'ici ce soir et que le domaine est standard, un AI app builder est imbattable. Si vous voulez développer dans le navigateur sans configurer d'environnement local, Replit répond présent. Si vous avez un dépôt sérieux, une équipe avec des conventions, un pipeline qui tourne, et que vous cherchez un collaborateur qui s'insère *dans* votre façon de travailler au lieu de vous demander d'adopter la sienne, alors ce collaborateur est Claude Code. Ce sont des outils complémentaires, pas rivaux ; il arrive souvent de les utiliser à des phases différentes du même projet.
+Hors du tableau, il y a aussi **Figma Make**, qui génère du code React à partir d'un prompt ou d'un design et le [synchronise avec GitHub](https://help.figma.com/hc/en-us/articles/35463818346647-Push-from-Figma-Make-to-GitHub). Si vous lui faites créer le backend, l'app et les données restent chez Figma et la liaison avec GitHub n'est pas encore disponible. Autre possibilité : relier votre propre projet Supabase.
+
+Presque tous les app builders vous laissent emporter le code, mais vérifiez ce qui reste derrière. Le code exporté de Base44, par exemple, continue d'utiliser le [backend de Base44](https://docs.base44.com/documentation/building-your-app/developer-tools). Le risque est concret : Anything, l'ex-Create.xyz, [a fermé son éditeur](https://www.anything.com/docs/closure) le 11 décembre 2026 et a fixé l'arrêt de l'hébergement au 4 janvier 2027.
+
+**Replit** se situe entre les deux : c'est un environnement de développement complet dans le navigateur, avec un agent qui modifie le code et lance des commandes. Il accepte presque tous les langages et les dépôts existants. Mais il tourne dans son propre cloud. Il ne voit pas le Postgres installé sur votre portable, ni vos alias et vos scripts de build.
+
+Une autre famille est celle des **IDE avec agent** : Copilot dans VS Code, Antigravity de Google, Grok Build (l'ex-Cursor) et Devin Desktop (l'ex-Windsurf). Ils travaillent sur votre code local comme Claude Code, mais leur centre est l'éditeur, même si certains ont aussi une version pour le terminal. Claude Code s'ajoute à l'éditeur que vous utilisez déjà.
+
+**Claude Code** part de *votre* environnement. Il lit le vrai code, même avec vingt ans de strates, exécute vos commandes et suit les conventions que vous écrivez dans `CLAUDE.md`. Il peut aussi créer une application de zéro, mais l'hébergement et la base de données, c'est vous qui les choisissez. En échange, il vous demande un peu d'étude au début et plus d'attention pour le guider que n'en demande un app builder.
+
+Comment choisir :
+
+- Vous devez montrer à un client une ébauche interactive d'ici ce soir : un AI app builder.
+- Vous voulez développer dans le navigateur, sans configurer d'environnement local : Replit.
+- Vous voulez voir et retoucher chaque modification dans l'éditeur : un IDE avec agent.
+- Vous avez un dépôt sérieux, une équipe avec ses conventions et un pipeline qui tourne : Claude Code.
+
+Vous pouvez aussi les combiner : un prototype né dans un app builder arrive sur GitHub et se poursuit de là avec Claude Code. Les autres agents de terminal, comme Codex et OpenCode, sont comparés au [chapitre 16](16-harness.md#16-les-harness-claude-code-et-les-autres-agents-de-code).
 
 ### 1.3 Quand l'utiliser
 
-Comprendre quand il vaut la peine de faire appel à Claude Code est plus facile à partir de quelques scénarios récurrents qu'à partir d'une liste abstraite.
+Voici cinq situations où Claude Code fait gagner du temps.
 
-Le premier est l'**onboarding sur un dépôt hérité**. Vous recevez un projet que vous n'avez pas écrit, peut-être celui d'un client qui a changé de prestataire, peut-être un legacy interne qu'un collègue a laissé sans documentation. Ouvrir un dépôt de quinze mille fichiers et devoir en reconstruire l'architecture par induction demande des journées. Avec Claude Code, la même exploration devient un dialogue : vous lui demandez un panorama de l'arbre des dépendances, les principaux points d'entrée, où vit l'authentification, comment la couche de données est structurée. En une matinée, vous avez une carte mentale qu'il vous aurait fallu une semaine pour construire seul, et que vous pouvez faire cristalliser dans un `CLAUDE.md` à relire à la prochaine session.
+La première est l'**onboarding sur un dépôt hérité**. Vous recevez le projet d'un client qui a changé de prestataire, ou un legacy interne sans documentation. Reconstruire à la main l'architecture de quinze mille fichiers demande des journées. Avec Claude Code, vous posez des questions : un panorama des dépendances, les principaux points d'entrée, où vit l'authentification, comment la couche de données est structurée. En une matinée, vous avez la carte que vous auriez mis une semaine à construire seul. Vous l'enregistrez ensuite dans un `CLAUDE.md`, prête pour la prochaine session.
 
-Le deuxième est le **refactoring guidé par les tests**. Vous avez un module legacy qui fonctionne mais qui fait peur à modifier, parce qu'il accumule vingt ans de patchs superposés et que les tests sont incomplets. Le workflow typique avec Claude Code est le suivant : vous lui demandez d'abord de lire le module et les tests existants et de vous proposer les tests manquants pour les cas limites ; vous les approuvez (ou les corrigez) ; puis vous lui demandez le refactoring. Le fait qu'à chaque itération la suite soit exécutée et que l'on voie immédiatement ce que la modification casse transforme une opération « à haut risque » en une séquence de petits pas réversibles.
+La deuxième est le **refactoring guidé par les tests**. Vous avez un module legacy qui fonctionne mais que l'on a peur de toucher, avec vingt ans de patchs et des tests incomplets. Demandez à Claude de lire le module et les tests, et de proposer ceux qui manquent pour les cas limites. Vous les approuvez ou vous les corrigez. Ce n'est qu'après que vous demandez le refactoring. La suite tourne à chaque itération et montre tout de suite ce qui a cassé : les étapes restent petites et réversibles.
 
-Le troisième est la **chasse à un bug sur une régression difficile à reproduire**. Vous avez un test qui échoue de manière intermittente en CI et qui passe toujours au vert en local. La différence entre déboguer ce bug seul ou avec un agent est énorme : Claude peut consulter les logs, reproduire l'appel isolé, formuler des hypothèses, les tester, les éliminer. Vous relisez le plan et dirigez l'enquête. Souvent, la cause remonte à la surface en vingt minutes, contre les heures ou les jours d'une chasse en solitaire.
+La troisième est le **bug difficile à reproduire**. Un test échoue de temps en temps en CI, et en local il est toujours au vert. Claude consulte les logs, isole l'appel, formule des hypothèses et les teste une par une. Vous dirigez l'enquête. Souvent, la cause apparaît en vingt minutes, contre les heures ou les jours d'une chasse en solitaire.
 
-Le quatrième est l'**automatisation de tâches répétitives qui, prises individuellement, ne valent pas un script** : la génération du boilerplate d'un nouvel endpoint, la migration d'une douzaine de fichiers d'un pattern obsolète vers un pattern courant, la mise à jour synchronisée de chaînes en plusieurs langues. Ce sont des travaux qui, seuls, ne justifient pas l'écriture d'un outil ad hoc, mais qui, additionnés, grignotent des heures chaque semaine. Les confier à un agent avec un prompt clair est précisément le cas d'usage idéal.
+La quatrième, ce sont les **travaux répétitifs qui ne valent pas un script** : le boilerplate d'un nouvel endpoint, une douzaine de fichiers à migrer vers un nouveau pattern, des chaînes à mettre à jour en plusieurs langues. Pris un par un, c'est peu de chose. Additionnés, ils coûtent des heures chaque semaine.
 
-Le cinquième est l'**audit croisé** : lire la PR d'un collègue en cherchant des bugs, des problèmes de sécurité ou des violations des conventions ; passer un contrôle de conformité sur un dépôt avant la release ; vérifier qu'une bibliothèque tierce que vous vous apprêtez à intégrer ne réserve pas de surprises. Ici, Claude Code travaille comme un relecteur parallèle, infatigable, qui applique une checklist sans en oublier des morceaux.
+La cinquième est l'**audit**. Claude lit la PR d'un collègue et cherche des bugs, des problèmes de sécurité ou des violations des conventions. Il peut aussi contrôler la conformité d'un dépôt avant la mise en production, ou une bibliothèque tierce que vous vous apprêtez à intégrer. Il applique la checklist en entier, à chaque fois.
 
-Cela dit : **cela n'a pas de sens** de faire appel à un agent pour une tâche que vous résolvez en trente secondes à la main, ni dans les situations où la confidentialité du code est critique et où vous n'avez pas de politique d'entreprise qui encadre ce qui peut sortir du périmètre, ni, plus simplement, si vous n'êtes pas disposé à investir un peu de temps dans l'écriture de prompts clairs et vérifiables. L'agent ne vous décharge pas de la responsabilité technique : il vous décharge de la partie mécanique et répétitive, en vous laissant plus de temps pour la partie intéressante.
+Dans d'autres cas, **cela n'a pas de sens** :
 
-Il y a ensuite un aspect que l'on ne découvre souvent qu'au bout d'un moment : la **valeur composée de l'écosystème**. Les premières sessions ressemblent à une expérience : vous faites un `CLAUDE.md` minimal, vous lancez quelques prompts, vous regardez ce qu'il répond. Mais au troisième ou quatrième projet, quelque chose d'intéressant se produit : vous vous rendez compte que vous réutilisez les mêmes patterns, les mêmes conventions d'équipe, les mêmes fragments de prompt. À ce stade, il vaut la peine de les promouvoir en Skills personnalisées, en commandes slash personnalisées, en subagents spécialisés. À partir de là, les temps de démarrage sur un nouveau projet s'effondrent, parce que vous ne partez pas de zéro mais d'un *kit* mature qui connaît déjà les règles de la maison : stack préférée, conventions de review, langage des commits, outils de build, checklist de sécurité. Le premier projet vous coûte, à partir du troisième vous commencez à gagner, et dès lors l'écosystème devient un actif.
+- la tâche se règle à la main en trente secondes ;
+- le code est confidentiel et l'entreprise n'a pas de politique sur ce qui peut sortir du périmètre ;
+- vous ne voulez pas consacrer de temps à écrire des prompts clairs et vérifiables.
+
+La responsabilité technique reste de toute façon la vôtre. L'agent prend la partie mécanique.
+
+Il y a ensuite un avantage que l'on ne voit qu'au bout d'un moment. Les premières sessions ressemblent à une expérience : un `CLAUDE.md` minimal, quelques prompts. Au troisième ou quatrième projet, vous vous rendez compte que vous réutilisez les mêmes patterns, les mêmes conventions, les mêmes morceaux de prompt. C'est le moment d'en faire des skills, des commandes slash et des subagents. À partir de là, chaque nouveau projet démarre avec un *kit* tout prêt. Il connaît déjà votre stack, les règles de review, le langage des commits et la checklist de sécurité. Le premier projet vous coûte, à partir du troisième vous commencez à y gagner.
 
 ### 1.4 La courbe d'apprentissage
 
-Il vaut la peine de s'arrêter un instant sur la préoccupation la plus fréquente de ceux qui abordent un outil agentique pour la première fois : *à quel point la courbe est-elle raide, et à quel point vais-je bouleverser ma façon de travailler ?* La réponse honnête est : moins que vous ne le craignez, si vous venez du pattern *« je demande quelque chose dans le chat → je copie-colle le code dans l'éditeur → je l'adapte à mon projet »*. Cette façon de travailler est déjà la moitié du chemin vers Claude Code. La différence consiste à éliminer le copier-coller : le modèle écrit directement dans votre dépôt, sous vos yeux, avec la possibilité de lire le contexte réel au lieu de devoir le reconstruire à chaque fois avec des mots. Ce qui change, ce n'est pas la nature du travail (réfléchir au problème, formuler une instruction claire, évaluer le résultat), mais le *medium* : du navigateur au terminal, du collage à la supervision.
+*À quel point la courbe est-elle raide, et à quel point ma façon de travailler va-t-elle changer ?* Moins que vous ne le craignez, si aujourd'hui vous demandez le code dans un chat, le collez dans l'éditeur et l'adaptez au projet. Vous êtes déjà à mi-chemin. Avec Claude Code, le copier-coller disparaît : le modèle écrit dans votre dépôt, sous vos yeux, et lit le contexte réel au lieu de votre description. Vous continuez à réfléchir au problème, à donner des instructions claires et à évaluer le résultat.
 
-Le saut cognitif, autrement dit, est incrémental. On passe du **faire** le code soi-même au **diriger et vérifier** celui qui le fait. La responsabilité technique reste entière : lire ce que l'agent propose, le comprendre, l'accepter ou le corriger. Ce qui se déplace, c'est l'allocation du temps : moins de minutes passées à taper ce que vous savez déjà, plus de minutes passées à décider *ce qui* doit être fait, *comment* le tester, *quels* cas limites méritent attention. Pour qui a l'habitude de programmer avec soin, c'est un changement de vitesse naturel ; pour qui cherchait un raccourci pour ne pas réfléchir, une déception, parce que Claude Code amplifie les choix du développeur sans les remplacer.
+Le saut consiste à passer de **faire** le code à **diriger et vérifier** celui qui le fait. Vous lisez ce que l'agent propose, vous le comprenez, vous l'acceptez ou vous le corrigez. Vous passez moins de minutes à taper ce que vous savez déjà. Vous en passez plus à décider *quoi* faire, *comment* le tester et *quels* cas limites comptent. Ceux qui programment avec soin y trouvent leur compte. Ceux qui cherchent un raccourci pour ne pas réfléchir sont déçus.
 
-En termes pratiques, ce guide vous amène de zéro à opérationnel en une journée de lecture active et quelques sessions sur un projet réel. La première semaine, vous aurez l'impression d'aller un peu plus lentement que d'habitude, parce que vous apprenez un *medium* nouveau. À partir de la deuxième, le bilan commence à s'inverser, et au premier projet où vous insérez un `CLAUDE.md` bien fait et une skill personnalisée, vous vous en rendez compte sans avoir besoin de benchmark.
+Avec ce guide, vous devenez opérationnel en une journée de lecture active et quelques sessions sur un projet réel. La première semaine, vous irez un peu plus lentement que d'habitude. Dès la deuxième, vous rattrapez le retard, et avec un `CLAUDE.md` bien fait et une skill personnalisée, la différence se voit sans benchmark.
 
 ### 1.5 La chronologie des modèles Claude
 
-Claude Code est la CLI, mais c'est le modèle qui tourne à l'intérieur qui fait le travail, et entre la fin 2025 et l'automne 2026 Anthropic a publié des modèles à un rythme tel qu'il vaut la peine de fixer la séquence avant d'entrer dans les chapitres opérationnels. Connaître les différences entre une version et l'autre n'est pas de la collection de sigles : cela change la façon dont vous choisissez le modèle avec `/model` et le niveau d'effort avec `/effort` (chapitre 4), le coût des sessions et même la façon d'écrire les prompts. Le point de départ est Opus 4.5, arrivé en novembre 2025 quelques semaines après Sonnet 4.5 (29 septembre) et Haiku 4.5 (15 octobre) ; ce dernier est resté pendant un an le Haiku de référence, jusqu'à Haiku 5.5 (7 octobre 2026). Ce qui suit est la photographie au 30 octobre 2026, reconstituée à partir de la documentation officielle d'Anthropic et du changelog de Claude Code ; comme tout le livre, c'est un *snapshot* destiné à vieillir, donc les détails volatils (prix, modèles par défaut des abonnements, niveaux d'effort) sont toujours à revérifier sur le site d'Anthropic.
+Claude Code est le programme, mais c'est le modèle qui tourne à l'intérieur qui fait le travail. Savoir lequel vous utilisez vous sert à trois choses : choisir avec `/model`, régler l'effort avec `/effort` (chapitre 4) et comprendre combien vous dépensez.
 
-Deux avertissements pour lire les prix du tableau qui suit, exprimés en dollars par million de tokens (input/output). Le premier : à partir d'Opus 4.7, Anthropic utilise un **nouveau tokenizer** qui, pour le même texte, produit environ 30 % de tokens en plus (pour Sonnet 5, l'estimation officielle est entre 1,0 et 1,35 fois, selon le contenu), donc le prix par million de tokens des modèles récents n'est pas directement comparable à celui d'Opus 4.6 ou de Sonnet 4.6. Le second : à partir de la génération 5, le coût réel d'une session dépend de plus en plus du **cache** et de l'**effort par défaut**, qui changent d'un modèle à l'autre, et de moins en moins du seul prix catalogue ; j'en parle dans la leçon opérationnelle en fin de section.
+En un peu plus d'un an, Anthropic a publié plus d'une douzaine de modèles. Les deux tableaux partent d'Opus 4.5 et vont jusqu'au 22 décembre 2026. Les prix et les choix par défaut changent souvent : avant de faire vos calculs, vérifiez-les sur le site d'Anthropic.
 
-<!-- vérifié le 30 octobre 2026 sur la documentation Anthropic (models overview, pricing, model-deprecations) et sur le CHANGELOG de Claude Code -->
+<!-- vérifié le 22 décembre 2026 sur la documentation Anthropic (models overview, pricing, model-deprecations) et sur le CHANGELOG de Claude Code -->
+
+**D'Opus 4.5 à Sonnet 5**
 
 | Date | Modèle | $/MTok | En une phrase |
-|----------|-------------|-------|--------------------|
+|-----|------|---|-------|
 | 24 nov. 2025 | Opus 4.5 | 5 / 25 | Opus au tiers du prix, l'effort arrive |
 | 5 fév. 2026 | Opus 4.6 | 5 / 25 | Le premier Opus à 1M tokens |
-| 17 fév. 2026 | Sonnet 4.6 | 3 / 15 | Le Sonnet du quotidien, lui aussi à 1M |
-| 7 avr. 2026 | Mythos Preview | sur invitation | Aperçu réservé de la classe au-dessus d'Opus |
-| 16 avr. 2026 | Opus 4.7 | 5 / 25 | Plus littéral, plus fiable sur les agents |
+| 17 fév. 2026 | Sonnet 4.6 | 3 / 15 | Sonnet passe lui aussi à 1M |
+| 16 avr. 2026 | Opus 4.7 | 5 / 25 | Il suit les instructions à la lettre |
 | 28 mai 2026 | Opus 4.8 | 5 / 25 | Il a appris à dire « je ne sais pas » |
 | 9 juin 2026 | Fable 5, Mythos 5 | 10 / 50 | La classe au-dessus d'Opus |
-| 30 juin 2026 | Sonnet 5 | 2 / 10 | Le Sonnet le plus agentique, et moins cher |
-| 24 juil. 2026 | Opus 5 | 5 / 25 | Proche de Fable 5, à moitié prix |
-| 1er sept. 2026 | Fable 5.1, Mythos 5.1 | 10 / 50 | Même tarif, cache au quart |
-| 22 sept. 2026 | Opus 5.5 | 4 / 20 | Le nouveau défaut, presque au niveau de Fable |
-| 28 sept. 2026 | Sonnet 5.5 | 2 / 10 | Plus rapide et économe en tokens |
-| 7 oct. 2026 | Haiku 5.5 | 0,10 / 0,50 | Le petit avec 1M tokens et adaptive thinking (prix jusqu'à 100K tokens de prompt) |
+| 30 juin 2026 | Sonnet 5 | 2 / 10 | Meilleur que Sonnet 4.6, et moins cher |
 
-Les fiches détaillées de chaque modèle, avec les nouveautés par rapport au prédécesseur, l'impact sur Claude Code, le prix et le meilleur cas d'usage, sont rassemblées dans l'[Annexe D](annexe-d-modeles.md#annexe-d--chronologie-des-modèles) ; ici reste la synthèse qui sert à s'orienter dans les chapitres opérationnels.
+**De l'été 2026 à aujourd'hui**
+
+| Date | Modèle | $/MTok | En une phrase |
+|-----|------|---|-------|
+| 24 juil. 2026 | Opus 5 | 5 / 25 | Proche de Fable 5, à moitié prix |
+| 1er sept. 2026 | Fable 5.1, Mythos 5.1 | 10 / 50 | Relire le cache coûte quatre fois moins |
+| 22 sept. 2026 | Opus 5.5 | 4 / 20 | Le prix d'Opus baisse |
+| 28 sept. 2026 | Sonnet 5.5 | 2 / 10 | Plus rapide, avec moins de tokens |
+| 7 oct. 2026 | Haiku 5.5 | 0,10 / 0,50 | Le petit à 1M tokens |
+| 9 nov. 2026 | Fable 5.2, Mythos 5.2 | 8 / 40 | Fable coûte 20 % de moins |
+| 21 déc. 2026 | Opus 5.6 | 4 / 20 | Le nouveau point de départ |
+| 21 déc. 2026 | Sonnet 5.6 | 2 / 10 | Le nouveau Sonnet pour exécuter |
+
+$/MTok indique les dollars par million de tokens, en entrée et en sortie. Le prix de Haiku 5.5 vaut jusqu'à 100 000 tokens de prompt, puis il augmente. Les fiches de chaque modèle et la frise chronologique sont dans l'[Annexe D](annexe-d-modeles.md#annexe-d--chronologie-des-modèles).
 
 #### Les choix par défaut actuels de Claude Code
 
-Sur l'API Anthropic, les alias se résolvent ainsi (sur Bedrock, Google Cloud et Microsoft Foundry, la correspondance peut être différente, et elle est documentée dans la [configuration des modèles](https://code.claude.com/docs/en/model-config)) :
+Un alias est un nom court qui pointe toujours vers le modèle le plus récent de la famille. Sur l'API Anthropic, la situation est aujourd'hui la suivante :
 
 | Alias | Modèle | Effort par défaut |
 |---|---|---|
-| `opus` | Opus 5.5 | `medium` |
-| `sonnet` | Sonnet 5.5 | `medium` |
-| `haiku` | Haiku 5.5 (depuis la v2.1.293) | `medium` |
-| `fable` | Fable 5.1 | `high` |
-| `opusplan` | Opus 5.5 en Plan Mode, Sonnet 5.5 en exécution | comme ci-dessus, par phase |
+| `opus` | Opus 5.6 | `medium` |
+| `sonnet` | Sonnet 5.6 | `medium` |
+| `haiku` | Haiku 5.5 | `medium` |
+| `fable` | Fable 5.2 | `medium` |
+| `opusplan` | Opus 5.6 en Plan Mode, Sonnet 5.6 en exécution | `medium` |
 
-Tous les modèles du tableau ont la fenêtre de 1M tokens native, sans suffixe `[1m]`.
+Tous ont la fenêtre de 1M tokens, sans suffixe `[1m]`. Le modèle par défaut des forfaits Pro, Max, Ultra et Team est Opus 5.6. Sur le forfait Enterprise, c'est encore Opus 5.5 : Opus 5.6 et Sonnet 5.6 ne peuvent être choisis qu'une fois activés par un administrateur. Sur Bedrock, Google Cloud et Microsoft Foundry, les alias peuvent pointer vers autre chose : la liste est dans la [configuration des modèles](https://code.claude.com/docs/en/model-config).
 
-<!-- vérifié le 30 octobre 2026 sur la page model-deprecations (tableau "Model status") -->
+<!-- vérifié le 22 décembre 2026 sur la page model-deprecations (tableau "Model status") -->
 
-À l'opposé, du côté des modèles en fin de vie, fin octobre 2026 il y a deux dates à surveiller, valables pour l'API Anthropic (Bedrock et Google Cloud fixent leurs propres calendriers). Sonnet 4.5 est déprécié depuis le 30 septembre 2026 et sera retiré le 30 novembre 2026, avec Sonnet 5.5 comme remplaçant recommandé ; Haiku 4.5 est encore actif et n'a pas de date de retrait : la page officielle indique seulement qu'il ne sera pas retiré avant le 15 octobre 2026, c'est-à-dire à n'importe quel moment après un préavis d'au moins 60 jours ; si vous l'utilisez encore pour les travaux de masse, mieux vaut passer à Haiku 5.5 et consulter périodiquement la page des [dépréciations des modèles](https://platform.claude.com/docs/en/about-claude/model-deprecations).
+Deux anciens modèles demandent de l'attention si vous les avez écrits dans un script. Sonnet 4.5 a été retiré le 30 novembre 2026. Opus 4.5 sera retiré le 22 janvier 2027. Les dates valent pour l'API Anthropic et figurent sur la page des [dépréciations des modèles](https://platform.claude.com/docs/en/about-claude/model-deprecations).
 
-La leçon opérationnelle de cette séquence est la même que celle qui traverse tout le livre, de la logique d'`opusplan` ([section 5.5](05-plan-mode.md#55-opusplan-le-bon-modèle-pour-chaque-tâche)) au routage des modèles des subagents (chapitre 12) : il n'existe pas « le meilleur modèle », il existe le bon modèle pour la tâche, et l'échelle de Haiku à Fable est une échelle de coût autant que de capacité. Les derniers mois ajoutent deux corollaires. Le premier, c'est que l'échelle s'est comprimée : Opus 5.5 talonne Fable 5.1 et Sonnet 5.5 talonne Opus 5.5 sur beaucoup de tâches, donc monter d'un cran ne vaut la peine que lorsque vos vérifications, et non les benchmarks des annonces, montrent que le cran inférieur ne suffit pas. Le second, c'est que le prix catalogue n'est plus le seul chiffre à regarder, parce que tokenizer, remise sur le cache (de 10 % en standard à 5 % pour Opus 5.5 et Sonnet 5.5 et à 2,5 % pour Fable 5.1) et effort par défaut changent le coût réel d'une session plus que le prix par million de tokens. Dans la pratique de fin octobre 2026, cela se traduit par Opus 5.5 par défaut, Sonnet 5.5 pour l'exécution et les subagents de complexité moyenne, Haiku 5.5 pour les travaux de masse et mécaniques, et Fable 5.1 pour les rares tâches où la classe supérieure est vraiment nécessaire.
+#### Quel modèle choisir
+
+Partez d'**Opus 5.6** et ne changez que si vous avez une raison :
+
+- **Sonnet 5.6** pour exécuter un plan déjà écrit et pour les subagents de difficulté moyenne.
+- **Haiku 5.5** pour les travaux répétitifs, où le coût de chaque appel compte.
+- **Fable 5.2** pour les rares travaux sur lesquels Opus a buté.
+
+Jusqu'à l'été, l'échelle était simple : plus vous payiez, plus le modèle était capable. Ce n'est plus aussi linéaire. Dans le tableau de l'annonce, Opus 5.6 dépasse dans presque toutes les épreuves Fable 5.2, qui coûte le double, même si le guide d'Anthropic désigne encore Fable comme le plus capable. Ne montez d'un cran que lorsqu'un essai sur votre code montre que c'est nécessaire.
+
+Le tarif non plus ne dit pas tout du coût. Trois autres choses comptent :
+
+- **Le tokenizer.** À partir d'Opus 4.7, le même texte produit environ 30 % de tokens en plus. Les prix des modèles précédents ne se comparent pas directement.
+- **Le cache.** Relire le contexte déjà envoyé coûte 5 % du prix d'entrée sur Opus 5.6 et Sonnet 5.6 et 2,5 % sur Fable 5.2.
+- **L'effort.** Un niveau plus élevé produit plus de raisonnement, qui se paie au prix de la sortie.
+
+La même idée revient avec `opusplan` ([section 5.5](05-plan-mode.md#55-opusplan-le-bon-modèle-pour-chaque-tâche)) et avec le choix du modèle pour les subagents (chapitre 12).
 
 ### 1.6 Modèle et harness : ce qui transforme un modèle en agent
 
-La section précédente parlait de modèles, mais un modèle seul n'ouvre pas de fichiers, ne lance pas de tests et ne lit pas la sortie d'un compilateur : il reçoit du texte et produit du texte. Ce qui le transforme en un agent capable de travailler sur un dépôt, c'est la couche logicielle qui l'entoure. La documentation officielle lui donne un nom précis : Claude Code est la couche autour du modèle qui fournit les outils et gère le contexte que le modèle voit, et c'est à cette couche que renvoie le terme **agentic harness** ([How Claude Code works](https://code.claude.com/docs/en/how-claude-code-works)). Comprendre la distinction aide à mieux raisonner sur tout le reste du livre, parce que beaucoup des leviers que vous avez en main (permissions, `CLAUDE.md`, skills, MCP, subagents) n'agissent pas sur le modèle, mais sur le harness.
+Un modèle seul n'ouvre pas de fichiers, ne lance pas de tests et ne lit pas la sortie d'un compilateur : il reçoit du texte et produit du texte. Ce qui en fait un agent, c'est le logiciel qui l'entoure. Claude Code est cette couche : il fournit les outils et gère le contexte que le modèle voit. La documentation l'appelle **agentic harness** ([How Claude Code works](https://code.claude.com/docs/en/how-claude-code-works)). La distinction sert pour tout le reste du livre. Les permissions, `CLAUDE.md`, les skills, MCP et les subagents agissent sur le harness, pas sur le modèle.
 
 #### Le cerveau et le corps
 
-Une métaphore utile, à condition de ne pas la prendre au pied de la lettre, est celle du cerveau et du corps. Le **modèle** est le cerveau : il lit le contexte qu'on lui passe, raisonne, décide de l'étape suivante et de l'outil à utiliser. Le **harness** est le corps, avec les mains et les outils : il construit le system prompt, met les outils à disposition et en décrit l'usage, exécute matériellement les appels, applique les permissions, décide de ce qui entre dans la fenêtre de contexte et de ce qui en sort quand elle se remplit. La documentation le dit explicitement : la boucle agentique est alimentée par deux composants, les modèles qui raisonnent et les outils qui agissent, et sans outils Claude ne peut que répondre avec du texte.
+Le **modèle** est le cerveau : il lit le contexte, raisonne, décide de l'étape suivante et de l'outil à utiliser. Le harness est le corps, avec les mains et l'outillage. Il construit le system prompt, décrit les outils, exécute les appels et applique les permissions. Il décide aussi de ce qui entre dans la fenêtre de contexte et de ce qui en sort quand elle se remplit. Sans outils, Claude ne peut que répondre avec du texte.
 
-Il en découle un fait qui surprend ceux qui viennent du chat : **le même modèle peut donner des résultats très différents dans des harness différents**. Les instructions système changent, la liste des outils change, leurs descriptions changent, la façon dont le contexte est compacté change, ainsi que le point où l'agent doit s'arrêter pour demander. Anthropic en a donné une mesure concrète : dans l'article [Writing effective tools for AI agents](https://www.anthropic.com/engineering/writing-tools-for-agents), elle raconte que Claude Sonnet 3.5 a atteint l'état de l'art sur SWE-bench Verified après une série de retouches précises aux *descriptions* des outils, sans changer de modèle. Dès 2024, dans [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), l'entreprise suggérait d'investir dans l'interface entre l'agent et l'ordinateur (elle l'appelait ACI) autant d'efforts qu'on en met dans les interfaces pour les êtres humains.
+C'est pourquoi **le même modèle peut donner des résultats très différents dans des harness différents**. Les instructions système, les outils et leurs descriptions changent. La compaction du contexte et le point où l'agent s'arrête pour demander changent aussi.
 
-Claude Code lui-même adapte le harness au modèle. Un exemple documenté : les outils pour tenir une liste de tâches (`TaskCreate`, `TaskList` et similaires) ne sont actifs par défaut que sur les modèles jusqu'à Opus 4.7 et Sonnet 4.6 et sur Haiku 4.5, tandis que sur les modèles plus récents ils sont laissés de côté parce que, explique la [tools reference](https://code.claude.com/docs/en/tools-reference), ces modèles suivent un travail en plusieurs étapes sans checklist écrite et que les définitions des outils occupent du contexte. C'est le même cerveau qui change de corps selon ce dont il a besoin.
+Anthropic en a donné une mesure dans [Writing effective tools for AI agents](https://www.anthropic.com/research/writing-tools-for-agents). Claude Sonnet 3.5 a atteint l'état de l'art sur SWE-bench Verified après quelques retouches précises aux *descriptions* des outils. Le modèle était le même. Dès 2024, dans [Building effective agents](https://www.anthropic.com/research/building-effective-agents), l'entreprise conseillait de soigner l'interface entre agent et ordinateur (elle l'appelait ACI) autant que celles destinées aux personnes.
+
+Claude Code adapte lui aussi le harness au modèle. Prenez les outils pour la liste de tâches (`TaskCreate`, `TaskList` et similaires). Ils ne sont actifs par défaut que jusqu'à Opus 4.7 et Sonnet 4.6 et sur Haiku 4.5. Les modèles plus récents, explique la [tools reference](https://code.claude.com/docs/en/tools-reference), suivent un travail en plusieurs étapes sans checklist écrite, et ces définitions occupent du contexte.
 
 #### La boucle agentique
 
-Le fonctionnement de base est une boucle, déjà évoquée au début du chapitre. La documentation la résume en trois phases qui s'entremêlent (rassembler le contexte, agir, vérifier les résultats), mais pour qui l'observe de l'extérieur il est utile de la décomposer un peu plus :
+La documentation divise la boucle en trois phases qui s'entremêlent : rassembler le contexte, agir, vérifier les résultats. Pour qui l'observe de l'extérieur, il vaut mieux la décomposer un peu plus :
 
-1. **Objectif** : l'utilisateur décrit ce qu'il veut obtenir.
-2. **Collecte du contexte** : l'agent cherche les fichiers pertinents, les lit, consulte `CLAUDE.md` et l'éventuelle sortie de commandes.
-3. **Plan** : il décide de la séquence d'étapes, de manière implicite ou, en Plan Mode, explicite et soumise à votre approbation ([chapitre 5](05-plan-mode.md#5-plan-mode-réfléchir-avant-décrire)).
+1. **Objectif** : vous décrivez ce que vous voulez obtenir.
+2. **Collecte du contexte** : l'agent cherche les fichiers pertinents, les lit, consulte `CLAUDE.md` et la sortie des commandes.
+3. **Plan** : il décide de la séquence d'étapes. En Plan Mode, le plan est explicite et c'est vous qui l'approuvez ([chapitre 5](05-plan-mode.md#5-plan-mode-réfléchir-avant-décrire)).
 4. **Action via les outils** : il modifie un fichier, lance une commande, interroge un service.
-5. **Observation** : il lit le résultat de l'action, c'est-à-dire la sortie des tests, l'erreur du compilateur, la réponse de l'API.
+5. **Observation** : il lit la sortie des tests, l'erreur du compilateur, la réponse de l'API.
 6. **Itération** : il corrige le cap et repart, jusqu'à ce que la tâche soit terminée ou qu'une décision de votre part soit nécessaire.
 
-Le point 5 est celui qui distingue un agent d'un générateur de code. Anthropic insiste sur le fait que l'agent doit recevoir à chaque étape une *« ground truth »* de l'environnement (le résultat d'un appel, l'issue de l'exécution du code) : c'est pourquoi il importe que le harness sache faire tourner tests et builds et en renvoyer le résultat au modèle, au lieu de se limiter à écrire des fichiers. Vous restez dans la boucle : vous pouvez interrompre à tout moment avec `Esc` ou mettre une correction en file d'attente pendant que l'agent travaille.
+Le point 5 distingue un agent d'un générateur de code. À chaque étape, l'agent doit recevoir de l'environnement un retour réel, qu'Anthropic appelle *ground truth*. Le harness doit donc faire tourner les tests et la build et en renvoyer le résultat au modèle. Vous restez dans la boucle : vous interrompez quand vous voulez avec `Esc`, ou vous mettez une correction en file d'attente pendant que l'agent travaille.
 
-Autour de la boucle, le harness gère trois choses que le modèle ne peut pas gérer seul. La première est le **contexte** : la fenêtre contient la conversation, les fichiers lus, la sortie des commandes, `CLAUDE.md`, les mémoires, les skills chargées et les instructions système ; quand elle s'approche de la limite, Claude Code élimine d'abord les sorties des outils les plus anciennes, puis résume la conversation, avec le risque que des instructions données au début soient perdues ([chapitre 8](08-contexte.md#8-la-gestion-du-contexte), en particulier la [section 8.5](08-contexte.md#85-la-compression-compact-et-clear)). La deuxième, ce sont les **permissions** : c'est le harness, pas le modèle, qui établit quelles actions demandent confirmation, via les modes de permission et les règles dans `settings.json` ([chapitre 9](09-securite.md#9-sécurité-permissions-et-garde-fous)). La troisième est le rapport entre **system prompt et instructions persistantes** : le system prompt de Claude Code est défini par Anthropic, tandis que `CLAUDE.md` est la partie que vous écrivez et que le harness injecte à chaque session. C'est pourquoi la documentation conseille de mettre les règles durables dans `CLAUDE.md` au lieu de les confier à l'historique de la conversation, que la compaction peut élaguer.
+Autour de la boucle, le harness gère trois choses :
+
+- **Le contexte.** La fenêtre contient la conversation, les fichiers lus, la sortie des commandes, `CLAUDE.md`, les mémoires, les skills chargées et les instructions système. Quand elle atteint le seuil de compaction, Claude Code résume la conversation, et les instructions données au début peuvent se perdre ([chapitre 8](08-contexte.md#8-la-gestion-du-contexte), en particulier la [section 8.5](08-contexte.md#85-la-compression-compact-et-clear)).
+- **Les permissions.** C'est le harness qui établit quelles actions demandent confirmation, avec les modes de permission et les règles dans `settings.json` ([chapitre 9](09-securite.md#9-sécurité-permissions-et-garde-fous)).
+- **Les instructions persistantes.** Le system prompt est défini par Anthropic ; le `CLAUDE.md`, c'est vous qui l'écrivez et le harness le charge à chaque session. Mettez-y les règles durables, car l'historique est compacté.
 
 #### Les outils fondamentaux
 
-Tout harness de code, quel que soit son éditeur, tourne autour d'un noyau d'outils assez stable. Le tableau les liste par fonction et indique, à côté, le nom exact de l'outil dans Claude Code selon la [tools reference](https://code.claude.com/docs/en/tools-reference) officielle : ce sont les chaînes que vous utiliserez dans les règles de permission, dans les listes d'outils des subagents et dans les matchers des hooks.
+Les harness de code ont à peu près les mêmes outils de base. Les tableaux donnent les noms utilisés par Claude Code selon la [tools reference](https://code.claude.com/docs/en/tools-reference). Ce sont les chaînes à écrire dans les règles de permission, dans les listes d'outils des subagents et dans les matchers des hooks.
+
+**Travailler sur le code**
 
 | Fonction | Outil dans Claude Code | Pourquoi cela compte |
-|---|---|---|
+|----|-----|---------|
 | Lecture de fichiers | `Read` | Sans lire le code réel, le modèle travaille de mémoire et invente |
 | Écriture et modification | `Write`, `Edit` | `Edit` remplace un texte exact et unique : modifications ciblées, vérifiables dans un diff |
-| Recherche dans le code | `Glob`, `Grep` (voir la précision sous le tableau) | Trouver les bons fichiers avant de les lire économise du contexte |
+| Recherche dans le code | `Glob`, `Grep` (voir plus bas) | Trouver les bons fichiers avant de les lire économise du contexte |
 | Shell | `Bash`, `PowerShell` | Tests, build, git : c'est de là que vient la vérification |
-| Web | `WebSearch`, `WebFetch` | Documentation à jour au-delà de la date d'entraînement |
 | Processus longs | `Bash` en arrière-plan, `Monitor` | Serveurs de développement et watch builds sans bloquer la boucle |
+
+**Organiser le travail et sortir du projet**
+
+| Fonction | Outil dans Claude Code | Pourquoi cela compte |
+|----|-----|---------|
 | Planification et tâches | `EnterPlanMode`, `ExitPlanMode`, `TaskCreate` et apparentés | Séparent la réflexion de l'action et gardent la trace des étapes |
 | Délégation | `Agent` | Un subagent travaille dans un contexte séparé et renvoie un résumé |
 | Questions à l'utilisateur | `AskUserQuestion` | Questions à choix multiples pour clarifier les exigences avant d'agir |
+| Web | `WebSearch`, `WebFetch` | Documentation à jour au-delà de la date d'entraînement |
 | Intégrations externes | outils des serveurs MCP, `ToolSearch` | Étendent l'agent au-delà du système de fichiers ; les schémas se chargent à la demande |
 
-Deux précisions, parce que les détails changent d'une plateforme à l'autre. Sous Windows, `Glob` et `Grep` font partie du jeu par défaut ; sous macOS, Linux et WSL, Claude Code les omet et cherche avec `find` et `grep` via `Bash`, qui dans ce contexte exécutent des versions intégrées de `bfs` et `ugrep`. Quant aux processus longs, dans les sessions non supervisées (`-p`, Agent SDK, CI, sessions cloud) une commande lancée en arrière-plan a une limite de temps de 30 minutes, extensible jusqu'à 2 heures (depuis la v2.1.285 ; depuis la v2.1.288, la limite ne s'applique plus aux sessions interactives depuis le terminal, le desktop et VS Code), et se gère avec `/tasks`. Enfin, le tableau n'est pas la liste complète : la tools reference en documente bien d'autres, par exemple `LSP` (diagnostics et navigation dans le code via un language server).
+La liste complète est plus longue et comprend par exemple `LSP`, pour les diagnostics et la navigation dans le code. Deux détails changent d'un environnement à l'autre :
+
+- **Recherche.** Sous Windows, `Glob` et `Grep` sont actifs par défaut. Sous macOS, Linux et WSL, Claude Code cherche avec `find` et `grep` via `Bash`, avec des versions intégrées de `bfs` et `ugrep`.
+- **Commandes en arrière-plan.** Dans les sessions sans surveillance (Agent SDK, CI, cloud), elles s'arrêtent après 30 minutes, extensibles jusqu'à 2 heures. Avec `claude -p "prompt"`, la limite de départ est de 10 minutes. Dans les sessions interactives, il n'y a pas de limite. La liste s'ouvre avec `/tasks`.
 
 #### Les composants d'un harness
 
-Jusqu'ici nous avons parlé du harness comme d'un bloc unique, mais il vaut mieux le démonter, parce que chacune de ses parties est un levier distinct. Deux projets open source publiés en 2026 aident à les voir, précisément parce qu'ils les exposent explicitement.
+Chaque partie du harness est un levier distinct. Deux projets open source de 2026 les montrent bien.
 
-Le premier est **DeepSeek Harness** (`dsh`), le harness open source de DeepSeek, sous licence MIT et écrit en TypeScript, qui se présente avec la devise *« everything is a plugin »* : chaque partie du produit, y compris l'adaptateur vers le modèle, le registre des outils, le journal de session et la boucle agentique elle-même, est un module remplaçable par configuration, sans noyau privilégié à modifier. En parcourant les paquets de son dépôt, on obtient de fait l'inventaire d'un harness complet : la **session** et sa persistance, le **system prompt** et le contexte, l'adaptateur vers le **modèle**, les **outils** avec leurs descriptions, le **shell** et le **système de fichiers**, la **compaction** du contexte, les **permissions** et la **sandbox**, les **skills**, les **subagents**, le **plan**, les serveurs **MCP**. Ce sont, sous des noms presque identiques, les mêmes pièces que vous trouvez dans Claude Code, réparties entre ce chapitre et les suivants.
+**DeepSeek Harness** (`dsh`) est le harness de DeepSeek, en TypeScript et sous licence MIT. Sa devise est *« everything is a plugin »* : chaque partie est un module que vous remplacez depuis la configuration, y compris la boucle agentique. Ses paquets sont l'inventaire d'un harness complet :
 
-Le second est **Harness²** de Google Research, un framework de recherche (Apache 2.0, en Python, présenté en octobre 2026 avec un article scientifique) qui part d'une définition très proche de celle de cette section : le harness est le système autour du modèle qui lui permet d'agir comme un agent, c'est-à-dire prompts, outils, mémoire, skills et orchestration. Harness² y identifie huit composants modifiables (system prompt, garde-fous, mémoire, indications sur l'usage des outils, subagents, skills, scripts et plugins) et les améliore automatiquement, en essayant des modifications sur la même tâche et en composant celles qui fonctionnent, **sans toucher aux poids du modèle**. Sur les benchmarks du projet, un seul passage de ce type améliore les résultats de modèles comme GLM-5 et Gemini 3.5 Flash par rapport à leur harness de départ. Ce n'est pas un produit (il utilise OpenCode ou Codex comme exécuteurs et le README précise qu'il ne s'agit pas d'un produit officiel de Google), mais c'est la démonstration la plus directe de la thèse de cette section : à cerveau égal, travailler sur le corps change le résultat.
+- la session et sa persistance, le system prompt et le contexte, la compaction ;
+- l'adaptateur vers le modèle, les outils avec leurs descriptions, le shell et le système de fichiers ;
+- les permissions et la sandbox ;
+- les skills, les subagents, le plan et les serveurs MCP.
 
-Pour qui utilise Claude Code, la leçon est pratique. Le system prompt, vous ne pouvez pas y toucher, mais presque toutes les autres parties, si : `CLAUDE.md` et les skills travaillent sur le contexte, les règles de permission et la sandbox sur les garde-fous, les subagents sur la délégation, hooks, plugins et mods sur le comportement autour de la boucle. Quand un agent se trompe de manière répétable, avant de changer de modèle il vaut mieux se demander laquelle de ces parties est mal configurée.
+Sous des noms presque identiques, ce sont les pièces de Claude Code que vous trouverez dans les prochains chapitres.
+
+**Harness²** est un framework de recherche de Google Research (Apache 2.0, en Python), présenté en octobre 2026 avec un article scientifique. Il identifie huit composants modifiables : system prompt, garde-fous, mémoire, indications sur l'usage des outils, subagents, skills, scripts et plugins. Il essaie des modifications sur la même tâche et combine celles qui fonctionnent, **sans toucher aux poids du modèle**. Sur les benchmarks du projet, un seul passage suffit pour améliorer GLM-5 et Gemini 3.5 Flash par rapport à leur harness de départ. Il utilise OpenCode ou Codex comme exécuteurs et, précise le README, ce n'est pas un produit officiel de Google.
+
+Dans Claude Code, le system prompt appartient à Anthropic, mais presque toutes les autres parties, c'est vous qui les réglez. `CLAUDE.md` et les skills travaillent sur le contexte, les règles de permission et la sandbox sur les garde-fous, les subagents sur la délégation. Les hooks, les plugins et les mods changent le comportement autour de la boucle. Si un agent se trompe toujours de la même façon, contrôlez ces parties avant de changer de modèle.
 
 #### Un harness fait maison
 
-Pour comprendre tout le travail que fait un harness, il vaut mieux regarder le plus petit possible, celui qui se construit au-dessus de l'API. Le mécanisme est décrit dans la documentation sur le [tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) :
+Le plus petit harness possible se construit au-dessus de l'API. Le mécanisme est dans la documentation sur le [tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) :
 
-1. votre application appelle l'API en passant la conversation et la définition des outils (nom, description, schéma des paramètres) ;
-2. si le modèle décide d'utiliser un outil, la réponse se termine par `stop_reason: "tool_use"` et contient un ou plusieurs blocs `tool_use` avec le nom de l'outil et les arguments ;
+1. votre application appelle l'API avec la conversation et la définition des outils (nom, description, schéma des paramètres) ;
+2. si le modèle veut utiliser un outil, la réponse se termine par `stop_reason: "tool_use"` et contient un ou plusieurs blocs `tool_use` avec le nom et les arguments ;
 3. votre code exécute l'opération ;
 4. un nouvel appel renvoie le résultat dans un bloc `tool_result` ;
 5. on répète jusqu'à ce que le modèle réponde avec le texte final.
 
-C'est, littéralement, un harness : une vingtaine de lignes de code. Le modèle n'exécute rien, il demande seulement ; tout le reste, c'est le programme qui l'entoure qui le fait. Et c'est précisément « tout le reste » qui sépare une boucle de laboratoire d'un harness de production : décider quelles actions autoriser sans demander, isoler les commandes dangereuses, empêcher qu'une sortie gigantesque sature le contexte, sauvegarder et reprendre les sessions, permettre à l'utilisateur d'ajouter ses propres outils. Si vous voulez un point de départ plus solide sans tout réécrire, il y a l'[Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), qui offre en Python et TypeScript les mêmes outils, la même boucle agentique et la même gestion du contexte que Claude Code, avec permissions, sessions, hooks, subagents et MCP.
+Une vingtaine de lignes de code suffit. Un produit doit faire bien plus : décider quelles actions autoriser, isoler les commandes dangereuses, éviter qu'une sortie gigantesque ne remplisse le contexte, sauvegarder et reprendre les sessions. Pour ne pas tout réécrire, il y a l'[Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), en Python et TypeScript. Il a les mêmes outils, la même boucle et la même gestion du contexte que Claude Code, avec permissions, sessions, hooks, subagents et MCP.
 
-Tout le chemin qu'il y a entre les vingt lignes et un produit, on le découvre en le faisant. C'est ce que j'ai fait avec **Hernesto** ([github.com/mavidasnc/hernesto](https://github.com/mavidasnc/hernesto)), un agent en ligne de commande en Python né comme simple CLI pour discuter avec les modèles via OpenRouter et qui a grandi, petit à petit, jusqu'à devenir un petit harness : une boucle agentique, des outils pour les fichiers, le shell, la recherche et le téléchargement sur le web, le courrier IMAP, l'envoi d'e-mails, les messages Telegram et les serveurs MCP, un contexte construit à partir de fichiers Markdown et les skills. Chaque outil supplémentaire a demandé une règle supplémentaire : chemins confinés au répertoire de travail, patterns de commandes dangereuses qui demandent confirmation, confirmations obligatoires pour l'envoi d'un e-mail ou le déplacement d'un message vers la corbeille, un plafond de dépense par session. Et le README admet la limite la plus importante, qui est aussi la leçon la plus utile : l'outil `run_command` n'a pas de vraie sandbox, donc la confirmation protège de la distraction, pas d'un modèle qui voudrait la contourner. C'est exactement la distance qui sépare un harness fait maison d'un harness comme Claude Code, qui impose cette barrière au niveau du système d'exploitation.
+Tout le chemin qu'il y a entre ces vingt lignes et un produit, je l'ai découvert avec **Hernesto** ([github.com/mavidasnc/hernesto](https://github.com/mavidasnc/hernesto)). C'est un agent de terminal en Python, né comme simple CLI pour discuter avec les modèles via OpenRouter. Pas à pas, il est devenu un petit harness. Il a une boucle agentique, des skills et un contexte construit à partir de fichiers Markdown. Ses outils couvrent les fichiers, le shell, la recherche et le téléchargement sur le web, le courrier IMAP, l'envoi d'e-mails, les messages Telegram et les serveurs MCP.
+
+Chaque outil supplémentaire a demandé une règle supplémentaire :
+
+- des chemins confinés au répertoire de travail ;
+- une confirmation pour les commandes dangereuses, pour l'envoi d'un e-mail et pour le déplacement d'un message vers la corbeille ;
+- un plafond de dépense par session.
+
+Le README admet le point faible : l'outil `run_command` n'a pas de vraie sandbox. La confirmation protège de la distraction, pas d'un modèle qui voudrait la contourner. Claude Code, lui, a une sandbox, et c'est le système d'exploitation qui la fait respecter. Mais vous devez l'activer.
 
 #### Ce qui fait un bon harness
 
-Mis bout à bout, ces éléments indiquent quatre critères pour juger un harness, Claude Code compris.
+Quatre critères pour juger un harness, Claude Code compris :
 
-- **Permissions** : granulaires par outil et par chemin, avec des modes différents pour des contextes différents ; dans Claude Code, elles vont du mode manuel, qui demande avant chaque modification et chaque commande, jusqu'au mode auto, où un classificateur évalue les actions et bloque celles qui sont risquées, aujourd'hui le mode de départ des sessions interactives ([chapitre 9](09-securite.md#9-sécurité-permissions-et-garde-fous), en particulier la [section 9.5](09-securite.md#95-les-modes-dangereux)).
-- **Sandboxing** : une frontière imposée par le système d'exploitation, pas par la bonne volonté du modèle. La [sandbox de Bash](https://code.claude.com/docs/en/sandboxing) de Claude Code utilise Seatbelt sous macOS et bubblewrap sous Linux et WSL2 pour limiter les fichiers et les domaines réseau accessibles aux commandes (elle n'est pas prise en charge sous Windows natif).
-- **Gestion du contexte** : compaction automatique, chargement à la demande des skills et des schémas MCP, subagents avec une fenêtre propre ([chapitre 8](08-contexte.md#8-la-gestion-du-contexte)).
-- **Extensibilité** : la possibilité d'ajouter de la connaissance, des outils et des automatisations sans toucher au produit, qui dans Claude Code passe par les skills, MCP ([chapitre 11](11-mcp.md#11-mcp-intégrer-des-services-externes)), les subagents ([chapitre 12](12-subagents.md#12-subagents-orchestrer-un-travail-spécialisé)), les hooks, les plugins et les mods, qui depuis la v2.1.287 modifient l'interface et le comportement de l'intérieur ([section 14.8](14-plugins.md#148-les-mods-des-plugins-qui-modifient-claude-code-de-lintérieur)), résumés dans la carte de la [section 14.1](14-plugins.md#141-les-mécanismes-dextension-de-claude-code-une-carte).
+- **Permissions** : granulaires par outil et par chemin, avec des modes différents pour des contextes différents. Dans Claude Code, elles vont du mode manuel, qui demande confirmation, au mode auto, où c'est un classificateur qui décide ([chapitre 9](09-securite.md#9-sécurité-permissions-et-garde-fous), en particulier la [section 9.5](09-securite.md#95-les-modes-dangereux)).
+- **Sandboxing** : des restrictions imposées par le système d'exploitation, qui ne dépendent pas de la bonne volonté du modèle. La [sandbox de Bash](https://code.claude.com/docs/en/sandboxing) utilise Seatbelt sous macOS et bubblewrap sous Linux et WSL2, et elle n'est pas prise en charge sous Windows natif. Elle est désactivée tant que vous ne l'activez pas avec `/sandbox`. Elle limite les dégâts d'une erreur, mais Anthropic avertit que ce n'est pas une frontière de sécurité : contre une attaque, il faut un conteneur ou une machine virtuelle ([section 9.8](09-securite.md#98-sandbox-et-managed-settings)).
+- **Gestion du contexte** : compaction automatique, skills et schémas MCP chargés à la demande, subagents avec leur propre fenêtre ([chapitre 8](08-contexte.md#8-la-gestion-du-contexte)).
+- **Extensibilité** : des connaissances, des outils et des automatisations à ajouter sans toucher au produit. Dans Claude Code, cela passe par les skills, MCP ([chapitre 11](11-mcp.md#11-mcp-intégrer-des-services-externes)), les subagents ([chapitre 12](12-subagents.md#12-subagents-orchestrer-un-travail-spécialisé)), les hooks, les plugins et les mods. Les mods changent l'interface et le comportement de l'intérieur, depuis la v2.1.287 ([section 14.8](14-plugins.md#148-les-mods-des-plugins-qui-modifient-claude-code-de-lintérieur)). La carte complète est dans la [section 14.1](14-plugins.md#141-les-mécanismes-dextension-de-claude-code-une-carte).
 
-Avec cette grille de lecture, la [section 1.2](#12-claude-code-face-à-lovable-replit-et-aux-autres-environnements-dia) se voit sous un autre angle : là, nous comparions des catégories de produits (app builder, IDE dans le navigateur, CLI) du point de vue de qui les utilise, ici nous avons regardé sous le capot. Les app builders et les agents dans l'IDE sont eux aussi des harness, simplement avec des choix différents sur l'endroit où tourne le code, les outils exposés et le contrôle laissé à l'utilisateur. La comparaison point par point entre Claude Code et les autres harness de code, avec le même schéma pour chacun, se trouve au [chapitre 16](16-harness.md#16-les-harness-claude-code-et-les-autres-agents-de-code).
+Les app builders et les IDE avec agent de la [section 1.2](#12-claude-code-face-à-lovable-replit-et-aux-autres-environnements-dia) sont eux aussi des harness. Ce qui change, c'est l'endroit où tourne le code, les outils exposés et le contrôle qui vous reste. La comparaison entre Claude Code et les autres harness de code, avec le même schéma pour chacun, est au [chapitre 16](16-harness.md#16-les-harness-claude-code-et-les-autres-agents-de-code).
 
 ### 1.7 Du prompt engineering au graph engineering
 
-Ceux qui suivent le débat sur les agents ont vu passer, en quelques années, une série d'étiquettes qui se terminent toutes par « engineering » : prompt, context, harness, loop et, en dernier, graph. Lues à la suite, elles ressemblent à des modes qui se relaient, et c'est en partie le cas, parce que chaque terme naît sur un blog ou dans un post et se diffuse à la vitesse des réseaux sociaux. Sous l'étiquette, pourtant, il y a un déplacement réel de l'endroit où le développeur met son travail, et la façon la plus utile de le lire est comme une série de **couches qui s'additionnent**, et non de phases qui se remplacent : le prompt reste dans le contexte, le contexte reste dans le harness, le harness reste sous la boucle, et chaque couche hérite des défauts de celle du dessous. Le tableau indique la période où chaque terme s'est imposé, pas la date à laquelle la pratique est née, qui est souvent antérieure.
+En quelques années, on a vu passer pas mal d'étiquettes qui finissent par « engineering » : prompt, context, harness, loop et, en dernier, graph. Ce sont en partie des modes, nées sur un blog ou dans un post. Mais en dessous, l'endroit où le développeur met son travail s'est réellement déplacé.
 
-| Phase | Période | Question | Ce qui change | Où dans le livre | Référence |
-|----------|-------|-----------|-------------|--------|--------|
-| Prompt engineering | 2020-2022 | Comment formuler la demande ? | La sortie dépend de la formulation | Chap. 6 | — |
-| Context engineering | juin 2025 | Que doit voir le modèle ? | On soigne toute la fenêtre, à chaque tour | Sect. 6.4.4, chap. 7, 8 | [Lütke](https://x.com/tobi/status/1935533422589399127), [Karpathy](https://x.com/karpathy/status/1937902205765607626) |
-| Harness engineering | février 2026 | Dans quel environnement travaille l'agent ? | Outils, permissions, vérifications, corrections permanentes | Sect. 1.6, chap. 9, 13, 16 | [OpenAI](https://openai.com/index/harness-engineering/), [Hashimoto](https://mitchellh.com/writing/my-ai-adoption-journey) |
-| Loop engineering | juin 2026 | Qui écrit le prompt suivant ? | L'humain sort de la boucle tour par tour | Sect. 15.11, 15.12 | [Osmani](https://addyosmani.com/blog/loop-engineering/) |
-| Graph engineering | juillet 2026 | Qui contrôle qui entre agents et boucles ? | De la boucle unique au réseau de boucles | Chap. 12, sect. 15.11 | [Steinberger](https://x.com/steipete/status/2078277297791189132), [LangChain](https://www.langchain.com/blog/3-years-of-graph-engineering-with-langgraph) |
+Lisez-les comme des **couches qui s'additionnent**, et non comme des phases qui se remplacent. Le prompt reste dans le contexte, le contexte dans le harness, le harness sous la boucle. Chaque couche hérite des défauts de celle du dessous. Le tableau indique quand chaque terme s'est imposé : la pratique est souvent antérieure.
+
+| Phase | Période | Question | Ce qui change |
+|-----|----|--------|--------|
+| Prompt engineering | 2020-2022 | Comment formuler la demande ? | La sortie dépend de la formulation |
+| Context engineering | juin 2025 | Que doit voir le modèle ? | On soigne toute la fenêtre, à chaque tour |
+| Harness engineering | février 2026 | Dans quel environnement travaille l'agent ? | Outils, permissions, vérifications, corrections permanentes |
+| Loop engineering | juin 2026 | Qui écrit le prompt suivant ? | L'humain sort de la boucle tour par tour |
+| Graph engineering | juillet 2026 | Qui contrôle qui entre agents et boucles ? | De la boucle unique au réseau de boucles |
 
 #### Prompt engineering
 
-C'est la couche la plus ancienne et la plus connue : l'art de formuler la demande de façon que le modèle produise ce dont on a besoin. Le terme se répand avec GPT-3, en 2020, quand il devient évident que quelques exemples bien choisis dans le prompt suffisent à faire exécuter des tâches nouvelles, et il explose avec ChatGPT à la fin 2022 ; la paternité est disputée entre plusieurs auteurs et je ne l'attribue pas ici. Par rapport à avant, quand il fallait entraîner un modèle pour lui apprendre une tâche, le levier devient le texte de la demande. Dans Claude Code, le prompt est encore le point de départ de chaque session, avec cette particularité que dans un terminal le prompt ne produit pas une réponse mais une action : c'est le sujet du [chapitre 6](06-prompt-engineering.md#6-prompt-engineering-écrire-des-prompts-efficaces).
+C'est la couche la plus ancienne : formuler la demande de façon que le modèle produise ce dont on a besoin. Le terme se répand en 2020 avec GPT-3, quand on découvre que quelques exemples bien choisis dans le prompt suffisent à faire exécuter des tâches nouvelles. Avant, il fallait entraîner le modèle. Il devient populaire avec ChatGPT, à la fin de 2022. Sa paternité est disputée et je ne l'attribue pas ici. Dans Claude Code, chaque session part encore d'un prompt, mais ce prompt produit une action et pas seulement une réponse. C'est le sujet du [chapitre 6](06-prompt-engineering.md#6-prompt-engineering-écrire-des-prompts-efficaces).
 
 #### Context engineering
 
-En juin 2025, Tobi Lütke, CEO de Shopify, écrit sur X qu'il préfère « context engineering » à « prompt engineering », parce que l'expression décrit mieux la compétence centrale, c'est-à-dire fournir tout le contexte qui rend la tâche résoluble ; quelques jours plus tard, le 25 juin, Andrej Karpathy relance en parlant de l'art de remplir la fenêtre de contexte avec les bonnes informations pour l'étape suivante. Le 29 septembre 2025, Anthropic formalise le concept dans [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), en le définissant comme l'ensemble des stratégies pour sélectionner et maintenir l'ensemble optimal de tokens pendant l'inférence. Le changement est d'échelle : on n'optimise plus un message, mais l'état entier de la fenêtre (system prompt, outils, fichiers lus, historique, mémoire), et on le fait à chaque tour. Dans le livre, cela correspond à la [section 6.4.4](06-prompt-engineering.md#644-context-engineering-choisir-ce-qui-entre-dans-la-fenêtre), au [chapitre 7](07-memoire.md#7-mémoire-persistante-claudemd-et-auto-memory) sur `CLAUDE.md` et l'Auto Memory et au [chapitre 8](08-contexte.md#8-la-gestion-du-contexte) sur la gestion du contexte.
+En juin 2025, Tobi Lütke, CEO de Shopify, [écrit sur X](https://x.com/tobi/status/1935533422589399127) qu'il préfère « context engineering » à « prompt engineering ». Selon lui, l'expression décrit mieux la compétence centrale : fournir tout le contexte qui rend la tâche résoluble. Le 25 juin, Andrej Karpathy [renchérit](https://x.com/karpathy/status/1937902205765607626) et parle de l'art de remplir la fenêtre avec les bonnes informations pour l'étape suivante.
+
+Le 29 septembre 2025, Anthropic formalise le concept dans [Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents). Ce sont les stratégies pour maintenir l'ensemble optimal de tokens pendant l'inférence. On ne soigne plus un seul message. On soigne toute la fenêtre, à chaque tour : system prompt, outils, fichiers lus, historique, mémoire. Dans le livre, le sujet est traité dans la [section 6.4.4](06-prompt-engineering.md#644-context-engineering-choisir-ce-qui-entre-dans-la-fenêtre), le [chapitre 7](07-memoire.md#7-mémoire-persistante-claudemd-et-auto-memory) sur `CLAUDE.md` et l'Auto Memory et le [chapitre 8](08-contexte.md#8-la-gestion-du-contexte) sur la gestion du contexte.
 
 #### Harness engineering
 
-Le 5 février 2026, Mitchell Hashimoto raconte dans [My AI Adoption Journey](https://mitchellh.com/writing/my-ai-adoption-journey) la règle qu'il appelle *engineering the harness* : chaque fois que l'agent commet une erreur, on investit le temps nécessaire pour qu'il ne la commette plus jamais, avec des instructions persistantes et des outils qui lui permettent de se vérifier lui-même. Le même mois, OpenAI publie un compte rendu intitulé justement « Harness engineering », signé par Ryan Lopopolo, et le terme se consolide. La question cesse d'être ce que voit le modèle et devient dans quel environnement il travaille : quels outils il a, quelles permissions, quelles vérifications le corrigent. C'est ce que la [section 1.6](#16-modèle-et-harness-ce-qui-transforme-un-modèle-en-agent) appelle harness, et que les chapitres suivants déclinent dans les permissions (chapitre 9), les hooks (chapitre 13) et la comparaison entre harness du [chapitre 16](16-harness.md#16-les-harness-claude-code-et-les-autres-agents-de-code).
+Le 5 février 2026, Mitchell Hashimoto décrit dans [My AI Adoption Journey](https://mitchellh.com/writing/my-ai-adoption-journey) la règle qu'il appelle *engineering the harness*. Chaque fois que l'agent se trompe, vous investissez le temps nécessaire pour qu'il ne répète plus jamais cette erreur. Vous lui donnez des instructions persistantes et des outils pour se vérifier tout seul. Le même mois, OpenAI publie un compte rendu intitulé justement [« Harness engineering »](https://openai.com/index/harness-engineering/), signé par Ryan Lopopolo, et le terme se consolide.
+
+La question devient : dans quel environnement travaille le modèle ? Quels outils a-t-il, quelles permissions, quelles vérifications le corrigent ? C'est le harness de la [section 1.6](#16-modèle-et-harness-ce-qui-transforme-un-modèle-en-agent). Vous le retrouvez dans les permissions (chapitre 9), dans les hooks (chapitre 13) et dans la comparaison du [chapitre 16](16-harness.md#16-les-harness-claude-code-et-les-autres-agents-de-code).
 
 #### Loop engineering
 
-Début juin 2026, Boris Cherny, responsable de Claude Code chez Anthropic, déclare dans une interview qu'il n'écrit plus de prompts à Claude, mais des boucles qui tournent toutes seules ; le 7 juin, Addy Osmani donne un nom à la pratique dans l'article [Loop Engineering](https://addyosmani.com/blog/loop-engineering/), en la situant « un étage au-dessus du harness » et en avertissant qu'une boucle laissée sans surveillance se trompe, précisément, sans surveillance. Le terme n'a que quelques mois, mais il a déjà des définitions convergentes et une première étude empirique sur arXiv. Le changement est net : le développeur ne dialogue plus tour par tour, mais conçoit le système qui génère le prompt suivant, le déclencheur (un horaire, un événement du dépôt) et surtout une condition d'arrêt vérifiable par une machine. Dans Claude Code, les briques sont `/loop` et `/schedule` (chapitre 4), les [workflows dynamiques](15-workflows-avances.md#1511-lorchestration-à-grande-échelle-les-workflows-dynamiques) de la section 15.11 et `/goal`, qui fixe la condition d'achèvement ([section 15.12](15-workflows-avances.md#1512-donner-un-objectif-vérifiable-goal)).
+Début juin 2026, Boris Cherny, responsable de Claude Code chez Anthropic, raconte dans une interview qu'il n'écrit plus de prompts à Claude. Il écrit des boucles qui tournent toutes seules. Le 7 juin, Addy Osmani donne un nom à la pratique dans l'article [Loop Engineering](https://addyosmani.com/blog/loop-engineering/) et la situe « un étage au-dessus du harness ». Il avertit aussi qu'une boucle sans surveillance se trompe sans surveillance.
+
+Le développeur ne dialogue plus tour par tour. Il conçoit le système qui génère le prompt suivant et son déclencheur, c'est-à-dire un horaire ou un événement du dépôt. Surtout, il fixe une condition d'arrêt qu'une machine puisse vérifier. Dans Claude Code, vous utilisez `/loop` et `/schedule` (chapitre 4) et les [workflows dynamiques](15-workflows-avances.md#1511-lorchestration-à-grande-échelle-les-workflows-dynamiques) de la section 15.11. La condition d'achèvement, c'est `/goal` qui la fixe ([section 15.12](15-workflows-avances.md#1512-donner-un-objectif-vérifiable-goal)).
 
 #### Graph engineering
 
-C'est le terme le plus jeune et le plus fragile. Peter Steinberger l'a amplifié avec un post sur X du 18 juillet 2026 qui demandait si l'on parlait encore de boucles ou si l'on était déjà passé aux graphes ; il ne l'a pas forgé, car des usages isolés remontent à 2024, et quatre jours plus tard LangChain a affirmé le pratiquer depuis trois ans, en le qualifiant avec une certaine ironie de dernier produit de la fabrique à contenus de X. Aujourd'hui circulent au moins trois acceptions : un graphe de workflow qui impose des parcours prédéterminés à un ou plusieurs agents, dans le style de LangGraph ; un réseau d'agents et de boucles qui se contrôlent mutuellement ; un usage des knowledge graphs pour construire le contexte, qui relève toutefois du context engineering. Dans ce livre, je l'utilise dans la seconde acception : la boucle unique devient une brique, et le travail du développeur consiste à décider quels agents existent, qui vérifie qui et à quel endroit un être humain signe. Les briques correspondantes sont les subagents et les Agent Teams du [chapitre 12](12-subagents.md#12-subagents-orchestrer-un-travail-spécialisé) et, à plus grande échelle, les workflows dynamiques de la section 15.11. Dans six mois, l'étiquette pourrait s'être dégonflée ; le problème qu'elle décrit, coordonner plusieurs agents sans perdre le contrôle, restera.
+C'est le terme le plus jeune et le plus fragile. Peter Steinberger l'amplifie avec [un post sur X](https://x.com/steipete/status/2078277297791189132) du 18 juillet 2026. Il y demande si l'on parle encore de boucles ou si l'on est déjà passé aux graphes. Il ne l'a pas forgé : des usages isolés remontent à 2024. Quatre jours plus tard, LangChain [affirme](https://www.langchain.com/blog/3-years-of-graph-engineering-with-langgraph) le pratiquer depuis trois ans et le qualifie, avec une certaine ironie, de dernier produit de la fabrique à contenus de X.
+
+Aujourd'hui circulent au moins trois sens :
+
+- un graphe de workflow qui impose des parcours prédéterminés à un ou plusieurs agents, dans le style de LangGraph ;
+- un réseau d'agents et de boucles qui se contrôlent mutuellement ;
+- un usage des knowledge graphs pour construire le contexte, qui relève toutefois du context engineering.
+
+Dans ce livre, c'est le deuxième qui s'applique. La boucle unique devient une brique, et vous décidez quels agents existent, qui vérifie qui et à quel endroit un être humain signe. Les outils sont les subagents et les Agent Teams du [chapitre 12](12-subagents.md#12-subagents-orchestrer-un-travail-spécialisé) et, à plus grande échelle, les workflows dynamiques de la section 15.11.
 
 #### Les contrepoints
 
-À côté de cette séquence circulent des étiquettes qui n'en font pas partie, et il vaut mieux savoir les situer. Le **vibe coding**, baptisé par Karpathy en février 2025, n'est pas une ingénierie mais un style : accepter le code généré sans le lire, commode pour un prototype et dangereux ailleurs. L'**agentic engineering**, proposé par Karpathy lui-même début février 2026, est en revanche une étiquette parapluie pour le travail de ceux qui orchestrent des agents et les supervisent au lieu d'écrire le code, et elle englobe harness, loop et graph. Le **spec-driven development**, poussé entre autres par le Spec Kit de GitHub en septembre 2025, est une pratique parallèle qui fait de la spécification la source de vérité, et c'est un proche parent du Plan Mode ([chapitre 5](05-plan-mode.md#5-plan-mode-réfléchir-avant-décrire)).
+Trois autres étiquettes ne font pas partie de la séquence. Le **vibe coding**, baptisé par Karpathy en février 2025, est un style : vous acceptez le code généré sans le lire. C'est commode pour un prototype et dangereux ailleurs. L'**agentic engineering**, proposé par le même Karpathy début février 2026, est le nom général du travail de ceux qui orchestrent des agents et les supervisent. Il englobe harness, loop et graph. Le **spec-driven development**, poussé entre autres par le Spec Kit de GitHub en septembre 2025, fait de la spécification la source de vérité. C'est un proche parent du Plan Mode ([chapitre 5](05-plan-mode.md#5-plan-mode-réfléchir-avant-décrire)).
 
 #### La leçon opérationnelle
 
-Les dates de cette section vieilliront vite, et les noms les plus récents pourraient ne pas survivre à l'année ; ce qui reste, c'est la direction. À chaque couche, le développeur s'éloigne de la réponse unique et se rapproche du système qui produit les réponses, mais aucune couche ne rend inutile la précédente : une boucle construite sur un contexte confus répète la confusion à chaque tour, et un réseau d'agents sans vérifications fiables multiplie les erreurs au lieu de les corriger. C'est pourquoi le livre procède par le bas : d'abord le prompt et le contexte, puis les permissions, les hooks et les extensions, enfin les subagents, les workflows et les objectifs vérifiables. Il vaut mieux monter d'une couche seulement quand celle du dessous tient, et c'est une règle qui ne dépend pas de la prochaine étiquette à venir.
+Les noms les plus récents pourraient ne pas survivre à l'année. La direction, elle, reste : vous vous éloignez de la réponse unique et vous travaillez sur le système qui les produit. Mais aucune couche ne rend inutile la précédente. Une boucle construite sur un contexte confus répète la confusion à chaque tour. Un réseau d'agents sans vérifications fiables multiplie les erreurs.
+
+C'est pourquoi le livre part du bas : d'abord le prompt et le contexte, puis les permissions, les hooks et les extensions, enfin les subagents, les workflows et les objectifs vérifiables. Ne montez d'une couche que lorsque celle du dessous tient.
 
 ---
 

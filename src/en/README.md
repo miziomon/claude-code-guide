@@ -1,11 +1,11 @@
 # Practical Guide to Claude Code CLI
 
-> **Version 6.2.2 — October 2026** — verified on Claude Code v2.1.311
+> **Version 6.3.0 — December 2026** — verified on Claude Code v2.1.355
 > License [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 [Italiano](../it/README.md) · [Français](../fr/README.md) · [Español](../es/README.md)
 
-PDF: [claude-code-guide-en-17x24-v6.2.2.pdf](../../output/claude-code-guide-en-17x24-v6.2.2.pdf) · Markdown: [claude-code-guide-en.md](../claude-code-guide-en.md)
+PDF: [claude-code-guide-en-17x24-v6.3.0.pdf](../../output/claude-code-guide-en-17x24-v6.3.0.pdf) · Markdown: [claude-code-guide-en.md](../claude-code-guide-en.md)
 
 ---
 
@@ -32,7 +32,7 @@ PDF: [claude-code-guide-en-17x24-v6.2.2.pdf](../../output/claude-code-guide-en-1
    - [Verifying the installation](02-installation.md#27-verifying-the-installation)
    - [Authentication](02-installation.md#28-authentication)
 3. [The first end-to-end project](03-first-project.md#3-the-first-end-to-end-project)
-   - [Step 1: Position yourself in the project directory](03-first-project.md#31-step-1-position-yourself-in-the-project-directory)
+   - [Step 1: Go to the project directory](03-first-project.md#31-step-1-go-to-the-project-directory)
    - [Step 2: Initialize the project](03-first-project.md#32-step-2-initialize-the-project)
    - [Step 3: Review and customize CLAUDE.md](03-first-project.md#33-step-3-review-and-customize-claudemd)
    - [Step 4: First request](03-first-project.md#34-step-4-first-request)
@@ -62,7 +62,7 @@ PDF: [claude-code-guide-en-17x24-v6.2.2.pdf](../../output/claude-code-guide-en-1
    - [The generation 5 models: what to remove from prompts and what to add](06-prompt-engineering.md#66-the-generation-5-models-what-to-remove-from-prompts-and-what-to-add)
    - [Before/after examples](06-prompt-engineering.md#67-beforeafter-examples)
    - [Common anti-patterns](06-prompt-engineering.md#68-common-anti-patterns)
-   - [Promoting a prompt: when it goes in CLAUDE.md or in a custom command](06-prompt-engineering.md#69-promoting-a-prompt-when-it-goes-in-claudemd-or-in-a-custom-command)
+   - [Promoting a prompt: when it belongs in CLAUDE.md or in a skill](06-prompt-engineering.md#69-promoting-a-prompt-when-it-belongs-in-claudemd-or-in-a-skill)
    - [Prompt library: archiving and versioning](06-prompt-engineering.md#610-prompt-library-archiving-and-versioning)
 7. [Persistent memory: CLAUDE.md and Auto Memory](07-memory.md#7-persistent-memory-claudemd-and-auto-memory)
    - [Generating CLAUDE.md with /init](07-memory.md#71-generating-claudemd-with-init)
@@ -87,8 +87,8 @@ PDF: [claude-code-guide-en-17x24-v6.2.2.pdf](../../output/claude-code-guide-en-1
    - [Subagents: the structural strategy](08-context.md#86-subagents-the-structural-strategy)
    - [Models with 1M token window: when to switch](08-context.md#87-models-with-1m-token-window-when-to-switch)
    - [Practical rule and mindset](08-context.md#88-practical-rule-and-mindset)
-   - [Choosing the right architecture: decision table](08-context.md#89-choosing-the-right-architecture-decision-table)
-   - [Prompt cache and consumption observability](08-context.md#810-prompt-cache-and-consumption-observability)
+   - [The right architecture: how to choose](08-context.md#89-the-right-architecture-how-to-choose)
+   - [Prompt cache and usage monitoring](08-context.md#810-prompt-cache-and-usage-monitoring)
 9. [Security, permissions, and guardrails](09-security.md#9-security-permissions-and-guardrails)
    - [Claude Code guardrails: defense in depth](09-security.md#91-claude-code-guardrails-defense-in-depth)
    - [The permissions system](09-security.md#92-the-permissions-system)
@@ -157,7 +157,7 @@ PDF: [claude-code-guide-en-17x24-v6.2.2.pdf](../../output/claude-code-guide-en-1
     - [Giving a verifiable goal: /goal](15-advanced-workflows.md#1512-giving-a-verifiable-goal-goal)
     - [Beyond the terminal: parallel, scheduled and remote sessions](15-advanced-workflows.md#1513-beyond-the-terminal-parallel-scheduled-and-remote-sessions)
 16. [Harnesses: Claude Code and the other coding agents](16-harnesses.md#16-harnesses-claude-code-and-the-other-coding-agents)
-    - [Comparison criteria: the common scheme](16-harnesses.md#161-comparison-criteria-the-common-scheme)
+    - [Comparison criteria: the common template](16-harnesses.md#161-comparison-criteria-the-common-template)
     - [Claude Code (Anthropic)](16-harnesses.md#162-claude-code-anthropic)
     - [OpenAI Codex](16-harnesses.md#163-openai-codex)
     - [OpenCode](16-harnesses.md#164-opencode)
@@ -169,7 +169,7 @@ PDF: [claude-code-guide-en-17x24-v6.2.2.pdf](../../output/claude-code-guide-en-1
     - [Agentic autonomy: it executes, not just suggests](17-conclusions.md#172-agentic-autonomy-it-executes-not-just-suggests)
     - [Integration into the real workflow](17-conclusions.md#173-integration-into-the-real-workflow)
     - [When chat remains the right choice](17-conclusions.md#174-when-chat-remains-the-right-choice)
-    - [In summary](17-conclusions.md#175-in-summary)
+    - [Where to start](17-conclusions.md#175-where-to-start)
 
 ---
 
